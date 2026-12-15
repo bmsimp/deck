@@ -13,6 +13,7 @@ Done means: the Worker serves the built app, reloading a deep link like `/some/p
 Landed in the PR for #44 (branch `chore/cloudflare-worker`):
 
 - `app/wrangler.jsonc`: assets-only Worker named **`deck`** (no `main`), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain route `deck.rhinoautomator.com`, `workers_dev: false`, `preview_urls: true`.
+- `app/scripts/workers-build.sh`: the Workers Builds build command. It enables Corepack, runs `pnpm install --frozen-lockfile` at the repo root (the workspace root, where `pnpm-lock.yaml` and `packageManager` live), then runs `build-prod.sh`. It doesn't rely on Cloudflare's automatic install (see step 2).
 - `app/scripts/build-prod.sh`: the production build. It fills `VITE_GIT_COMMIT` and `VITE_GIT_BRANCH` from `WORKERS_CI_COMMIT_SHA` and `WORKERS_CI_BRANCH` (injected by Workers Builds), falling back to git locally.
 - `app/scripts/publish-prod.sh`: manual deploy (`build-prod.sh`, then `wrangler deploy`). Workers Builds is the normal path; this is a fallback.
 - Deleted `app/desktop/public/_routes.json` (Pages-only) and `.forgejo/workflows/publish.yml` (Pages deploy for the dead Codeberg repo). GitHub Actions `ci` stays as the typecheck and build check.
@@ -21,7 +22,8 @@ Landed in the PR for #44 (branch `chore/cloudflare-worker`):
 
 Verified locally in `node:22-bookworm` with pnpm 9.2.0 (corepack) and wrangler 4.46.0:
 
-- `pnpm install --frozen-lockfile`, `pnpm -C app lint` and `bash scripts/build-prod.sh` succeed. The build has 449 files (with source maps), well under the free plan's 20,000-file limit.
+- `pnpm install --frozen-lockfile`, `pnpm -C app lint` and `bash scripts/build-prod.sh` succeed.
+- From a fresh `node:22-bookworm` container (no pnpm on `PATH`, no `node_modules`), `cd app && bash scripts/workers-build.sh` prints `node v22.24.0; pnpm 9.2.0`, installs and builds. `npx wrangler deploy --dry-run` then succeeds. The build has 449 files (with source maps), well under the free plan's 20,000-file limit.
 - `npx wrangler deploy --dry-run` in `app/` succeeds.
 - `npx wrangler dev` serves, all with `Cache-Control: public, max-age=0, must-revalidate` and an ETag:
   - `/` and `/some/deep/path`: 200 `text/html` (`index.html`)
@@ -50,19 +52,20 @@ Cloudflare dashboard, zone **rhinoautomator.com**, **DNS** > **Records**. If a r
 | Project / Worker name          | `deck` (must equal `name` in `app/wrangler.jsonc`, or every build fails) |
 | Production branch (Git branch) | `trunk`                                                                  |
 | Root directory                 | `app`                                                                    |
-| Build command                  | `bash scripts/build-prod.sh`                                             |
+| Build command                  | `bash scripts/workers-build.sh`                                          |
 | Deploy command                 | `npx wrangler deploy`                                                    |
 | API token                      | leave the default (Cloudflare creates one)                               |
 
 Build variables (**Build variables and secrets**):
 
-| Name           | Value | Why                                              |
-| -------------- | ----- | ------------------------------------------------ |
-| `NODE_VERSION` | `22`  | Matches GitHub CI. The image default is Node 24. |
+| Name                      | Value  | Why                                                                            |
+| ------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `NODE_VERSION`            | `22`   | Matches GitHub CI. The image default is Node 24.                               |
+| `SKIP_DEPENDENCY_INSTALL` | `true` | Turns off Cloudflare's automatic install; `workers-build.sh` installs instead. |
 
 Don't set `PNPM_VERSION`. Corepack reads `packageManager` (`pnpm@9.2.0`) from the repo-root `package.json`, which wins over `PNPM_VERSION`. Don't set `VITE_*` variables either; `app/desktop/.env` and `build-prod.sh` cover them.
 
-Workers Builds installs dependencies automatically before the build command (`CI=true`, so pnpm uses the frozen lockfile). Running pnpm inside `app/` installs the whole workspace, including the `packages/*` builds and `patches/`.
+Why `SKIP_DEPENDENCY_INSTALL`: the [build image docs](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/) say Workers Builds reads `packageManager` from the root directory's `package.json` and also from the repo top level when the root directory is a subfolder. They also say "the lockfile in your repository still determines which package manager installs your dependencies". They don't say which directory the automatic install runs in, or whether lockfile detection looks above the root directory. Our `pnpm-lock.yaml` and `pnpm-workspace.yaml` are only at the repo root, and `app/` has neither. The same page documents `SKIP_DEPENDENCY_INSTALL` (`1` or `true`) "to disable automatic dependency installation and run a custom install command instead". So the build command does its own install at the repo root. That covers the `packages/*` workspace builds and `patches/`.
 
 Click **Save and Deploy** (or **Deploy**).
 
@@ -86,7 +89,8 @@ Nothing to click if step 1 was done: `routes` in `app/wrangler.jsonc` has `custo
 
 ### 5. Check the first build log
 
-- Corepack/pnpm reports `9.2.0`, and Node reports `v22.x`.
+- No automatic install step runs before the build command (`SKIP_DEPENDENCY_INSTALL` took effect).
+- `workers-build.sh` prints `node v22.x; pnpm 9.2.0`, and `pnpm install` reports `Done`.
 - `branch: trunk; commit: <7 chars>` is printed by `build-prod.sh`.
 - The deploy step lists `deck.rhinoautomator.com (custom domain)` as a trigger.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Production build. Used as the Workers Builds build command and by publish-prod.sh.
+# Production build. Used by workers-build.sh (Workers Builds) and publish-prod.sh.
 set -euo pipefail
 
 # Workers Builds checks out a detached commit, so prefer the branch and commit
