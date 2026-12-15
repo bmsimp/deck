@@ -15,3 +15,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 ### Green-CI gate
 
 A `PreToolUse` hook denies `worker_done --outcome succeeded` until your PR's `ci` check is green on your pushed `HEAD`. See `docs/agents/green-ci-gate.md`.
+
+### Worktree sweep
+
+A `Stop` hook removes Orca worktrees whose PRs have merged (at most every 10 minutes), deletes their local branches and fast-forwards `trunk`. It never removes your own worktree, a running worker's, or one with uncommitted work. See `docs/agents/sweep-merged-worktrees.md`.

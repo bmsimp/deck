@@ -1,0 +1,266 @@
+"""Tests for sweep-merged-worktrees.py. No network: gh, git and orca are mocked.
+
+Run from the repo root:
+  python -I -m unittest discover -s .claude/hooks -p "test_*.py"
+"""
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import shutil
+import tempfile
+import time
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
+
+_spec = importlib.util.spec_from_file_location(
+    "sweep_merged_worktrees", pathlib.Path(__file__).with_name("sweep-merged-worktrees.py"))
+hook = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(hook)
+
+ROOT = pathlib.Path(tempfile.gettempdir()) / "sweep-hook-tests"
+MAIN = str(ROOT / "deck")
+HEAD = "a" * 40
+
+
+def wt_path(name):
+    return str(ROOT / "wt" / name)
+
+
+class World:
+    """A fake deck repo: Orca worktrees, PRs, git state and worker dispatches."""
+
+    def __init__(self):
+        self.worktrees = [{"path": MAIN, "branch": "refs/heads/trunk", "isMainWorktree": True}]
+        self.heads = {}
+        self.status = {}
+        self.prs = {}
+        self.workers = []
+        self.ps = []
+        self.main_branch = "trunk"
+        self.main_status = ""
+        self.fail = None
+        self.calls = []
+        self.removed = []
+
+    def add(self, name, branch=None, pr_state="MERGED", pr_head=HEAD, head=HEAD, status=""):
+        path = wt_path(name)
+        os.makedirs(path, exist_ok=True)
+        branch = branch if branch is not None else f"chore/{name}"
+        self.worktrees.append({"path": path, "branch": f"refs/heads/{branch}" if branch else "",
+                               "isMainWorktree": False})
+        self.heads[hook.norm(path)] = head
+        self.status[hook.norm(path)] = status
+        if pr_state:
+            self.prs[branch] = [{"number": 30, "state": pr_state, "headRefOid": pr_head}]
+        return path
+
+    def orca(self, args):
+        if args[:2] == ["worktree", "list"]:
+            return {"worktrees": self.worktrees}
+        if args[:2] == ["worktree", "ps"]:
+            return {"worktrees": self.ps}
+        if args[:2] == ["orchestration", "worker-list"]:
+            return {"workers": self.workers}
+        if args[:2] == ["worktree", "rm"]:
+            path = args[3][len("path:"):]
+            self.removed.append(path)
+            self.worktrees = [w for w in self.worktrees if w["path"] != path]
+            return {"removing": True, "branchDeleted": True, "branchDeleteOutcome": "deleted"}
+        raise AssertionError(f"unexpected orca call {args}")
+
+    def run(self, args, cwd=None, timeout=30):
+        self.calls.append(args)
+        if self.fail and args[0] == self.fail:
+            raise hook.ToolError(f"{args[0]} exploded")
+        if args[0] == "orca":
+            assert args[-1] == "--json", args
+            return json.dumps({"ok": True, "result": self.orca(args[1:-1])})
+        if args[0] == "gh":
+            assert args[:4] == ["gh", "pr", "list", "--repo"] and args[4] == "bmsimp/deck", args
+            branch = args[args.index("--head") + 1]
+            return json.dumps(self.prs.get(branch, []))
+        if args[:2] == ["git", "rev-parse"] and "--git-common-dir" in args:
+            return MAIN + "/.git\n"
+        if args[:3] == ["git", "rev-parse", "HEAD"]:
+            return self.heads[hook.norm(cwd)] + "\n"
+        if args[:2] == ["git", "status"]:
+            return self.main_status if hook.norm(cwd) == hook.norm(MAIN) else self.status[hook.norm(cwd)]
+        if args[:3] == ["git", "branch", "--show-current"]:
+            return self.main_branch + "\n"
+        if args[:2] == ["git", "pull"]:
+            return ""
+        raise AssertionError(f"unexpected call {args}")
+
+
+class SweepTest(unittest.TestCase):
+    def setUp(self):
+        self.world = World()
+        stamp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(stamp_dir.cleanup)
+        self.stamp = os.path.join(stamp_dir.name, "stamp")
+        self.addCleanup(mock.patch.stopall)
+        self.addCleanup(shutil.rmtree, ROOT, True)
+        mock.patch.object(hook, "stamp_path", lambda main: self.stamp).start()
+        mock.patch.object(hook, "run", self.world.run).start()
+
+    def sweep(self, cwd=None):
+        """Run the hook end to end. Return (stdout JSON or None, stderr text)."""
+        stdin = io.StringIO(json.dumps({"hook_event_name": "Stop", "cwd": cwd or MAIN}))
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch("sys.stdin", stdin), redirect_stdout(out), redirect_stderr(err):
+            code = hook.main([])
+        self.assertEqual(code, 0)
+        text = out.getvalue().strip()
+        result = json.loads(text) if text else None
+        if result:
+            self.assertNotIn("decision", result)
+        return result, err.getvalue()
+
+    def pulled(self):
+        return any(c[:2] == ["git", "pull"] for c in self.world.calls)
+
+    def test_merged_pr_with_matching_head_is_removed(self):
+        path = self.world.add("gallery-embed")
+        out, err = self.sweep()
+        self.assertEqual(self.world.removed, [path])
+        self.assertIn("removed gallery-embed (PR #30)", out["systemMessage"])
+        self.assertIn("fast-forwarded trunk", out["systemMessage"])
+        self.assertTrue(self.pulled())
+        rm = next(c for c in self.world.calls if c[:3] == ["orca", "worktree", "rm"])
+        self.assertIn("--force", rm)
+        self.assertIn("--delete-branch", rm)
+
+    def test_open_pr_is_kept(self):
+        self.world.add("atcute", pr_state="OPEN")
+        out, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIsNone(out)  # a routine keep is not shown to the user
+        self.assertIn("kept atcute (PR #30 is open)", err)
+        self.assertFalse(self.pulled())
+
+    def test_no_pr_is_kept(self):
+        self.world.add("scratch", pr_state=None)
+        self.sweep()
+        self.assertEqual(self.world.removed, [])
+
+    def test_merged_pr_whose_head_moved_on_is_kept(self):
+        self.world.add("moved", pr_head="b" * 40)
+        out, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("HEAD moved on after PR #30 merged", out["systemMessage"])
+
+    def test_tracked_changes_are_kept(self):
+        self.world.add("dirty", status=" M app/index.ts\n")
+        out, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("merged, but tracked changes", out["systemMessage"])
+
+    def test_unknown_untracked_files_are_kept(self):
+        self.world.add("notes", status="?? node_modules/\n?? notes.md\n")
+        out, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("untracked notes.md", out["systemMessage"])
+
+    def test_install_caches_only_are_removed(self):
+        path = self.world.add("cached", status="?? node-compile-cache/\n?? .pnpm-store/\n?? app/node_modules/\n")
+        self.sweep()
+        self.assertEqual(self.world.removed, [path])
+
+    def test_live_terminal_is_kept(self):
+        path = self.world.add("busy")
+        self.world.ps = [{"path": path, "liveTerminalCount": 1, "agents": []}]
+        out, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("busy (live terminal)", err)
+
+    def test_working_agent_is_kept(self):
+        path = self.world.add("busy")
+        self.world.ps = [{"path": path, "liveTerminalCount": 0, "agents": [{"state": "working"}]}]
+        self.sweep()
+        self.assertEqual(self.world.removed, [])
+
+    def test_running_worker_is_kept(self):
+        path = self.world.add("busy")
+        self.world.workers = [{"state": "ready", "liveness": "live", "workspace": f"repo-id::{path}"}]
+        out, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("busy (worker running)", err)
+
+    def test_settled_worker_with_retained_terminal_is_removed(self):
+        path = self.world.add("done")
+        self.world.workers = [{"state": "succeeded", "liveness": "live", "terminalState": "retained",
+                               "workspace": f"repo-id::{path}"}]
+        self.world.ps = [{"path": path, "liveTerminalCount": 0, "agents": [{"state": "done"}]}]
+        self.sweep()
+        self.assertEqual(self.world.removed, [path])
+
+    def test_main_worktree_is_kept(self):
+        self.world.prs["trunk"] = [{"number": 1, "state": "MERGED", "headRefOid": HEAD}]
+        self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertFalse(any(c[0] == "gh" for c in self.world.calls))
+
+    def test_callers_own_worktree_is_kept(self):
+        path = self.world.add("me")
+        self.sweep(cwd=os.path.join(path, "app"))
+        self.assertEqual(self.world.removed, [])
+
+    def test_detached_head_is_kept(self):
+        self.world.add("detached", branch="")
+        out, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("detached (detached HEAD)", err)
+
+    def test_throttle_is_respected(self):
+        self.world.add("gallery-embed")
+        self.sweep()
+        self.assertEqual(len(self.world.removed), 1)
+        self.world.add("second")
+        self.world.calls.clear()
+        out, err = self.sweep()
+        self.assertIsNone(out)
+        self.assertEqual(len(self.world.removed), 1)
+        self.assertFalse(any(c[0] in ("orca", "gh") for c in self.world.calls))
+        # Once the window has passed, it sweeps again.
+        old = time.time() - hook.THROTTLE_SECONDS - 1
+        os.utime(self.stamp, (old, old))
+        self.sweep()
+        self.assertEqual(len(self.world.removed), 2)
+
+    def test_tool_error_fails_open(self):
+        for tool in ("gh", "orca", "git"):
+            with self.subTest(tool=tool):
+                if os.path.exists(self.stamp):
+                    os.remove(self.stamp)
+                self.world.fail = tool
+                self.world.add(f"x-{tool}")
+                out, err = self.sweep()
+                self.assertIsNone(out)
+                self.assertIn("hook stopped", err)
+                self.assertEqual(self.world.removed, [])
+
+    def test_unreadable_input_fails_open(self):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch("sys.stdin", io.StringIO("not json")), redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(hook.main([]), 0)
+        self.assertEqual(out.getvalue(), "")
+
+    def test_main_checkout_off_trunk_is_not_pulled(self):
+        self.world.add("gallery-embed")
+        self.world.main_branch = "feature"
+        out, err = self.sweep()
+        self.assertFalse(self.pulled())
+        self.assertIn("did not pull", out["systemMessage"])
+
+    def test_main_checkout_with_tracked_changes_is_not_pulled(self):
+        self.world.add("gallery-embed")
+        self.world.main_status = " M package.json\n"
+        self.sweep()
+        self.assertFalse(self.pulled())
+
+
+if __name__ == "__main__":
+    unittest.main()

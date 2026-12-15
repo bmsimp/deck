@@ -13,6 +13,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["-I", "${CLAUDE_PROJECT_DIR}/.claude/hooks/sweep-merged-worktrees.py"],
+            "timeout": 180
+          }
+        ]
+      }
     ]
   }
 }
