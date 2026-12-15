@@ -1,5 +1,5 @@
 import { batch, createEffect, createRoot } from 'solid-js';
-import { unwrap } from 'solid-js/store';
+import { createMutable, modifyMutable, reconcile, unwrap } from 'solid-js/store';
 
 import { Client, type FetchHandler, type FetchHandlerObject, buildFetchHandler } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
@@ -17,10 +17,16 @@ import {
 } from '@atcute/password-session';
 
 import { signal } from '~/utils/signals';
-import { createReactiveLocalStorage } from '~/utils/storage';
 
 import { hasChatScope, isOAuthSupported, resolveActor, setupOAuth } from '../oauth';
 import { decodeJwt } from '../utils/jwt';
+
+import {
+	type MultiagentState,
+	getOAuthStorageKey,
+	loadAccountState,
+	serializeAccountState,
+} from './multiagent-storage';
 
 export type MultiagentLoginOptions = PasswordSessionLoginCredentials;
 
@@ -61,12 +67,6 @@ export interface MultiagentOAuthAccountData extends MultiagentAccountDataBase {
 
 export type MultiagentAccountData = MultiagentPasswordAccountData | MultiagentOAuthAccountData;
 
-interface MultiagentStorage {
-	$version: 4;
-	active: Did | undefined;
-	accounts: MultiagentAccountData[];
-}
-
 interface AtpAccessJwt {
 	scope: 'com.atproto.access' | 'com.atproto.appPass' | 'com.atproto.appPassPrivileged' | (string & {});
 }
@@ -88,65 +88,40 @@ export class MultiagentError extends Error {
 }
 
 export class Multiagent {
-	store: MultiagentStorage;
+	store: MultiagentState;
 	services = signal<Labeler[]>([]);
 
 	#agents: Record<Did, StoredAgent> = {};
 
 	constructor(name: string) {
-		const store = createReactiveLocalStorage<MultiagentStorage>(name, (version, prev) => {
-			if (version === 0) {
-				const obj: MultiagentStorage = {
-					$version: 4,
-					active: undefined,
-					accounts: [],
-				};
+		const passwordKey = name;
+		const oauthKey = getOAuthStorageKey(name);
 
-				return obj;
-			}
+		const load = () => loadAccountState(localStorage.getItem(passwordKey), localStorage.getItem(oauthKey));
 
-			if (version < 2) {
-				const _next = prev as MultiagentStorage;
+		const store = createMutable<MultiagentState>(load());
 
-				for (const account of _next.accounts) {
-					(account as MultiagentPasswordAccountData).scope = (account as any).isAppPassword
-						? 'limited'
-						: undefined;
-					delete (account as any).isAppPassword;
+		// Older builds only read `passwordKey`, see `multiagent-storage.ts`.
+		let writable = true;
+
+		createRoot(() => {
+			createEffect(() => {
+				const { password, oauth } = serializeAccountState(store);
+
+				if (writable) {
+					writeStorage(passwordKey, password);
+					writeStorage(oauthKey, oauth);
 				}
+			});
+		});
+
+		window.addEventListener('storage', (ev) => {
+			if (ev.key === passwordKey || ev.key === oauthKey) {
+				// Prevent our own effects from running, since this is already persisted.
+				writable = false;
+				modifyMutable(store, reconcile(load(), { merge: true }));
+				writable = true;
 			}
-
-			if (version < 3) {
-				// @atcute/password-session keeps the authentication service URL within the
-				// session data itself, and renamed `status` to `inactiveStatus`.
-				const _next = prev as MultiagentStorage;
-
-				for (const account of _next.accounts as MultiagentPasswordAccountData[]) {
-					const session = account.session as PasswordSessionData & { status?: string };
-
-					session.service ??= account.service;
-
-					if (session.status !== undefined) {
-						session.inactiveStatus = session.status;
-						delete session.status;
-					}
-				}
-			}
-
-			if (version < 4) {
-				// Accounts gained a `kind`, to tell password sessions apart from OAuth
-				// ones. Everything stored before this version is a password session, and
-				// is otherwise left exactly as it was.
-				const _next = prev as MultiagentStorage;
-
-				for (const account of _next.accounts) {
-					(account as MultiagentAccountData).kind ??= 'password';
-				}
-
-				_next.$version = 4;
-			}
-
-			return prev;
 		});
 
 		this.store = store;
@@ -215,8 +190,6 @@ export class Multiagent {
 			const $accounts = this.accounts!;
 			const existing = $accounts.find((acc) => acc.did === did);
 
-			// An account without a `kind` can only be a password account, e.g. one
-			// written by an older version of the app open in another tab.
 			if (existing && existing.kind !== 'oauth') {
 				batch(() => {
 					existing.service = service;
@@ -522,6 +495,19 @@ export class Multiagent {
 }
 
 const noop = () => {};
+
+/** Writes a storage key only when its value changes; `null` removes it. */
+const writeStorage = (key: string, value: string | null) => {
+	if (localStorage.getItem(key) === value) {
+		return;
+	}
+
+	if (value === null) {
+		localStorage.removeItem(key);
+	} else {
+		localStorage.setItem(key, value);
+	}
+};
 
 /** Revokes and forgets the OAuth session for an account. Never throws. */
 const signOutOAuth = async (did: Did): Promise<void> => {
