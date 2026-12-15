@@ -1,6 +1,6 @@
 import { createEffect, createSignal } from 'solid-js';
 
-import type { AppBskyEmbedImages, AppBskyFeedThreadgate, Brand } from '@atcute/client/lexicons';
+import type { AppBskyEmbedImages, AppBskyFeedThreadgate } from '@atcute/client/lexicons';
 import { type InfiniteData, createMutation } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
@@ -175,7 +175,7 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 							},
 						});
 
-						const uint8 = response.data as Uint8Array;
+						const uint8 = response.data as Uint8Array<ArrayBuffer>;
 						const blob = new Blob([uint8], { type: raw.mimeType });
 
 						const image = await getImageFromBlob(blob);
@@ -263,9 +263,7 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 
 export default DeletePostConfirmDialog;
 
-type Rule = Brand.Union<
-	AppBskyFeedThreadgate.FollowingRule | AppBskyFeedThreadgate.ListRule | AppBskyFeedThreadgate.MentionRule
->;
+type Rule = NonNullable<AppBskyFeedThreadgate.Record['allow']>[number];
 
 const parseGateRules = (rules: Rule[] | undefined): GateState => {
 	if (rules) {

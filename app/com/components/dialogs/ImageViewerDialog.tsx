@@ -36,7 +36,7 @@ const enum GalleryNav {
 }
 
 const ImageViewerDialog = (props: ImageViewerDialogProps) => {
-	let scrollRef: HTMLDivElement;
+	let scrollRef!: HTMLDivElement;
 
 	const images = props.images;
 	const initialActive = props.active ?? 0;
