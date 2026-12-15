@@ -14,12 +14,19 @@ import {
 	PreferenceWarn,
 } from '~/api/moderation';
 import {
+	FILTER_CONTACT_MATCHES,
 	FILTER_FOLLOWS,
 	FILTER_LIKES,
+	FILTER_LIKES_VIA_REPOSTS,
 	FILTER_MENTIONS,
 	FILTER_QUOTES,
 	FILTER_REPLIES,
 	FILTER_REPOSTS,
+	FILTER_REPOSTS_VIA_REPOSTS,
+	FILTER_STARTERPACK_JOINS,
+	FILTER_SUBSCRIBED_POSTS,
+	FILTER_UNVERIFIED,
+	FILTER_VERIFIED,
 } from '~/api/queries/get-notifications';
 
 import {
@@ -87,6 +94,13 @@ const notificationPane = basePane.extend({
 				v.literal('quotes'),
 				v.literal('replies'),
 				v.literal('reposts'),
+				v.literal('starterpack-joins'),
+				v.literal('verified'),
+				v.literal('unverified'),
+				v.literal('likes-via-reposts'),
+				v.literal('reposts-via-reposts'),
+				v.literal('subscribed-posts'),
+				v.literal('contact-matches'),
 			),
 		)
 		.chain((arr) => {
@@ -491,6 +505,27 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 			if (exclusions.has('reposts')) {
 				mask |= FILTER_REPOSTS;
 			}
+			if (exclusions.has('starterpack-joins')) {
+				mask |= FILTER_STARTERPACK_JOINS;
+			}
+			if (exclusions.has('verified')) {
+				mask |= FILTER_VERIFIED;
+			}
+			if (exclusions.has('unverified')) {
+				mask |= FILTER_UNVERIFIED;
+			}
+			if (exclusions.has('likes-via-reposts')) {
+				mask |= FILTER_LIKES_VIA_REPOSTS;
+			}
+			if (exclusions.has('reposts-via-reposts')) {
+				mask |= FILTER_REPOSTS_VIA_REPOSTS;
+			}
+			if (exclusions.has('subscribed-posts')) {
+				mask |= FILTER_SUBSCRIBED_POSTS;
+			}
+			if (exclusions.has('contact-matches')) {
+				mask |= FILTER_CONTACT_MATCHES;
+			}
 
 			return {
 				type: PANE_TYPE_NOTIFICATIONS,
@@ -625,6 +660,27 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 			}
 			if (mask & FILTER_REPOSTS) {
 				exclusions.push('reposts');
+			}
+			if (mask & FILTER_STARTERPACK_JOINS) {
+				exclusions.push('starterpack-joins');
+			}
+			if (mask & FILTER_VERIFIED) {
+				exclusions.push('verified');
+			}
+			if (mask & FILTER_UNVERIFIED) {
+				exclusions.push('unverified');
+			}
+			if (mask & FILTER_LIKES_VIA_REPOSTS) {
+				exclusions.push('likes-via-reposts');
+			}
+			if (mask & FILTER_REPOSTS_VIA_REPOSTS) {
+				exclusions.push('reposts-via-reposts');
+			}
+			if (mask & FILTER_SUBSCRIBED_POSTS) {
+				exclusions.push('subscribed-posts');
+			}
+			if (mask & FILTER_CONTACT_MATCHES) {
+				exclusions.push('contact-matches');
 			}
 
 			return {

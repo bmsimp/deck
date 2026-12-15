@@ -4,13 +4,10 @@ import type { At } from '@atcute/client/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import type {
-	FollowNotification,
-	FollowNotificationSlice,
-	LikeNotification,
-	LikeNotificationSlice,
+	NoticeNotificationSlice,
 	NotificationSlice,
-	RepostNotification,
-	RepostNotificationSlice,
+	PostNotificationSlice,
+	SubjectNotificationSlice,
 } from '~/api/models/notifications';
 import { getInitialPost, getPost, getPostKey } from '~/api/queries/get-post';
 
@@ -19,9 +16,13 @@ import { clsx } from '~/utils/misc';
 import { Interactive } from '~/com/primitives/interactive';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
+import AccountCheckIcon from '../../icons/baseline-account-check';
 import ChevronRightIcon from '../../icons/baseline-chevron-right';
 import FavoriteIcon from '../../icons/baseline-favorite';
+import PeopleIcon from '../../icons/baseline-people';
 import PersonIcon from '../../icons/baseline-person';
+import PersonAddIcon from '../../icons/baseline-person-add';
+import PersonOffIcon from '../../icons/baseline-person-off';
 import RepeatIcon from '../../icons/baseline-repeat';
 import CircularProgress from '../CircularProgress';
 import { LINK_PROFILE, Link } from '../Link';
@@ -45,10 +46,27 @@ const MAX_NAMES_AFTER_TRUNCATION = 1;
 // How many avatars to show before considering truncation
 const MAX_AVATARS = 5;
 
-const ICON_MAP = {
+type GroupedNotificationSlice = NoticeNotificationSlice | SubjectNotificationSlice;
+
+const ICON_MAP: Record<GroupedNotificationSlice['type'], { component: typeof PersonIcon; class: string }> = {
 	follow: { component: PersonIcon, class: 'text-accent' },
 	like: { component: FavoriteIcon, class: 'text-red-600' },
 	repost: { component: RepeatIcon, class: 'text-green-600' },
+	'like-via-repost': { component: FavoriteIcon, class: 'text-red-600' },
+	'repost-via-repost': { component: RepeatIcon, class: 'text-green-600' },
+	'starterpack-joined': { component: PeopleIcon, class: 'text-accent' },
+	verified: { component: AccountCheckIcon, class: 'text-accent' },
+	unverified: { component: PersonOffIcon, class: 'text-muted-fg' },
+	'contact-match': { component: PersonAddIcon, class: 'text-accent' },
+};
+
+const isPostSlice = (data: NotificationSlice): data is PostNotificationSlice => {
+	const type = data.type;
+	return type === 'reply' || type === 'quote' || type === 'mention' || type === 'subscribed-post';
+};
+
+const isGroupedSlice = (data: NotificationSlice): data is GroupedNotificationSlice => {
+	return 'items' in data && data.type in ICON_MAP;
 };
 
 const Notification = (props: NotificationProps) => {
@@ -57,9 +75,8 @@ const Notification = (props: NotificationProps) => {
 			<Match
 				when={(() => {
 					const data = props.data;
-					const type = data.type;
 
-					if (type === 'reply' || type === 'quote' || type === 'mention') {
+					if (isPostSlice(data)) {
 						return data;
 					}
 				})()}
@@ -106,9 +123,8 @@ const Notification = (props: NotificationProps) => {
 			<Match
 				when={(() => {
 					const data = props.data;
-					const type = data.type;
 
-					if (type === 'follow' || type === 'like' || type === 'repost') {
+					if (isGroupedSlice(data)) {
 						return data;
 					}
 				})()}
@@ -151,7 +167,7 @@ const Notification = (props: NotificationProps) => {
 
 export default Notification;
 
-const renderAvatars = (items: (FollowNotification | LikeNotification | RepostNotification)[]) => {
+const renderAvatars = (items: GroupedNotificationSlice['items']) => {
 	if (items.length === 1) {
 		const item = items[0];
 		const { did, avatar, displayName, handle } = item.author;
@@ -246,8 +262,8 @@ const renderAvatars = (items: (FollowNotification | LikeNotification | RepostNot
 	}
 };
 
-const renderText = (data: FollowNotificationSlice | LikeNotificationSlice | RepostNotificationSlice) => {
-	const items = data.items;
+const renderText = (data: GroupedNotificationSlice) => {
+	const items: GroupedNotificationSlice['items'] = data.items;
 	const sliced = Math.min(items.length, items.length > MAX_NAMES ? MAX_NAMES_AFTER_TRUNCATION : MAX_NAMES);
 	const remaining = items.length - sliced;
 
@@ -288,19 +304,30 @@ const renderText = (data: FollowNotificationSlice | LikeNotificationSlice | Repo
 		nodes.push(` liked your post`);
 	} else if (type === 'repost') {
 		nodes.push(` reposted your post`);
+	} else if (type === 'like-via-repost') {
+		nodes.push(` liked your repost`);
+	} else if (type === 'repost-via-repost') {
+		nodes.push(` reposted your repost`);
+	} else if (type === 'starterpack-joined') {
+		nodes.push(` joined via your starter pack`);
+	} else if (type === 'verified') {
+		nodes.push(` verified your account`);
+	} else if (type === 'unverified') {
+		nodes.push(` removed their verification of your account`);
+	} else if (type === 'contact-match') {
+		nodes.push(items.length > 1 ? ` from your contacts are on Bluesky` : ` from your contacts is on Bluesky`);
 	}
 
 	return nodes;
 };
 
-const renderAccessory = (
-	uid: Accessor<At.DID>,
-	data: FollowNotificationSlice | LikeNotificationSlice | RepostNotificationSlice,
-) => {
+const renderAccessory = (uid: Accessor<At.DID>, data: GroupedNotificationSlice) => {
 	const type = data.type;
 
-	if (type === 'like' || type === 'repost') {
-		const uri = data.items[0].record.subject.uri;
+	if (type === 'like' || type === 'repost' || type === 'like-via-repost' || type === 'repost-via-repost') {
+		// the key is the URI of the liked/reposted post, for via-repost notifications
+		// it's the original post rather than our repost of it.
+		const uri = data.key;
 
 		const post = createQuery(() => {
 			const key = getPostKey(uid(), uri);
