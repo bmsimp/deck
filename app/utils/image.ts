@@ -37,7 +37,8 @@ export const compressPostImage = async (blob: Blob): Promise<CompressResult> => 
 		// have the images be read again below, to make sure the exif removal code
 		// is working as intended.
 		if (exifRemoved !== null) {
-			blob = new Blob([exifRemoved], { type: blob.type });
+			// `remove()` always returns a freshly allocated, ArrayBuffer-backed copy
+			blob = new Blob([exifRemoved as Uint8Array<ArrayBuffer>], { type: blob.type });
 		}
 	}
 
@@ -77,7 +78,8 @@ export const compressProfileImage = async (
 		const exifRemoved = removeExif(new Uint8Array(await blob.arrayBuffer()));
 
 		if (exifRemoved !== null) {
-			blob = new Blob([exifRemoved], { type: blob.type });
+			// `remove()` always returns a freshly allocated, ArrayBuffer-backed copy
+			blob = new Blob([exifRemoved as Uint8Array<ArrayBuffer>], { type: blob.type });
 		}
 	}
 
