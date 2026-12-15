@@ -22,7 +22,7 @@ REPO = "bmsimp/deck"
 CHECK_NAME = "ci"
 GATED_OUTCOMES = {"succeeded"}
 
-SEND_RE = re.compile(r"\borchestration\s+send\b")
+SEND_RE = re.compile(r"\borca(?:\.exe|\.cmd)?[\"']?\s+orchestration\s+send\b", re.IGNORECASE)
 TYPE_RE = re.compile(r"""--type(?:\s+|=)["']?worker_done\b""")
 OUTCOME_RE = re.compile(r"""--outcome(?:\s+|=)["']?([A-Za-z_-]+)""")
 

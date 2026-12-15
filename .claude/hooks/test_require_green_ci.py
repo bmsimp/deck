@@ -66,7 +66,8 @@ class Passthrough(unittest.TestCase):
         run = fake_run(pr("unused"))
         for cmd in ["npm test", "git push", "orca orchestration check",
                     "orca orchestration send --type escalation --body 'about worker_done'",
-                    "orca orchestration ask --question 'may I send worker_done?'"]:
+                    "orca orchestration ask --question 'may I send worker_done?'",
+                    "gh pr create --body 'runs `orchestration send --type worker_done`'"]:
             self.assertEqual(decide(cmd, run), (None, ""), cmd)
         self.assertEqual(run.calls, [])
 
@@ -88,7 +89,7 @@ class Passthrough(unittest.TestCase):
 
     def test_powershell_command_is_gated_too(self):
         run = fake_run(pr([ci_run(conclusion="FAILURE")]))
-        ps = "orca orchestration send --from x --type worker_done --body @'\nmultiline\n'@ --outcome succeeded"
+        ps = "& 'C:\\bin\\orca.exe' orchestration send --from x --type worker_done --body @'\nmultiline\n'@ --outcome succeeded"
         out, _ = decide(ps, run, tool="PowerShell")
         self.assertIn("failing `ci` check", reason(out))
 

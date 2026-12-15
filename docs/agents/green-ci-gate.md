@@ -4,7 +4,7 @@ A worker may not report a task as done while its PR's `ci` check is red, still r
 
 ## What it does
 
-`.claude/settings.json` registers a `PreToolUse` hook on `Bash|PowerShell`, which runs `.claude/hooks/require-green-ci.py`. The hook only acts on a command that runs `orchestration send` with `--type worker_done` and `--outcome succeeded`, or with no outcome. For that command it:
+`.claude/settings.json` registers a `PreToolUse` hook on `Bash|PowerShell`, which runs `.claude/hooks/require-green-ci.py`. The hook only acts on a command that runs `orca orchestration send` with `--type worker_done` and `--outcome succeeded`, or with no outcome. For that command it:
 
 1. reads the branch checked out in the session's current directory (the hook's `cwd`);
 2. looks up that branch's PR on `bmsimp/deck` with `gh pr view <branch> --repo bmsimp/deck`;
@@ -18,7 +18,7 @@ The deny reason tells the worker what to do: fix the problem, push, and wait for
 - `worker_done` with `--outcome blocked` or `--outcome failed`. Those always pass.
 - Everything, if `git` or `gh` is missing, times out or errors. The hook prints a note to stderr and allows the call. A GitHub outage must not trap workers. Claude Code's `onFailure: "continue"` does the same if the script itself crashes.
 
-The hook matches on the command text. A command that only mentions such a send (an `echo`, or a string written to a file) is gated too. Write test input to a file rather than putting it on the command line.
+The hook matches on the command text. A command that only mentions such a send, such as an `echo` of the whole `orca ...` line or a heredoc containing it, is gated too. Write test input with a file tool rather than on the command line.
 
 ## Tests
 
