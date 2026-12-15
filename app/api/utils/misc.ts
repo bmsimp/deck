@@ -1,9 +1,9 @@
-import { type HeadersObject, XRPCError } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
+import { ClientResponseError } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 
 import { MultiagentError } from '../classes/multiagent';
 
-export const isDid = (value: string): value is At.DID => {
+export const isDid = (value: string): value is Did => {
 	return value.startsWith('did:');
 };
 
@@ -53,8 +53,8 @@ export const followAbortSignal = (signals: (AbortSignal | undefined)[]) => {
 	return own;
 };
 
-export const formatXRPCError = (err: XRPCError): string => {
-	const name = err.kind;
+export const formatXRPCError = (err: ClientResponseError): string => {
+	const name = err.error;
 	return (name ? name + ': ' : '') + err.message;
 };
 
@@ -72,8 +72,8 @@ export const formatQueryError = (err: unknown): string => {
 		}
 	}
 
-	if (err instanceof XRPCError) {
-		const error = err.kind;
+	if (err instanceof ClientResponseError) {
+		const error = err.error;
 
 		if (error === 'InvalidToken' || error === 'ExpiredToken') {
 			return `Account session is no longer valid, please sign in again`;
@@ -85,10 +85,12 @@ export const formatQueryError = (err: unknown): string => {
 	return '' + err;
 };
 
-export const waitForRatelimit = async (headers: HeadersObject, expected: number) => {
-	if ('ratelimit-remaining' in headers) {
-		const remaining = +headers['ratelimit-remaining'];
-		const reset = +headers['ratelimit-reset'] * 1_000;
+export const waitForRatelimit = async (headers: Headers, expected: number) => {
+	const remainingHeader = headers.get('ratelimit-remaining');
+
+	if (remainingHeader !== null) {
+		const remaining = +remainingHeader;
+		const reset = +headers.get('ratelimit-reset')! * 1_000;
 
 		if (remaining <= expected) {
 			// Add some delay to be sure

@@ -1,6 +1,6 @@
 import { For, type JSX, createMemo, createSignal } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import { searchProfilesTypeahead, searchProfilesTypeaheadKey } from '~/api/queries/search-profiles-typeahead';
@@ -22,14 +22,14 @@ export interface SearchPostsSuggestionItem {
 
 export interface ProfileSuggestionItem {
 	type: 'profile';
-	id: At.DID;
+	id: Did;
 	profile: SignalizedProfile;
 }
 
 export type SuggestionItem = SearchPostsSuggestionItem | ProfileSuggestionItem;
 
 export interface SearchFlyoutProps {
-	uid: At.DID;
+	uid: Did;
 	onAccept: (item: SuggestionItem) => void;
 }
 

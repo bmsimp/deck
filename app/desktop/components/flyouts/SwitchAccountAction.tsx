@@ -1,6 +1,6 @@
 import { For, type JSX } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import { multiagent } from '~/api/globals/agent';
 
@@ -15,9 +15,9 @@ import CheckIcon from '~/com/icons/baseline-check';
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
 export interface SwitchAccountActionProps {
-	value?: At.DID | undefined;
-	exclude?: At.DID[];
-	onChange: (next: At.DID) => void;
+	value?: Did | undefined;
+	exclude?: Did[];
+	onChange: (next: Did) => void;
 	children: JSX.Element;
 }
 

@@ -1,11 +1,11 @@
 import type { JSX } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import { getAccountHandle, multiagent } from '~/api/globals/agent';
 
 export interface TakingActionNoticeProps {
-	uid: At.DID;
+	uid: Did;
 }
 
 const TakingActionNotice = (props: TakingActionNoticeProps) => {

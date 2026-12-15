@@ -1,6 +1,6 @@
 import { createMemo } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import { getInitialPostThread, getPostThread, getPostThreadKey } from '~/api/queries/get-post-thread';
@@ -18,7 +18,7 @@ import ThreadView from '../partials/ThreadView';
 
 export interface ThreadPaneDialogProps {
 	/** Expected to be static */
-	actor: At.DID;
+	actor: Did;
 	/** Expected to be static */
 	rkey: string;
 }

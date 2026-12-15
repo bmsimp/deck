@@ -1,4 +1,5 @@
-import type { AppBskyGraphDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyGraphDefs } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import { type Signal, signal } from '~/utils/signals';
 
@@ -17,7 +18,7 @@ const gc = new FinalizationRegistry<string>((id) => {
 });
 
 export class SignalizedList {
-	readonly uid: At.DID;
+	readonly uid: Did;
 	_key?: number;
 
 	readonly uri: List['uri'];
@@ -34,7 +35,7 @@ export class SignalizedList {
 		readonly blocked: Signal<NonNullable<List['viewer']>['blocked']>;
 	};
 
-	constructor(uid: At.DID, list: List, key?: number) {
+	constructor(uid: Did, list: List, key?: number) {
 		this.uid = uid;
 		this._key = key;
 
@@ -54,18 +55,18 @@ export class SignalizedList {
 	}
 }
 
-export const createListId = (uid: At.DID, uri: string) => {
+export const createListId = (uid: Did, uri: string) => {
 	return uid + '|' + uri;
 };
 
-export const getCachedList = (uid: At.DID, uri: string) => {
+export const getCachedList = (uid: Did, uri: string) => {
 	const id = createListId(uid, uri);
 	const ref = lists[id];
 
 	return ref && ref.deref();
 };
 
-export const removeCachedList = (uid: At.DID, uri: string) => {
+export const removeCachedList = (uid: Did, uri: string) => {
 	const id = createListId(uid, uri);
 
 	const ref = lists[id];
@@ -77,7 +78,7 @@ export const removeCachedList = (uid: At.DID, uri: string) => {
 	}
 };
 
-export const mergeList = (uid: At.DID, list: List, key?: number) => {
+export const mergeList = (uid: Did, list: List, key?: number) => {
 	let id = createListId(uid, list.uri);
 
 	let ref: WeakRef<SignalizedList> | undefined = lists[id];

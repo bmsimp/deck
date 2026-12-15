@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery } from '@mary/solid-query';
 
 import { getPostReposts, getPostRepostsKey } from '~/api/queries/get-post-reposts';
@@ -14,7 +14,7 @@ import PaneDialogHeader from '../PaneDialogHeader';
 
 export interface PostRepostedByDialogProps {
 	/** Expected to be static */
-	actor: At.DID;
+	actor: Did;
 	/** Expected to be static */
 	rkey: string;
 }

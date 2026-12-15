@@ -1,6 +1,7 @@
 import { createMemo, createSignal } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery, createMutation, createQuery } from '@mary/solid-query';
 
 import {
@@ -69,12 +70,14 @@ const NewChannelView = ({}: ViewParams<ViewKind.NEW_CHANNEL>) => {
 
 	const mutation = createMutation(() => {
 		return {
-			async mutationFn({ actor }: { actor: At.DID }) {
-				const { data } = await rpc.get('chat.bsky.convo.getConvoForMembers', {
-					params: {
-						members: [actor],
-					},
-				});
+			async mutationFn({ actor }: { actor: Did }) {
+				const data = await ok(
+					rpc.get('chat.bsky.convo.getConvoForMembers', {
+						params: {
+							members: [actor],
+						},
+					}),
+				);
 
 				const convo = mergeConvo(did, data.convo);
 

@@ -1,7 +1,7 @@
 import { type JSX, batch, createSignal, untrack } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import { ComposerContext, type ComposerContextState } from './ComposerContext';
 import type { ComposerState } from './utils/state';
@@ -17,7 +17,7 @@ export const ComposerContextProvider = (props: ComposerContextProviderProps) => 
 	let _deferred = Promise.withResolvers<ComposerState>();
 
 	let _override: ComposerState | undefined;
-	let _uid: At.DID | undefined;
+	let _uid: Did | undefined;
 
 	let _onShow: ((next: boolean) => void) | undefined;
 

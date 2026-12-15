@@ -1,6 +1,6 @@
 import { For } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import type { ThreadData } from '~/api/models/threads';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
@@ -55,7 +55,7 @@ const FlattenedThread = (props: FlattenedThreadProps) => {
 				if (type === 'overflow') {
 					const uri = x.parentUri;
 
-					const actor = getRepoId(uri) as At.DID;
+					const actor = getRepoId(uri) as Did;
 					const rkey = getRecordId(uri);
 
 					return (

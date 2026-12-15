@@ -1,6 +1,6 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did, ResourceUri } from '@atcute/lexicons';
 
 import type { GateState } from './state';
 
@@ -13,7 +13,7 @@ export interface SerializedImage {
 export interface SerializedPostState {
 	text: string;
 	external: string | undefined;
-	record: At.Uri | undefined;
+	record: ResourceUri | undefined;
 	images: SerializedImage[];
 	tags: string[];
 	labels: string[];
@@ -35,7 +35,7 @@ export interface ComposerDraft {
 	createdAt: number;
 
 	/** Which user are we using to send these posts */
-	author: At.DID | undefined;
+	author: Did | undefined;
 	/** State of the composer */
 	state: SerializedComposerState;
 }

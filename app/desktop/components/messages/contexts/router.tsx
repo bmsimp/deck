@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 export const enum ViewKind {
 	CHANNEL_LISTING,
@@ -12,7 +12,7 @@ export type View =
 	| { kind: ViewKind.CHANNEL_LISTING }
 	| { kind: ViewKind.CHANNEL; id: string }
 	| { kind: ViewKind.NEW_CHANNEL }
-	| { kind: ViewKind.RESOLVE_CHANNEL; members: At.DID[] }
+	| { kind: ViewKind.RESOLVE_CHANNEL; members: Did[] }
 	| { kind: ViewKind.SETTINGS };
 
 export type ViewParams<K extends ViewKind, V = View> = V extends { kind: K } ? Omit<V, 'kind'> : never;

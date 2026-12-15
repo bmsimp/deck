@@ -1,6 +1,8 @@
 import { batch, createEffect, createRoot, onCleanup } from 'solid-js';
 
-import type { AppBskyLabelerDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyLabelerDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 
 import { publicAppView } from '~/api/globals/agent';
 import { interpretServiceDefinition, mergeServiceDefinition } from '~/api/moderation/service';
@@ -40,14 +42,16 @@ const start = () => {
 
 				if (services.length > 0) {
 					try {
-						const response = await publicAppView.get('app.bsky.labeler.getServices', {
-							params: {
-								dids: services.map((service) => service.did),
-								detailed: true,
-							},
-						});
+						const data = await ok(
+							publicAppView.get('app.bsky.labeler.getServices', {
+								params: {
+									dids: services.map((service) => service.did),
+									detailed: true,
+								},
+							}),
+						);
 
-						views = response.data.views as AppBskyLabelerDefs.LabelerViewDetailed[];
+						views = data.views as AppBskyLabelerDefs.LabelerViewDetailed[];
 					} catch {}
 				}
 
@@ -94,10 +98,10 @@ const start = () => {
 					const now = Date.now();
 
 					for (const key in tempMutes) {
-						const value = tempMutes[key as At.DID];
+						const value = tempMutes[key as Did];
 
 						if (value === undefined || value <= now) {
-							delete tempMutes[key as At.DID];
+							delete tempMutes[key as Did];
 						}
 					}
 				});

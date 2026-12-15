@@ -1,5 +1,7 @@
 import { type JSX, Show, lazy } from 'solid-js';
 
+import { ok } from '@atcute/client';
+
 import type { SignalizedConvo } from '~/api/stores/convo';
 
 import { openModal } from '~/com/globals/modals';
@@ -42,19 +44,23 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 							close();
 
 							if (!isMuted()) {
-								await rpc.call('chat.bsky.convo.muteConvo', {
-									data: {
-										convoId: convo.id,
-									},
-								});
+								await ok(
+									rpc.post('chat.bsky.convo.muteConvo', {
+										input: {
+											convoId: convo.id,
+										},
+									}),
+								);
 
 								convo.muted.value = true;
 							} else {
-								await rpc.call('chat.bsky.convo.unmuteConvo', {
-									data: {
-										convoId: convo.id,
-									},
-								});
+								await ok(
+									rpc.post('chat.bsky.convo.unmuteConvo', {
+										input: {
+											convoId: convo.id,
+										},
+									}),
+								);
 
 								convo.muted.value = false;
 							}
@@ -110,11 +116,13 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 									onConfirm={async () => {
 										onDeleteConfirm?.();
 
-										await rpc.call('chat.bsky.convo.leaveConvo', {
-											data: {
-												convoId: convo.id,
-											},
-										});
+										await ok(
+											rpc.post('chat.bsky.convo.leaveConvo', {
+												input: {
+													convoId: convo.id,
+												},
+											}),
+										);
 
 										firehose.poll();
 

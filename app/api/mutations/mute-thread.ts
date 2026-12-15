@@ -1,5 +1,7 @@
 import { createSignal } from 'solid-js';
 
+import { ok } from '@atcute/client';
+
 import { multiagent } from '../globals/agent';
 import type { SignalizedPost } from '../stores/posts';
 
@@ -36,12 +38,8 @@ export const updateThreadMute = async (post: SignalizedPost, mute: boolean) => {
 	const agent = await multiagent.connect(post.uid);
 
 	if (mute) {
-		await agent.rpc.call('app.bsky.graph.muteThread', {
-			data: { root: uri },
-		});
+		await ok(agent.rpc.post('app.bsky.graph.muteThread', { as: null, input: { root: uri } }));
 	} else {
-		await agent.rpc.call('app.bsky.graph.unmuteThread', {
-			data: { root: uri },
-		});
+		await ok(agent.rpc.post('app.bsky.graph.unmuteThread', { as: null, input: { root: uri } }));
 	}
 };

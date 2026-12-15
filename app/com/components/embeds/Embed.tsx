@@ -6,7 +6,7 @@ import type {
 	AppBskyEmbedRecord,
 	AppBskyEmbedVideo,
 	AppBskyGraphStarterpack,
-} from '@atcute/client/lexicons';
+} from '@atcute/bluesky';
 
 import { ContextContentMedia, type ModerationCause, getModerationUI } from '~/api/moderation';
 import type { SignalizedPost } from '~/api/stores/posts';
@@ -166,7 +166,7 @@ const renderRecord = (view: AppBskyEmbedRecord.View['record'], large: Accessor<b
 	}
 	if (type === 'app.bsky.graph.defs#starterPackViewBasic') {
 		const starterPackId = getRecordId(view.uri);
-		const record = view.record as AppBskyGraphStarterpack.Record;
+		const record = view.record as AppBskyGraphStarterpack.Main;
 
 		return (
 			<EmbedLink

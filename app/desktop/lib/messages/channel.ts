@@ -11,8 +11,9 @@ import {
 	untrack,
 } from 'solid-js';
 
-import type { XRPC } from '@atcute/client';
-import type { At, ChatBskyConvoDefs } from '@atcute/client/lexicons';
+import type { ChatBskyConvoDefs } from '@atcute/bluesky';
+import { type Client, ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 
 import { type PreliminaryRichText, finalizeRt, getRtText } from '~/api/richtext/composer';
@@ -33,8 +34,8 @@ export interface ChannelMessage extends ChatBskyConvoDefs.MessageView {
 
 export interface ChannelOptions {
 	channelId: string;
-	did: At.DID;
-	rpc: XRPC;
+	did: Did;
+	rpc: Client;
 	firehose: ChatFirehose;
 	fetchLimit?: number;
 }
@@ -137,13 +138,15 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 			pendingEvents = [];
 
 			try {
-				const { data } = await rpc.get('chat.bsky.convo.getMessages', {
-					signal: signal,
-					params: {
-						convoId: channelId,
-						limit: fetchLimit,
-					},
-				});
+				const data = await ok(
+					rpc.get('chat.bsky.convo.getMessages', {
+						signal: signal,
+						params: {
+							convoId: channelId,
+							limit: fetchLimit,
+						},
+					}),
+				);
 
 				const messages = data.messages.reverse();
 
@@ -216,14 +219,16 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 			pendingEvents = [];
 
 			try {
-				const { data } = await rpc.get('chat.bsky.convo.getMessages', {
-					signal: signal,
-					params: {
-						convoId: channelId,
-						limit: fetchLimit,
-						cursor: cursor,
-					},
-				});
+				const data = await ok(
+					rpc.get('chat.bsky.convo.getMessages', {
+						signal: signal,
+						params: {
+							convoId: channelId,
+							limit: fetchLimit,
+							cursor: cursor,
+						},
+					}),
+				);
 
 				const messages = data.messages.reverse();
 				const filtered = messages.filter((m) => m.$type === 'chat.bsky.convo.defs#messageView');
@@ -284,15 +289,17 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 				// Resolve the richtext, and send the message
 				const rt = await finalizeRt(did, raw.richtext);
 
-				const { data } = await rpc.call('chat.bsky.convo.sendMessage', {
-					data: {
-						convoId: channelId,
-						message: {
-							text: rt.text,
-							facets: rt.facets,
+				const data = await ok(
+					rpc.post('chat.bsky.convo.sendMessage', {
+						input: {
+							convoId: channelId,
+							message: {
+								text: rt.text,
+								facets: rt.facets,
+							},
 						},
-					},
-				});
+					}),
+				);
 
 				if (canPlaceholder) {
 					// Assign the fake message to the actual message ID so it'd be swapped
@@ -329,12 +336,14 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 		};
 
 		const deleteMessage = async (messageId: string) => {
-			await rpc.call('chat.bsky.convo.deleteMessageForSelf', {
-				data: {
-					convoId: channelId,
-					messageId: messageId,
-				},
-			});
+			await ok(
+				rpc.post('chat.bsky.convo.deleteMessageForSelf', {
+					input: {
+						convoId: channelId,
+						messageId: messageId,
+					},
+				}),
+			);
 
 			firehose.poll();
 		};

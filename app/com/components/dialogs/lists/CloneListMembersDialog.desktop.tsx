@@ -1,7 +1,10 @@
 import { createEffect, createSignal, lazy } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 
-import type { AppBskyGraphListitem, At, Brand, ComAtprotoRepoApplyWrites } from '@atcute/client/lexicons';
+import type { ComAtprotoRepoApplyWrites } from '@atcute/atproto';
+import type { AppBskyGraphListitem } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { $type, Did } from '@atcute/lexicons';
 import { createInfiniteQuery, useQueryClient } from '@mary/solid-query';
 
 import { renderListPurpose } from '~/api/display';
@@ -92,27 +95,27 @@ const CloneListMembersDialog = (props: CloneListMembersDialogProps) => {
 
 		const { rpc } = await multiagent.connect(dst.uid);
 
-		let existing: Set<At.DID>;
-		let members: At.DID[] = [];
+		let existing: Set<Did>;
+		let members: Did[] = [];
 
 		ui.step = Step.PENDING;
 
 		try {
-			let dids: At.DID[] = [];
+			let dids: Did[] = [];
 			let cursor: string | undefined;
 
 			do {
 				ui.message = `Retrieving destination list (${dids.length} members)`;
 
-				const response = await rpc.get('app.bsky.graph.getList', {
-					params: {
-						list: dst.uri,
-						cursor: cursor,
-						limit: 100,
-					},
-				});
-
-				const data = response.data;
+				const data = await ok(
+					rpc.get('app.bsky.graph.getList', {
+						params: {
+							list: dst.uri,
+							cursor: cursor,
+							limit: 100,
+						},
+					}),
+				);
 
 				cursor = data.cursor;
 				dids = dids.concat(data.items.map((x) => x.subject.did));
@@ -134,13 +137,15 @@ const CloneListMembersDialog = (props: CloneListMembersDialogProps) => {
 			do {
 				ui.message = `Retrieving source list (${members.length}/${total} members)`;
 
-				const { data } = await rpc.get('app.bsky.graph.getList', {
-					params: {
-						list: list.uri,
-						cursor: cursor,
-						limit: 100,
-					},
-				});
+				const data = await ok(
+					rpc.get('app.bsky.graph.getList', {
+						params: {
+							list: list.uri,
+							cursor: cursor,
+							limit: 100,
+						},
+					}),
+				);
 
 				cursor = data.cursor;
 				members = members.concat(
@@ -161,8 +166,8 @@ const CloneListMembersDialog = (props: CloneListMembersDialogProps) => {
 		}
 
 		const date = getCurrentDate();
-		const writes: Brand.Union<ComAtprotoRepoApplyWrites.Create>[] = members.map((did) => {
-			const record: AppBskyGraphListitem.Record = {
+		const writes: $type.enforce<ComAtprotoRepoApplyWrites.Create>[] = members.map((did) => {
+			const record: AppBskyGraphListitem.Main = {
 				$type: 'app.bsky.graph.listitem',
 				createdAt: date,
 				list: dst.uri,
@@ -188,14 +193,15 @@ const CloneListMembersDialog = (props: CloneListMembersDialogProps) => {
 				ui.message = `Copied ${current} members out of ${total}`;
 				ui.value = current;
 
-				const { headers } = await rpc.call('com.atproto.repo.applyWrites', {
-					data: {
+				const response = await rpc.post('com.atproto.repo.applyWrites', {
+					input: {
 						repo: dst.uid,
 						writes: chunk,
 					},
 				});
 
-				await waitForRatelimit(headers, CHUNK_SIZE * 3);
+				ok(response);
+				await waitForRatelimit(response.headers, CHUNK_SIZE * 3);
 
 				current += chunk.length;
 			}

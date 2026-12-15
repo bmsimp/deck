@@ -1,4 +1,5 @@
-import type { AppBskyActorDefs, At, Brand } from '@atcute/client/lexicons';
+import type { AppBskyActorDefs } from '@atcute/bluesky';
+import type { $type, Did } from '@atcute/lexicons';
 
 import { EQUALS_DEQUAL } from '~/utils/dequal';
 import { type Signal, signal } from '~/utils/signals';
@@ -8,7 +9,12 @@ type ProfileBasic = AppBskyActorDefs.ProfileViewBasic;
 type ProfileDetailed = AppBskyActorDefs.ProfileViewDetailed;
 type ProfileViewer = AppBskyActorDefs.ViewerState;
 
-type ProfileAssociated = Required<Brand.Omit<AppBskyActorDefs.ProfileAssociated>>;
+type ProfileAssociated = Required<
+	Pick<
+		$type.omit<AppBskyActorDefs.ProfileAssociated>,
+		'feedgens' | 'labeler' | 'lists' | 'chat' | 'starterPacks'
+	>
+>;
 
 type KnownFollowers = AppBskyActorDefs.KnownFollowers;
 
@@ -23,7 +29,7 @@ const gc = new FinalizationRegistry<string>((id) => {
 });
 
 export class SignalizedProfile {
-	readonly uid: At.DID;
+	readonly uid: Did;
 	_key?: number;
 
 	readonly did: ProfileDetailed['did'];
@@ -31,7 +37,7 @@ export class SignalizedProfile {
 	readonly displayName: Signal<ProfileDetailed['displayName']>;
 	readonly description: Signal<ProfileDetailed['description']>;
 	readonly avatar: Signal<ProfileDetailed['avatar']>;
-	readonly banner: Signal<ProfileDetailed['banner']>;
+	readonly banner: Signal<ProfileDetailed['banner'] | ''>;
 	readonly followersCount: Signal<NonNullable<ProfileDetailed['followersCount']>>;
 	readonly followsCount: Signal<NonNullable<ProfileDetailed['followsCount']>>;
 	readonly postsCount: Signal<NonNullable<ProfileDetailed['postsCount']>>;
@@ -51,7 +57,7 @@ export class SignalizedProfile {
 		readonly knownFollowers: Signal<KnownFollowers | null | undefined>;
 	};
 
-	constructor(uid: At.DID, profile: Profile | ProfileBasic | ProfileDetailed, key?: number) {
+	constructor(uid: Did, profile: Profile | ProfileBasic | ProfileDetailed, key?: number) {
 		const isProfile = 'description' in profile;
 		const isDetailed = 'postsCount' in profile;
 
@@ -86,22 +92,18 @@ export class SignalizedProfile {
 	}
 }
 
-export const createProfileId = (uid: At.DID, actor: At.DID) => {
+export const createProfileId = (uid: Did, actor: Did) => {
 	return uid + '|' + actor;
 };
 
-export const getCachedProfile = (uid: At.DID, actor: At.DID) => {
+export const getCachedProfile = (uid: Did, actor: Did) => {
 	const id = createProfileId(uid, actor);
 	const ref = profiles[id];
 
 	return ref && ref.deref();
 };
 
-export const mergeProfile = (
-	uid: At.DID,
-	profile: Profile | ProfileBasic | ProfileDetailed,
-	key?: number,
-) => {
+export const mergeProfile = (uid: Did, profile: Profile | ProfileBasic | ProfileDetailed, key?: number) => {
 	let id = createProfileId(uid, profile.did);
 
 	let ref: WeakRef<SignalizedProfile> | undefined = profiles[id];

@@ -1,5 +1,7 @@
 import { type JSX, lazy } from 'solid-js';
 
+import type { ResourceUri } from '@atcute/lexicons';
+
 import type { SignalizedFeed } from '~/api/stores/feeds';
 import { getRecordId } from '~/api/utils/misc';
 
@@ -48,7 +50,7 @@ const FeedOverflowAction = (props: FeedOverflowActionProps) => {
 									openModal(() => (
 										<ReportDialog
 											uid={/* @once */ feed.uid}
-											report={/* @once */ { type: 'feed', uri: feed.uri, cid: feed.cid.value }}
+											report={/* @once */ { type: 'feed', uri: feed.uri as ResourceUri, cid: feed.cid.value }}
 										/>
 									));
 								}}

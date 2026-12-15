@@ -1,4 +1,4 @@
-import type { AppBskyEmbedRecord, AppBskyFeedPost } from '@atcute/client/lexicons';
+import type { AppBskyEmbedRecord, AppBskyFeedPost } from '@atcute/bluesky';
 
 import {
 	type ModerationCause,
@@ -17,7 +17,7 @@ export const decideQuote = (quote: AppBskyEmbedRecord.ViewRecord, opts: Moderati
 
 	const author = quote.author;
 
-	const record = quote.value as AppBskyFeedPost.Record;
+	const record = quote.value as AppBskyFeedPost.Main;
 	const text = record.text + unwrapPostEmbedText(quote.embeds?.[0]);
 
 	decideLabelModeration(accu, TargetContent, quote.labels, author.did, opts);

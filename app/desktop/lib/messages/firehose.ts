@@ -1,8 +1,8 @@
 import { nanoid } from 'nanoid/non-secure';
 import { batch, createSignal, untrack } from 'solid-js';
 
-import type { XRPC } from '@atcute/client';
-import type { ChatBskyConvoGetLog } from '@atcute/client/lexicons';
+import type { ChatBskyConvoGetLog } from '@atcute/bluesky';
+import { type Client, ok } from '@atcute/client';
 import { EventEmitter } from '@mary/events';
 
 function debug(msg: string) {
@@ -13,7 +13,7 @@ function debug(msg: string) {
 
 type UnwrapArray<T> = T extends (infer V)[] ? V : never;
 
-export type ConvoEvent = UnwrapArray<ChatBskyConvoGetLog.Output['logs']>;
+export type ConvoEvent = UnwrapArray<ChatBskyConvoGetLog.$output['logs']>;
 
 export type FirehoseErrorKind = 'unknown' | 'init_failure' | 'poll_failure';
 
@@ -29,7 +29,7 @@ export type ChatFirehoseEvents = {
 
 export type ChatFirehose = ReturnType<typeof createChatFirehose>;
 
-export const createChatFirehose = (rpc: XRPC) => {
+export const createChatFirehose = (rpc: Client) => {
 	const [status, setStatus] = createSignal(FirehoseStatus.IDLE);
 	const [error, setError] = createSignal<FirehoseError>();
 
@@ -161,11 +161,13 @@ export const createChatFirehose = (rpc: XRPC) => {
 
 	const init = async (): Promise<void> => {
 		try {
-			const response = await rpc.get('chat.bsky.convo.listConvos', {
-				params: { limit: 1 },
-			});
+			const data = await ok(
+				rpc.get('chat.bsky.convo.listConvos', {
+					params: { limit: 1 },
+				}),
+			);
 
-			const convos = response.data.convos;
+			const convos = data.convos;
 
 			latestRev = undefined;
 			initialRevRetrieved = true;
@@ -244,11 +246,13 @@ export const createChatFirehose = (rpc: XRPC) => {
 		let cursor = latestRev;
 
 		try {
-			const { data } = await rpc.get('chat.bsky.convo.getLog', {
-				params: {
-					cursor: cursor,
-				},
-			});
+			const data = await ok(
+				rpc.get('chat.bsky.convo.getLog', {
+					params: {
+						cursor: cursor,
+					},
+				}),
+			);
 
 			const events = data.logs;
 			latestRev = cursor = data.cursor;

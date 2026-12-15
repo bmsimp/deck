@@ -1,11 +1,12 @@
-import type { At } from '@atcute/client/lexicons';
+import { ok } from '@atcute/client';
+import type { ActorIdentifier, Did } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
 import { moderateProfileList } from '../moderation/utils';
 import { getCachedProfile, mergeProfile } from '../stores/profiles';
 
-export const getProfileFollowersKey = (uid: At.DID, actor: string, limit = 25) => {
+export const getProfileFollowersKey = (uid: Did, actor: string, limit = 25) => {
 	return ['getProfileFollowers', uid, actor, limit] as const;
 };
 export const getProfileFollowers = async (
@@ -15,16 +16,16 @@ export const getProfileFollowers = async (
 
 	const agent = await multiagent.connect(uid);
 
-	const response = await agent.rpc.get('app.bsky.graph.getFollowers', {
-		signal: ctx.signal,
-		params: {
-			actor: actor,
-			limit: limit,
-			cursor: ctx.pageParam,
-		},
-	});
-
-	const data = response.data;
+	const data = await ok(
+		agent.rpc.get('app.bsky.graph.getFollowers', {
+			signal: ctx.signal,
+			params: {
+				actor: actor as ActorIdentifier,
+				limit: limit,
+				cursor: ctx.pageParam,
+			},
+		}),
+	);
 
 	return {
 		cursor: data.cursor,
@@ -39,7 +40,7 @@ export const getProfileFollowers = async (
 export const getInitialProfileFollowers = (key: ReturnType<typeof getProfileFollowersKey>) => {
 	const [, uid, actor] = key;
 
-	const profile = getCachedProfile(uid, actor as At.DID);
+	const profile = getCachedProfile(uid, actor as Did);
 
 	if (profile) {
 		return {

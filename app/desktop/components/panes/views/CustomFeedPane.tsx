@@ -1,6 +1,6 @@
 import { type JSX, createSignal, lazy } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/get-feed-info';
@@ -86,7 +86,7 @@ const CustomFeedPane = () => {
 
 export default CustomFeedPane;
 
-const FeedHeaderAccessory = (props: { uid: At.DID; uri: string }) => {
+const FeedHeaderAccessory = (props: { uid: Did; uri: string }) => {
 	const list = createQuery(() => {
 		const key = getFeedInfoKey(props.uid, props.uri);
 

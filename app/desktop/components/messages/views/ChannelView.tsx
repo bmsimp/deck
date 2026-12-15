@@ -1,5 +1,7 @@
 import { Match, type ResourceOptions, Show, Switch, createResource, onCleanup } from 'solid-js';
 
+import { ok } from '@atcute/client';
+
 import { SignalizedConvo, getCachedConvo, mergeConvo } from '~/api/stores/convo';
 
 import ChannelHeader from '../components/ChannelHeader';
@@ -21,7 +23,7 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 	};
 
 	const [convo] = createResource(async () => {
-		const { data } = await rpc.get('chat.bsky.convo.getConvo', { params: { convoId: id } });
+		const data = await ok(rpc.get('chat.bsky.convo.getConvo', { params: { convoId: id } }));
 		return mergeConvo(did, data.convo);
 	}, getInitialConvo());
 

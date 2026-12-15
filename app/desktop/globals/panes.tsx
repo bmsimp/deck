@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 export const PANE_TYPE_HOME = 'home';
 export const PANE_TYPE_NOTIFICATIONS = 'notifications';
@@ -61,7 +61,7 @@ export interface BasePaneConfig {
 	readonly id: string;
 	title: string | null;
 	size: SpecificPaneSize;
-	uid: At.DID;
+	uid: Did;
 }
 
 export interface HomePaneConfig extends BasePaneConfig {
@@ -79,7 +79,7 @@ export interface NotificationsPaneConfig extends BasePaneConfig {
 export interface ProfilePaneConfig extends BasePaneConfig {
 	readonly type: typeof PANE_TYPE_PROFILE;
 	profile: {
-		did: At.DID;
+		did: Did;
 		handle: string;
 		// name?: string;
 	};
@@ -119,7 +119,7 @@ export interface SearchPaneConfig extends BasePaneConfig {
 export interface ThreadPaneConfig extends BasePaneConfig {
 	readonly type: typeof PANE_TYPE_THREAD;
 	thread: {
-		actor: At.DID;
+		actor: Did;
 		rkey: string;
 	};
 }

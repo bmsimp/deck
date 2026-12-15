@@ -1,3 +1,5 @@
+import { ok } from '@atcute/client';
+
 import { multiagent } from '../globals/agent';
 import type { SignalizedProfile } from '../stores/profiles';
 import { createToggleMutation } from '../utils/toggle-mutation';
@@ -10,19 +12,25 @@ const createProfileMuteMutation = (profile: SignalizedProfile) => {
 			const agent = await multiagent.connect(uid);
 
 			if (shouldMute) {
-				await agent.rpc.call('app.bsky.graph.muteActor', {
-					data: {
-						actor: profile.did,
-					},
-				});
+				await ok(
+					agent.rpc.post('app.bsky.graph.muteActor', {
+						as: null,
+						input: {
+							actor: profile.did,
+						},
+					}),
+				);
 
 				return true;
 			} else {
-				await agent.rpc.call('app.bsky.graph.unmuteActor', {
-					data: {
-						actor: profile.did,
-					},
-				});
+				await ok(
+					agent.rpc.post('app.bsky.graph.unmuteActor', {
+						as: null,
+						input: {
+							actor: profile.did,
+						},
+					}),
+				);
 
 				return false;
 			}

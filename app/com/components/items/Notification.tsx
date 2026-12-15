@@ -1,6 +1,6 @@
 import { type Accessor, type JSX, Match, Switch, createSignal } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import type {
@@ -33,7 +33,7 @@ import GenericErrorView from '../views/GenericErrorView';
 import Post from './Post';
 
 export interface NotificationProps {
-	uid: At.DID;
+	uid: Did;
 	data: NotificationSlice;
 }
 
@@ -321,7 +321,7 @@ const renderText = (data: GroupedNotificationSlice) => {
 	return nodes;
 };
 
-const renderAccessory = (uid: Accessor<At.DID>, data: GroupedNotificationSlice) => {
+const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => {
 	const type = data.type;
 
 	if (type === 'like' || type === 'repost' || type === 'like-via-repost' || type === 'repost-via-repost') {

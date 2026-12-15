@@ -1,6 +1,6 @@
 import { type JSX, createContext, useContext } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
@@ -32,49 +32,49 @@ export interface ExternalLinking {
 
 export interface FeedLinking {
 	type: typeof LINK_FEED;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 
 export interface FeedLikedByLinking {
 	type: typeof LINK_FEED_LIKED_BY;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 
 export interface ListLinking {
 	type: typeof LINK_LIST;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 
 export interface PostLinking {
 	type: typeof LINK_POST;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 
 export interface PostLikedByLinking {
 	type: typeof LINK_POST_LIKED_BY;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 
 export interface PostRepostedByLinking {
 	type: typeof LINK_POST_REPOSTED_BY;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 
 export interface PostQuotedByLinking {
 	type: typeof LINK_POST_QUOTED_BY;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 
 export interface ProfileLinking {
 	type: typeof LINK_PROFILE;
-	actor: At.DID;
+	actor: Did;
 }
 
 export interface ProfileEditLinking {
@@ -84,43 +84,43 @@ export interface ProfileEditLinking {
 
 export interface ProfileFeedsLinking {
 	type: typeof LINK_PROFILE_FEEDS;
-	actor: At.DID;
+	actor: Did;
 }
 
 export interface ProfileFollowsLinking {
 	type: typeof LINK_PROFILE_FOLLOWS;
-	actor: At.DID;
+	actor: Did;
 }
 
 export interface ProfileFollowersLinking {
 	type: typeof LINK_PROFILE_FOLLOWERS;
-	actor: At.DID;
+	actor: Did;
 }
 
 export interface ProfileKnownFollowersLinking {
 	type: typeof LINK_PROFILE_KNOWN_FOLLOWERS;
-	actor: At.DID;
+	actor: Did;
 }
 
 export interface ProfileListsLinking {
 	type: typeof LINK_PROFILE_LISTS;
-	actor: At.DID;
+	actor: Did;
 }
 
 export interface ProfileMessageLinking {
 	type: typeof LINK_PROFILE_MESSAGE;
-	actor: At.DID;
+	actor: Did;
 }
 
 export interface QuoteLinking {
 	type: typeof LINK_QUOTE;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 
 export interface ReplyLinking {
 	type: typeof LINK_REPLY;
-	actor: At.DID;
+	actor: Did;
 	rkey: string;
 }
 

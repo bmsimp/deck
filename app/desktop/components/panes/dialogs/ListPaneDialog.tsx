@@ -1,6 +1,6 @@
 import type { JSX } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import { getInitialListInfo, getListInfo, getListInfoKey } from '~/api/queries/get-list-info';
@@ -24,7 +24,7 @@ import ListHeader from '../partials/ListHeader';
 
 export interface ListPaneDialogProps {
 	/** Expected to be static */
-	actor: At.DID;
+	actor: Did;
 	/** Expected to be static */
 	rkey: string;
 }

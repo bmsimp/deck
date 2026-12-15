@@ -1,26 +1,20 @@
 import { batch, createEffect, createRoot } from 'solid-js';
 import { unwrap } from 'solid-js/store';
 
+import { Client, type FetchHandler, type FetchHandlerObject, buildFetchHandler } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import {
-	type AtpAccessJwt,
-	type AtpSessionData,
-	type AuthLoginOptions,
-	CredentialManager,
-	type FetchHandler,
-	type FetchHandlerObject,
-	XRPC,
-	buildFetchHandler,
-} from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
-import { mergeHeaders } from '@atcute/client/utils/http';
-import { decodeJwt } from '@atcute/client/utils/jwt';
+	PasswordSession,
+	type PasswordSessionData,
+	type PasswordSessionLoginCredentials,
+} from '@atcute/password-session';
 
 import { signal } from '~/utils/signals';
 import { createReactiveLocalStorage } from '~/utils/storage';
 
-export interface MultiagentLoginOptions extends AuthLoginOptions {
-	service: string;
-}
+import { decodeJwt } from '../utils/jwt';
+
+export type MultiagentLoginOptions = PasswordSessionLoginCredentials;
 
 export interface MultiagentProfileData {
 	displayName?: string;
@@ -30,25 +24,29 @@ export interface MultiagentProfileData {
 }
 
 export interface MultiagentAccountData {
-	readonly did: At.DID;
+	readonly did: Did;
 	service: string;
-	session: AtpSessionData;
+	session: PasswordSessionData;
 	scope?: 'limited' | 'privileged';
 	profile?: MultiagentProfileData;
 }
 
 interface MultiagentStorage {
-	$version: 2;
-	active: At.DID | undefined;
+	$version: 3;
+	active: Did | undefined;
 	accounts: MultiagentAccountData[];
 }
 
-export interface AgentInstance {
-	rpc: XRPC;
-	auth: CredentialManager;
+interface AtpAccessJwt {
+	scope: 'com.atproto.access' | 'com.atproto.appPass' | 'com.atproto.appPassPrivileged' | (string & {});
 }
 
-interface StoredAgent extends AgentInstance {
+export interface AgentInstance {
+	rpc: Client;
+	auth: PasswordSession;
+}
+
+interface StoredAgent {
 	p: Promise<AgentInstance>;
 	c: () => void;
 }
@@ -64,13 +62,13 @@ export class Multiagent {
 	store: MultiagentStorage;
 	services = signal<Labeler[]>([]);
 
-	#agents: Record<At.DID, StoredAgent> = {};
+	#agents: Record<Did, StoredAgent> = {};
 
 	constructor(name: string) {
 		const store = createReactiveLocalStorage<MultiagentStorage>(name, (version, prev) => {
 			if (version === 0) {
 				const obj: MultiagentStorage = {
-					$version: 2,
+					$version: 3,
 					active: undefined,
 					accounts: [],
 				};
@@ -85,8 +83,25 @@ export class Multiagent {
 					account.scope = (account as any).isAppPassword ? 'limited' : undefined;
 					delete (account as any).isAppPassword;
 				}
+			}
 
-				_next.$version = 2;
+			if (version < 3) {
+				// @atcute/password-session keeps the authentication service URL within the
+				// session data itself, and renamed `status` to `inactiveStatus`.
+				const _next = prev as MultiagentStorage;
+
+				for (const account of _next.accounts) {
+					const session = account.session as PasswordSessionData & { status?: string };
+
+					session.service ??= account.service;
+
+					if (session.status !== undefined) {
+						session.inactiveStatus = session.status;
+						delete session.status;
+					}
+				}
+
+				_next.$version = 3;
 			}
 
 			return prev;
@@ -118,7 +133,7 @@ export class Multiagent {
 
 		return value;
 	}
-	set active(next: At.DID | undefined) {
+	set active(next: Did | undefined) {
 		const accounts = this.store.accounts;
 		const index = next ? accounts.findIndex((x) => x.did === next) : -1;
 
@@ -135,13 +150,14 @@ export class Multiagent {
 	/**
 	 * Login with a new account
 	 */
-	async login({ service, ...rest }: MultiagentLoginOptions): Promise<At.DID> {
-		const { rpc, auth, c: cleanup } = this.#createAgent(service);
+	async login(credentials: MultiagentLoginOptions): Promise<Did> {
+		const { service } = credentials;
+		const state = this.#createSessionState();
 
-		await auth.login(rest);
+		const auth = await PasswordSession.login(credentials, { onUpdate: state.onUpdate });
 
 		try {
-			const session = auth.session!;
+			const session = auth.session;
 			const did = session.did;
 
 			const sessionJwt = decodeJwt(session.accessJwt) as AtpAccessJwt;
@@ -160,17 +176,19 @@ export class Multiagent {
 
 				if (existing) {
 					existing.service = service;
-					existing.session = session;
+					existing.session = { ...session };
 					existing.scope = accountScope;
 				} else {
 					$accounts.push({
 						did: did,
 						service: service,
-						session: session,
+						session: { ...session },
 						scope: accountScope,
 					});
 				}
 			});
+
+			const { rpc, c: cleanup } = this.#createAgent(auth, state);
 
 			// We already have an agent instance, so let's just use the existing one.
 			// The mutation above should have updated the session data.
@@ -179,14 +197,12 @@ export class Multiagent {
 				return did;
 			}
 
+			const instance: AgentInstance = { rpc, auth };
 			const stored: StoredAgent = {
-				p: Promise.resolve().then(() => stored),
+				p: Promise.resolve(instance),
 				c: cleanup,
-				rpc,
-				auth,
 			};
 
-			this.#agents[did as At.DID]?.c();
 			this.#agents[did] = stored;
 			return did;
 		} catch (err) {
@@ -197,7 +213,7 @@ export class Multiagent {
 	/**
 	 * Log out from account
 	 */
-	logout(did: At.DID): void {
+	logout(did: Did): void {
 		const $accounts = this.accounts;
 		const index = $accounts.findIndex((acc) => acc.did === did);
 
@@ -218,7 +234,7 @@ export class Multiagent {
 	/**
 	 * Retrieve an agent associated with an account
 	 */
-	connect(did: At.DID): Promise<AgentInstance> {
+	connect(did: Did): Promise<AgentInstance> {
 		if (did in this.#agents) {
 			const stored = this.#agents[did];
 			return stored.p;
@@ -231,63 +247,77 @@ export class Multiagent {
 			return Promise.reject(new MultiagentError(`INVALID_ACCOUNT`));
 		}
 
-		const { rpc, auth, c: cleanup } = this.#createAgent(data.service);
+		const state = this.#createSessionState();
+		let cleanup: (() => void) | undefined;
 
-		const promise = new Promise<void>((resolve, reject) => {
-			auth.resume(unwrap(data.session)).then(
-				() => {
-					resolve();
-				},
-				(err) => {
-					cleanup();
+		const promise = PasswordSession.resume({ ...unwrap(data.session) }, { onUpdate: state.onUpdate }).then(
+			(auth): AgentInstance => {
+				const agent = this.#createAgent(auth, state);
 
-					delete this.#agents[did];
-					reject(new MultiagentError(`RESUME_FAILURE`, { cause: err }));
-				},
-			);
-		}).then(() => stored);
+				if (stored.c === noop) {
+					// Logged out while we were resuming the session.
+					agent.c();
+				} else {
+					cleanup = agent.c;
+				}
 
-		const stored: StoredAgent = { p: promise, c: cleanup, rpc, auth };
+				return { rpc: agent.rpc, auth };
+			},
+			(err) => {
+				delete this.#agents[did];
+				throw new MultiagentError(`RESUME_FAILURE`, { cause: err });
+			},
+		);
+
+		const stored: StoredAgent = {
+			p: promise,
+			c: () => {
+				stored.c = noop;
+				cleanup?.();
+			},
+		};
 
 		this.#agents[did] = stored;
 		return stored.p;
 	}
 
-	#createAgent(serviceUri: string) {
-		let ignore = false;
-
+	#createSessionState() {
 		const $accounts = this.store.accounts!;
 
-		const auth = new CredentialManager({
-			service: serviceUri,
-			onRefresh(session) {
-				const did = session!.did;
+		const state = {
+			ignore: false,
+			onUpdate(session: PasswordSessionData) {
+				const did = session.did;
 				const existing = $accounts.find((acc) => acc.did === did);
 
 				if (existing) {
-					ignore = true;
+					state.ignore = true;
 					batch(() => Object.assign(existing.session, session));
-					ignore = false;
+					state.ignore = false;
 				}
 			},
-		});
+		};
 
-		const rpc = new XRPC({ handler: auth });
+		return state;
+	}
+
+	#createAgent(auth: PasswordSession, state: { ignore: boolean }) {
+		const $accounts = this.store.accounts!;
+
+		const rpc = new Client({
+			handler: attachLabelerHeaders(auth, () => this.services.value),
+		});
 
 		return {
 			rpc: rpc,
-			auth: auth,
 			c: createRoot((dispose) => {
-				// A bit of a hack, but works right now.
-				rpc.handle = attachLabelerHeaders(rpc.handle, () => this.services.value);
-
 				createEffect(() => {
-					const actual = auth.session;
+					const actual = !auth.destroyed ? auth.session : undefined;
 
 					const did = actual?.did;
 					const existing = $accounts.find((acc) => did && acc.did === did);
 
-					if (!ignore && existing) {
+					if (!state.ignore && existing) {
 						const expected = existing.session;
 
 						if (actual!.accessJwt !== expected.accessJwt || actual!.refreshJwt !== expected.refreshJwt) {
@@ -303,8 +333,10 @@ export class Multiagent {
 	}
 }
 
+const noop = () => {};
+
 interface Labeler {
-	did: At.DID;
+	did: Did;
 	redact?: boolean;
 }
 
@@ -315,13 +347,17 @@ const attachLabelerHeaders = (
 	const next = buildFetchHandler(handler);
 
 	return (pathname, init) => {
-		return next(pathname, {
-			...init,
-			headers: mergeHeaders(init.headers, {
-				'atproto-accept-labelers': labelers()
+		const headers = new Headers(init.headers);
+
+		if (!headers.has('atproto-accept-labelers')) {
+			headers.set(
+				'atproto-accept-labelers',
+				labelers()
 					.map((labeler) => labeler.did + (labeler.redact ? `;redact` : ``))
 					.join(', '),
-			}),
-		});
+			);
+		}
+
+		return next(pathname, { ...init, headers });
 	};
 };

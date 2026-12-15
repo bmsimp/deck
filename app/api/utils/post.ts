@@ -1,12 +1,14 @@
-import type { AppBskyEmbedExternal, AppBskyFeedDefs, AppBskyFeedPost } from '@atcute/client/lexicons';
+import type {
+	AppBskyEmbedExternal,
+	AppBskyEmbedGallery,
+	AppBskyFeedDefs,
+	AppBskyFeedPost,
+} from '@atcute/bluesky';
 
-type RecordEmbed = AppBskyFeedPost.Record['embed'];
+type RecordEmbed = AppBskyFeedPost.Main['embed'];
 type ViewEmbed = AppBskyFeedDefs.PostView['embed'];
 
-// TODO(#1): replace with @atcute types after upgrade
-// `app.bsky.embed.gallery` (record) and `app.bsky.embed.gallery#view`, only the
-// fields needed here: both `#image` and `#viewImage` items carry `alt`.
-type GalleryEmbed = { $type: string; items: { alt?: string }[] };
+type GalleryEmbed = AppBskyEmbedGallery.Main | AppBskyEmbedGallery.View;
 
 const isGallery = (embed: { $type?: string }): embed is { $type?: string } & GalleryEmbed => {
 	const type = embed.$type;

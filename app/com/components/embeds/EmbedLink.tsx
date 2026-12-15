@@ -1,6 +1,6 @@
 import { type JSX, createEffect, createSignal } from 'solid-js';
 
-import type { AppBskyEmbedExternal } from '@atcute/client/lexicons';
+import type { AppBskyEmbedExternal } from '@atcute/bluesky';
 
 import { type Snippet, SnippetType, detectSnippet } from '~/com/lib/snippet';
 

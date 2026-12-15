@@ -1,6 +1,6 @@
 import { createEffect, createSignal } from 'solid-js';
 
-import type { AppBskyGraphDefs } from '@atcute/client/lexicons';
+import type { AppBskyGraphDefs } from '@atcute/bluesky';
 import { type InfiniteData, createQuery, useQueryClient } from '@mary/solid-query';
 
 import { getAccountHandle, multiagent } from '~/api/globals/agent.ts';

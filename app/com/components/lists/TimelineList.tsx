@@ -1,6 +1,6 @@
 import { createMemo, createRenderEffect, untrack } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { type InfiniteData, createInfiniteQuery, createQuery, useQueryClient } from '@mary/solid-query';
 
 import {
@@ -20,7 +20,7 @@ import { VirtualContainer } from '../VirtualContainer';
 import Post from '../items/Post';
 
 export interface TimelineListProps {
-	uid: At.DID;
+	uid: Did;
 	params: TimelineParams;
 }
 

@@ -1,6 +1,6 @@
 import { Match, Switch, createSignal, lazy } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import { getInitialProfile, getProfile, getProfileKey } from '~/api/queries/get-profile';
@@ -30,7 +30,7 @@ const ProfileSearchPaneDialog = lazy(() => import('./ProfileSearchPaneDialog'));
 
 export interface ProfilePaneDialogProps {
 	/** Expected to be static */
-	actor: At.DID;
+	actor: Did;
 }
 
 const enum ProfileTab {

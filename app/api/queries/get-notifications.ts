@@ -1,4 +1,5 @@
-import type { At } from '@atcute/client/lexicons';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
@@ -62,7 +63,7 @@ export interface NotificationsPage {
 	cid: string | undefined;
 }
 
-export const getNotificationsKey = (uid: At.DID, limit: number = 30) => {
+export const getNotificationsKey = (uid: Did, limit: number = 30) => {
 	return ['getNotifications', uid, limit] as const;
 };
 export const getNotifications = wrapInfiniteQuery(
@@ -71,15 +72,16 @@ export const getNotifications = wrapInfiniteQuery(
 
 		const agent = await multiagent.connect(uid);
 
-		const response = await agent.rpc.get('app.bsky.notification.listNotifications', {
-			signal: ctx.signal,
-			params: {
-				cursor: ctx.pageParam,
-				limit: limit,
-			},
-		});
+		const data = await ok(
+			agent.rpc.get('app.bsky.notification.listNotifications', {
+				signal: ctx.signal,
+				params: {
+					cursor: ctx.pageParam,
+					limit: limit,
+				},
+			}),
+		);
 
-		const data = response.data;
 		const notifications = data.notifications;
 
 		const first = notifications.length > 0 ? notifications[0] : undefined;
@@ -100,7 +102,7 @@ export interface NotificationsLatestResult {
 	read: boolean;
 }
 
-export const getNotificationsLatestKey = (uid: At.DID) => {
+export const getNotificationsLatestKey = (uid: Did) => {
 	return ['getNotificationsLatest', uid] as const;
 };
 export const getNotificationsLatest = async (ctx: QC<ReturnType<typeof getNotificationsLatestKey>>) => {
@@ -108,14 +110,16 @@ export const getNotificationsLatest = async (ctx: QC<ReturnType<typeof getNotifi
 
 	const agent = await multiagent.connect(uid);
 
-	const response = await agent.rpc.get('app.bsky.notification.listNotifications', {
-		signal: ctx.signal,
-		params: {
-			limit: 1,
-		},
-	});
+	const data = await ok(
+		agent.rpc.get('app.bsky.notification.listNotifications', {
+			signal: ctx.signal,
+			params: {
+				limit: 1,
+			},
+		}),
+	);
 
-	const notifications = response.data.notifications;
+	const notifications = data.notifications;
 
 	if (notifications.length > 0) {
 		const notif = notifications[0];

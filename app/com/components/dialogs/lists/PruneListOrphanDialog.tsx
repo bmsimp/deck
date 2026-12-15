@@ -1,6 +1,8 @@
 import { createEffect, createMemo } from 'solid-js';
 
-import type { Brand, ComAtprotoRepoApplyWrites } from '@atcute/client/lexicons';
+import type { ComAtprotoRepoApplyWrites } from '@atcute/atproto';
+import { ok } from '@atcute/client';
+import type { $type } from '@atcute/lexicons';
 import { createInfiniteQuery, createMutation, createQuery } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
@@ -69,7 +71,7 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 		mutationFn: async () => {
 			const $orphanUris = orphanUris()!;
 
-			const writes: Brand.Union<ComAtprotoRepoApplyWrites.Delete>[] = $orphanUris.map((uri) => ({
+			const writes: $type.enforce<ComAtprotoRepoApplyWrites.Delete>[] = $orphanUris.map((uri) => ({
 				$type: 'com.atproto.repo.applyWrites#delete',
 				collection: 'app.bsky.graph.listitem',
 				rkey: getRecordId(uri),
@@ -79,12 +81,14 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 
 			const chunks = chunked(writes, 10);
 			const promises = chunks.map((chunk) => {
-				return agent.rpc.call('com.atproto.repo.applyWrites', {
-					data: {
-						repo: uid,
-						writes: chunk,
-					},
-				});
+				return ok(
+					agent.rpc.post('com.atproto.repo.applyWrites', {
+						input: {
+							repo: uid,
+							writes: chunk,
+						},
+					}),
+				);
 			});
 
 			try {

@@ -2,7 +2,7 @@ import Hls from 'hls.js';
 import { nanoid } from 'nanoid/non-secure';
 import { onCleanup } from 'solid-js';
 
-import type { AppBskyEmbedVideo } from '@atcute/client/lexicons';
+import type { AppBskyEmbedVideo } from '@atcute/bluesky';
 import { EventEmitter } from '@mary/events';
 
 import * as BandwidthEstimate from './bandwidth-estimate';

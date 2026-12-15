@@ -1,10 +1,11 @@
-import type { At } from '@atcute/client/lexicons';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
 import { mergeProfile } from '../stores/profiles';
 
-export const getSuggestedFollowsKey = (uid: At.DID, limit = 30) => {
+export const getSuggestedFollowsKey = (uid: Did, limit = 30) => {
 	return ['getSuggestedFollows', uid, limit] as const;
 };
 export const getSuggestedFollows = async (
@@ -14,15 +15,16 @@ export const getSuggestedFollows = async (
 
 	const agent = await multiagent.connect(uid);
 
-	const response = await agent.rpc.get('app.bsky.actor.getSuggestions', {
-		signal: ctx.signal,
-		params: {
-			cursor: ctx.pageParam,
-			limit: limit,
-		},
-	});
+	const data = await ok(
+		agent.rpc.get('app.bsky.actor.getSuggestions', {
+			signal: ctx.signal,
+			params: {
+				cursor: ctx.pageParam,
+				limit: limit,
+			},
+		}),
+	);
 
-	const data = response.data;
 	const profiles = data.actors;
 
 	return {

@@ -1,6 +1,8 @@
 import { createEffect, createMemo, createSignal } from 'solid-js';
 
-import type { AppBskyGraphDefs, AppBskyGraphList, At } from '@atcute/client/lexicons';
+import type { AppBskyGraphDefs, AppBskyGraphList } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import { createMutation } from '@mary/solid-query';
 
 import { ListPurposeLabels } from '~/api/display';
@@ -27,7 +29,7 @@ import DialogOverlay from '../DialogOverlay';
 type ListPurpose = AppBskyGraphDefs.ListPurpose;
 
 export interface AddListDialogProps {
-	uid: At.DID;
+	uid: Did;
 	type?: ListPurpose;
 	onSubmit?: (uri: string) => void;
 }
@@ -69,7 +71,7 @@ const AddListDialog = (props: AddListDialogProps) => {
 
 			const { text, facets } = await finalizeRt(uid, $richtext);
 
-			const record: AppBskyGraphList.Record = {
+			const record: AppBskyGraphList.Main = {
 				$type: 'app.bsky.graph.list',
 				createdAt: getCurrentDate(),
 				name: $name,
@@ -81,15 +83,17 @@ const AddListDialog = (props: AddListDialogProps) => {
 
 			const agent = await multiagent.connect(uid);
 
-			const response = await agent.rpc.call('com.atproto.repo.createRecord', {
-				data: {
-					repo: uid,
-					collection: 'app.bsky.graph.list',
-					record: record,
-				},
-			});
+			const data = await ok(
+				agent.rpc.post('com.atproto.repo.createRecord', {
+					input: {
+						repo: uid,
+						collection: 'app.bsky.graph.list',
+						record: record,
+					},
+				}),
+			);
 
-			return response.data;
+			return data;
 		},
 		onSuccess: ({ uri }: { uri: string }) => {
 			close();

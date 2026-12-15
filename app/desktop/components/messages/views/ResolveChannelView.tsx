@@ -1,5 +1,7 @@
 import { Show, createResource } from 'solid-js';
 
+import { ok } from '@atcute/client';
+
 import { mergeConvo } from '~/api/stores/convo';
 
 import { useChatPane } from '../contexts/chat';
@@ -9,9 +11,11 @@ const ResolveChannelView = ({ members }: ViewParams<ViewKind.RESOLVE_CHANNEL>) =
 	const { did, rpc, router } = useChatPane();
 
 	const [resolution] = createResource(async () => {
-		const { data } = await rpc.get('chat.bsky.convo.getConvoForMembers', {
-			params: { members },
-		});
+		const data = await ok(
+			rpc.get('chat.bsky.convo.getConvoForMembers', {
+				params: { members },
+			}),
+		);
 
 		return mergeConvo(did, data.convo);
 	});

@@ -1,4 +1,6 @@
-import type { AppBskyFeedDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did, ResourceUri } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
@@ -6,7 +8,7 @@ import { type SignalizedPost, getCachedPost, mergePost } from '../stores/posts';
 import { createBatchedFetch } from '../utils/batch-fetch';
 
 type Post = AppBskyFeedDefs.PostView;
-type Query = [uid: At.DID, uri: string];
+type Query = [uid: Did, uri: string];
 
 export const fetchPost = createBatchedFetch<Query, string, Post>({
 	limit: 25,
@@ -20,17 +22,19 @@ export const fetchPost = createBatchedFetch<Query, string, Post>({
 
 		const agent = await multiagent.connect(uid);
 
-		const response = await agent.rpc.get('app.bsky.feed.getPosts', {
-			params: {
-				uris: uris,
-			},
-		});
+		const data = await ok(
+			agent.rpc.get('app.bsky.feed.getPosts', {
+				params: {
+					uris: uris as ResourceUri[],
+				},
+			}),
+		);
 
-		return response.data.posts;
+		return data.posts;
 	},
 });
 
-export const getPostKey = (uid: At.DID, uri: string) => {
+export const getPostKey = (uid: Did, uri: string) => {
 	return ['getPost', uid, uri] as const;
 };
 export const getPost = async (ctx: QC<ReturnType<typeof getPostKey>>) => {

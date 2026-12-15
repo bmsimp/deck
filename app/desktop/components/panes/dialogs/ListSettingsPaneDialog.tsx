@@ -1,6 +1,9 @@
 import { createEffect, createMemo, lazy, createSignal as signal } from 'solid-js';
 
-import type { AppBskyGraphList, Brand, ComAtprotoRepoApplyWrites } from '@atcute/client/lexicons';
+import type { ComAtprotoRepoApplyWrites } from '@atcute/atproto';
+import type { AppBskyGraphList } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { $type } from '@atcute/lexicons';
 import { type InfiniteData, createMutation, useQueryClient } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
@@ -48,7 +51,7 @@ export interface ListSettingsPaneDialogProps {
 
 const listRecordType = 'app.bsky.graph.list';
 
-type ListRecord = AppBskyGraphList.Record;
+type ListRecord = AppBskyGraphList.Main;
 
 const MAX_DESC_LENGTH = 300;
 
@@ -89,15 +92,15 @@ const ListSettingsPaneDialog = (props: ListSettingsPaneDialogProps) => {
 
 			// 1. Retrieve the actual record to replace
 			{
-				const response = await agent.rpc.get('com.atproto.repo.getRecord', {
-					params: {
-						repo: uid,
-						collection: listRecordType,
-						rkey: getRecordId(list.uri),
-					},
-				});
-
-				const data = response.data;
+				const data = await ok(
+					agent.rpc.get('com.atproto.repo.getRecord', {
+						params: {
+							repo: uid,
+							collection: listRecordType,
+							rkey: getRecordId(list.uri),
+						},
+					}),
+				);
 
 				prev = data.value as any;
 				swap = data.cid;
@@ -118,15 +121,17 @@ const ListSettingsPaneDialog = (props: ListSettingsPaneDialogProps) => {
 				prev.description = text;
 				prev.descriptionFacets = facets;
 
-				await agent.rpc.call('com.atproto.repo.putRecord', {
-					data: {
-						repo: uid,
-						collection: listRecordType,
-						rkey: getRecordId(listUri),
-						swapRecord: swap,
-						record: prev,
-					},
-				});
+				await ok(
+					agent.rpc.post('com.atproto.repo.putRecord', {
+						input: {
+							repo: uid,
+							collection: listRecordType,
+							rkey: getRecordId(listUri),
+							swapRecord: swap,
+							record: prev,
+						},
+					}),
+				);
 
 				await queryClient.invalidateQueries({
 					queryKey: getListInfoKey(uid, listUri),
@@ -154,7 +159,7 @@ const ListSettingsPaneDialog = (props: ListSettingsPaneDialogProps) => {
 					return x.listUri === listUri ? x.itemUri : undefined;
 				});
 
-				const writes = itemUris.map((uri): Brand.Union<ComAtprotoRepoApplyWrites.Delete> => {
+				const writes = itemUris.map((uri): $type.enforce<ComAtprotoRepoApplyWrites.Delete> => {
 					return {
 						$type: 'com.atproto.repo.applyWrites#delete',
 						collection: 'app.bsky.graph.listitem',
@@ -163,12 +168,14 @@ const ListSettingsPaneDialog = (props: ListSettingsPaneDialogProps) => {
 				});
 
 				const promises = chunked(writes, 100).map((chunk) => {
-					return agent.rpc.call('com.atproto.repo.applyWrites', {
-						data: {
-							repo: uid,
-							writes: chunk,
-						},
-					});
+					return ok(
+						agent.rpc.post('com.atproto.repo.applyWrites', {
+							input: {
+								repo: uid,
+								writes: chunk,
+							},
+						}),
+					);
 				});
 
 				try {
@@ -197,13 +204,15 @@ const ListSettingsPaneDialog = (props: ListSettingsPaneDialogProps) => {
 
 			// 2. Remove the list
 			{
-				await agent.rpc.call('com.atproto.repo.deleteRecord', {
-					data: {
-						repo: uid,
-						collection: 'app.bsky.graph.list',
-						rkey: getRecordId(listUri),
-					},
-				});
+				await ok(
+					agent.rpc.post('com.atproto.repo.deleteRecord', {
+						input: {
+							repo: uid,
+							collection: 'app.bsky.graph.list',
+							rkey: getRecordId(listUri),
+						},
+					}),
+				);
 			}
 		},
 		onSuccess: async () => {

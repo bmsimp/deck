@@ -1,12 +1,13 @@
-import type { AppBskyFeedDefs, At, Brand } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs } from '@atcute/bluesky';
+import type { $type, Did } from '@atcute/lexicons';
 
 import { SignalizedPost, mergePost } from '../stores/posts';
 
 type Post = AppBskyFeedDefs.PostView;
-type Thread = Brand.Union<AppBskyFeedDefs.ThreadViewPost>;
+type Thread = $type.enforce<AppBskyFeedDefs.ThreadViewPost>;
 
-type NotFoundPost = Brand.Union<AppBskyFeedDefs.NotFoundPost>;
-type BlockedPost = Brand.Union<AppBskyFeedDefs.BlockedPost>;
+type NotFoundPost = $type.enforce<AppBskyFeedDefs.NotFoundPost>;
+type BlockedPost = $type.enforce<AppBskyFeedDefs.BlockedPost>;
 
 type UnwrapArray<T> = T extends (infer V)[] ? V : never;
 type ThreadReply = UnwrapArray<Thread['replies']>;
@@ -29,7 +30,7 @@ const enum PostSortOrder {
 	SAME_AUTHOR = 4,
 }
 
-const calculatePostScore = (uid: At.DID, child: Post, parent: Post) => {
+const calculatePostScore = (uid: Did, child: Post, parent: Post) => {
 	if (child.author.viewer!.muted) {
 		return PostSortOrder.MUTED;
 	} else if (parent.author.did === child.author.did) {
@@ -43,7 +44,7 @@ const calculatePostScore = (uid: At.DID, child: Post, parent: Post) => {
 	}
 };
 
-const collateReplies = (uid: At.DID, parent: Post) => {
+const collateReplies = (uid: Did, parent: Post) => {
 	const scores: Record<string, number> = {};
 	const dates: Record<string, number> = {};
 
@@ -126,12 +127,7 @@ export interface ThreadData {
 	maxDepth: number;
 }
 
-export const createThreadData = (
-	uid: At.DID,
-	data: Thread,
-	maxDepth: number,
-	maxHeight: number,
-): ThreadData => {
+export const createThreadData = (uid: Did, data: Thread, maxDepth: number, maxHeight: number): ThreadData => {
 	/** This needs to be reversed! */
 	const ancestors: ThreadData['ancestors'] = [];
 	let descendants: ThreadData['descendants'];

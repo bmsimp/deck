@@ -1,6 +1,7 @@
 import { type JSX, lazy } from 'solid-js';
 
-import type { At, ComAtprotoLabelDefs } from '@atcute/client/lexicons';
+import type { ComAtprotoLabelDefs } from '@atcute/atproto';
+import type { Did } from '@atcute/lexicons';
 
 import { openModal } from '~/com/globals/modals';
 
@@ -10,7 +11,7 @@ import type { ReportTarget } from '../dialogs/LabelsOnMeDialog';
 const LabelsOnMeDialog = lazy(() => import('../dialogs/LabelsOnMeDialog'));
 
 export interface LabelsOnMeProps {
-	uid: At.DID;
+	uid: Did;
 	report: ReportTarget;
 	labels: ComAtprotoLabelDefs.Label[] | undefined;
 	class?: string;

@@ -1,4 +1,6 @@
-import type { AppBskyFeedDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did, ResourceUri } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
@@ -14,7 +16,7 @@ export class BlockedThreadError extends Error {
 	}
 }
 
-export const getPostThreadKey = (uid: At.DID, actor: string, post: string, depth: number, height: number) =>
+export const getPostThreadKey = (uid: Did, actor: string, post: string, depth: number, height: number) =>
 	['getPostThread', uid, actor, post, depth, height] as const;
 export const getPostThread = async (ctx: QC<ReturnType<typeof getPostThreadKey>>) => {
 	const [, uid, actor, rkey, depth, height] = ctx.queryKey;
@@ -23,16 +25,16 @@ export const getPostThread = async (ctx: QC<ReturnType<typeof getPostThreadKey>>
 	const did = await _getDid(agent.rpc, actor);
 
 	const uri = `at://${did}/app.bsky.feed.post/${rkey}`;
-	const response = await agent.rpc.get('app.bsky.feed.getPostThread', {
-		signal: ctx.signal,
-		params: {
-			uri: uri,
-			depth: depth,
-			parentHeight: height,
-		},
-	});
-
-	const data = response.data;
+	const data = await ok(
+		agent.rpc.get('app.bsky.feed.getPostThread', {
+			signal: ctx.signal,
+			params: {
+				uri: uri as ResourceUri,
+				depth: depth,
+				parentHeight: height,
+			},
+		}),
+	);
 
 	switch (data.thread.$type) {
 		case 'app.bsky.feed.defs#blockedPost':

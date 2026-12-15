@@ -1,6 +1,8 @@
 import { For, Match, Switch, createSignal } from 'solid-js';
 
-import type { AppBskyUnspeccedGetPopularFeedGenerators, At } from '@atcute/client/lexicons';
+import type { AppBskyUnspeccedGetPopularFeedGenerators } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery } from '@mary/solid-query';
 
 import { multiagent, renderAccountName } from '~/api/globals/agent';
@@ -30,7 +32,7 @@ const showMoreBtn = Interactive({
 
 const CustomFeedPaneCreator = (props: PaneCreatorProps) => {
 	const [search, setSearch] = createSignal('');
-	const [filter, setFilter] = createSignal<At.DID>();
+	const [filter, setFilter] = createSignal<Did>();
 
 	const feeds = createInfiniteQuery(() => ({
 		queryKey: ['getPopularFeedGenerators', props.uid, filter(), search(), 30] as const,
@@ -39,29 +41,29 @@ const CustomFeedPaneCreator = (props: PaneCreatorProps) => {
 
 			const agent = await multiagent.connect(uid);
 
-			let data: AppBskyUnspeccedGetPopularFeedGenerators.Output;
+			let data: AppBskyUnspeccedGetPopularFeedGenerators.$output;
 			if (actor) {
-				const response = await agent.rpc.get('app.bsky.feed.getActorFeeds', {
-					signal: ctx.signal,
-					params: {
-						actor: actor,
-						limit: limit,
-						cursor: ctx.pageParam,
-					},
-				});
-
-				data = response.data;
+				data = await ok(
+					agent.rpc.get('app.bsky.feed.getActorFeeds', {
+						signal: ctx.signal,
+						params: {
+							actor: actor,
+							limit: limit,
+							cursor: ctx.pageParam,
+						},
+					}),
+				);
 			} else {
-				const response = await agent.rpc.get('app.bsky.unspecced.getPopularFeedGenerators', {
-					signal: ctx.signal,
-					params: {
-						query: search,
-						limit: limit,
-						cursor: ctx.pageParam,
-					},
-				});
-
-				data = response.data;
+				data = await ok(
+					agent.rpc.get('app.bsky.unspecced.getPopularFeedGenerators', {
+						signal: ctx.signal,
+						params: {
+							query: search,
+							limit: limit,
+							cursor: ctx.pageParam,
+						},
+					}),
+				);
 			}
 
 			return data;
