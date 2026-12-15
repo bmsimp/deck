@@ -1,0 +1,20 @@
+// Cloudflare Worker that serves the built app as static assets (no Worker
+// script). Deployed by Workers Builds; see docs/handoff/cloudflare-worker.md.
+// Schema: https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// Must match the Worker name in the Cloudflare dashboard, or Workers Builds fails.
+	"name": "deck",
+	"compatibility_date": "2026-12-15",
+	"assets": {
+		"directory": "./desktop/dist",
+		// The app routes with history.pushState, so unknown paths get index.html (200).
+		"not_found_handling": "single-page-application",
+	},
+	// Created (with DNS record and certificate) by `wrangler deploy`.
+	"routes": [{ "pattern": "deck.rhinoautomator.com", "custom_domain": true }],
+	// Production traffic only on the custom domain; keep version preview URLs on
+	// workers.dev for non-production branch builds.
+	"workers_dev": false,
+	"preview_urls": true,
+}

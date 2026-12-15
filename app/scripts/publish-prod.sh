@@ -1,19 +1,9 @@
 #!/usr/bin/env bash
+# Manual production deploy (normally Workers Builds deploys on push to trunk).
+# Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment.
+set -euo pipefail
 
-RAW_COMMIT=$(git rev-parse HEAD)
+cd "$(dirname "$0")/.."
 
-export VITE_GIT_BRANCH=$(git branch --show-current)
-export VITE_GIT_COMMIT=${RAW_COMMIT:0:7}
-
-echo "branch: $VITE_GIT_BRANCH; commit: $VITE_GIT_COMMIT"
-pnpm run build
-
-if [ "$VITE_GIT_BRANCH" = "trunk" ]; then
-	DEPLOY_BRANCH="main"
-else
-	DEPLOY_BRANCH="$BRANCH"
-fi
-
-pnpm exec wrangler pages deploy desktop/dist \
-	--project-name=skeetdeck \
-	--branch=$DEPLOY_BRANCH
+./scripts/build-prod.sh
+pnpm exec wrangler deploy
