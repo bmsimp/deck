@@ -1,8 +1,9 @@
 """PreToolUse hook: no succeeded worker_done until the PR's ci check is green.
 
 Acts only on a Bash or PowerShell command that runs `orchestration send` with
-`--type worker_done` and an outcome of `succeeded` (or no outcome). It then
-looks up the PR for the current branch of the hook's cwd and denies the call
+`--type worker_done` and an outcome of `succeeded` (or no outcome). If HEAD
+has no commits ahead of origin/trunk there is nothing to open a PR for, so the
+call passes. Otherwise it looks up the PR for the current branch of the hook's cwd and denies the call
 when there is no PR, when the `ci` check is missing, pending or failing, or
 when the PR head is not the local HEAD (unpushed work).
 
@@ -20,6 +21,7 @@ import sys
 
 REPO = "bmsimp/deck"
 CHECK_NAME = "ci"
+BASE = "origin/trunk"
 GATED_OUTCOMES = {"succeeded"}
 
 SEND_RE = re.compile(r"\borca(?:\.exe|\.cmd)?[\"']?\s+orchestration\s+send\b", re.IGNORECASE)
@@ -83,6 +85,10 @@ def ci_state(rollup):
 
 def problem(cwd):
     """Return a deny reason, or None when the PR's ci check is green on the local HEAD."""
+    # No commits ahead of trunk (research, triage, a checkout on trunk): nothing to open a PR for.
+    ahead = int(run(["git", "rev-list", "--count", f"{BASE}..HEAD"], cwd).strip())
+    if ahead == 0:
+        return None
     branch = run(["git", "branch", "--show-current"], cwd).strip()
     if not branch:
         return ("Your worktree is on a detached HEAD, so it has no PR. Check out your task branch, push it "

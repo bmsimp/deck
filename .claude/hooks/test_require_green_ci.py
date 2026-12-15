@@ -30,7 +30,7 @@ def pr(rollup, head=HEAD):
                        "headRefOid": head, "statusCheckRollup": rollup})
 
 
-def fake_run(pr_json=None, gh_error=None, head=HEAD, branch="chore/x"):
+def fake_run(pr_json=None, gh_error=None, head=HEAD, branch="chore/x", ahead="2", git_error=None):
     calls = []
 
     def run(args, cwd):
@@ -39,6 +39,11 @@ def fake_run(pr_json=None, gh_error=None, head=HEAD, branch="chore/x"):
             if gh_error:
                 raise hook.ToolError(gh_error)
             return pr_json
+        if args[:2] == ["git", "rev-list"]:
+            if git_error:
+                raise hook.ToolError(git_error)
+            assert args[2:] == ["--count", "origin/trunk..HEAD"], args
+            return ahead + "\n"
         if args[:2] == ["git", "rev-parse"]:
             return head + "\n"
         if args[:2] == ["git", "branch"]:
@@ -144,7 +149,35 @@ class Deny(unittest.TestCase):
         self.assertIn("Push", r)
 
 
+class NothingToShip(unittest.TestCase):
+    NO_PR = 'gh pr view failed: no pull requests found for branch "x"'
+
+    def test_on_trunk_with_no_pr_allows(self):
+        run = fake_run(gh_error=self.NO_PR, branch="trunk", ahead="0")
+        self.assertEqual(decide(DONE + " --outcome succeeded", run), (None, ""))
+        self.assertFalse([c for c in run.calls if c[0] == "gh"])
+
+    def test_branch_with_no_commits_ahead_and_no_pr_allows(self):
+        run = fake_run(gh_error=self.NO_PR, branch="research/x", ahead="0")
+        self.assertEqual(decide(DONE, run), (None, ""))
+        self.assertFalse([c for c in run.calls if c[0] == "gh"])
+
+    def test_detached_head_on_trunk_allows(self):
+        self.assertEqual(decide(DONE, fake_run(branch="", ahead="0")), (None, ""))
+
+    def test_branch_with_commits_ahead_and_no_pr_denies(self):
+        out, _ = decide(DONE, fake_run(gh_error=self.NO_PR, branch="chore/x", ahead="3"))
+        self.assertIn("no PR", reason(out))
+
+
 class FailOpen(unittest.TestCase):
+    def test_rev_list_error_fails_open(self):
+        for err in ["git rev-list --count failed: unknown revision origin/trunk", "git not found"]:
+            out, note = decide(DONE, fake_run(gh_error="unused", git_error=err))
+            self.assertIsNone(out)
+            self.assertIn("fail open", note)
+
+
     def test_gh_error_fails_open_with_note(self):
         out, err = decide(DONE + " --outcome succeeded", fake_run(gh_error="gh pr view failed: HTTP 502"))
         self.assertIsNone(out)
