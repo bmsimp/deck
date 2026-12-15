@@ -21,61 +21,124 @@ export type MentionNotification = Notification & { reason: 'mention'; record: Po
 export type QuoteNotification = Notification & { reason: 'quote'; record: PostRecord };
 export type ReplyNotification = Notification & { reason: 'reply'; record: PostRecord };
 export type RepostNotification = Notification & { reason: 'repost'; record: RepostRecord };
+/** Someone liked a repost you made, `record.subject` is the original post */
+export type LikeViaRepostNotification = Notification & { reason: 'like-via-repost'; record: LikeRecord };
+/** Someone reposted a repost you made, `record.subject` is the original post */
+export type RepostViaRepostNotification = Notification & {
+	reason: 'repost-via-repost';
+	record: RepostRecord;
+};
+/** A new post from an account you've subscribed to (activity subscriptions) */
+export type SubscribedPostNotification = Notification & { reason: 'subscribed-post'; record: PostRecord };
+/** Someone signed up via your starter pack, `reasonSubject` is the starter pack */
+export type StarterpackJoinedNotification = Notification & { reason: 'starterpack-joined' };
+export type VerifiedNotification = Notification & { reason: 'verified' };
+export type UnverifiedNotification = Notification & { reason: 'unverified' };
+export type ContactMatchNotification = Notification & { reason: 'contact-match' };
 
-export interface FollowNotificationSlice {
-	type: 'follow';
+/** Notifications grouped by reason alone */
+export type NoticeNotification =
+	| FollowNotification
+	| VerifiedNotification
+	| UnverifiedNotification
+	| ContactMatchNotification;
+
+/** Notifications grouped by reason and subject */
+export type SubjectNotification =
+	| LikeNotification
+	| RepostNotification
+	| LikeViaRepostNotification
+	| RepostViaRepostNotification
+	| StarterpackJoinedNotification;
+
+/** Notifications that are rendered as the post itself */
+export type PostNotification =
+	| MentionNotification
+	| QuoteNotification
+	| ReplyNotification
+	| SubscribedPostNotification;
+
+interface GroupedSlice<T extends Notification> {
+	type: T['reason'];
 	read: boolean;
 	date: number;
-	items: FollowNotification[];
+	items: T[];
 }
 
-export interface LikeNotificationSlice {
-	type: 'like';
-	read: boolean;
+interface KeyedSlice<T extends Notification> extends GroupedSlice<T> {
 	key: string;
-	date: number;
-	items: LikeNotification[];
 }
 
-export interface MentionNotificationSlice {
-	type: 'mention';
+interface SingleSlice<T extends Notification> {
+	type: T['reason'];
 	read: boolean;
 	date: number;
-	item: MentionNotification;
+	item: T;
 }
 
-export interface QuoteNotificationSlice {
-	type: 'quote';
-	read: boolean;
-	date: number;
-	item: QuoteNotification;
-}
+export type FollowNotificationSlice = GroupedSlice<FollowNotification>;
+export type VerifiedNotificationSlice = GroupedSlice<VerifiedNotification>;
+export type UnverifiedNotificationSlice = GroupedSlice<UnverifiedNotification>;
+export type ContactMatchNotificationSlice = GroupedSlice<ContactMatchNotification>;
 
-export interface ReplyNotificationSlice {
-	type: 'reply';
-	read: boolean;
-	date: number;
-	item: ReplyNotification;
-}
+export type LikeNotificationSlice = KeyedSlice<LikeNotification>;
+export type RepostNotificationSlice = KeyedSlice<RepostNotification>;
+export type LikeViaRepostNotificationSlice = KeyedSlice<LikeViaRepostNotification>;
+export type RepostViaRepostNotificationSlice = KeyedSlice<RepostViaRepostNotification>;
+export type StarterpackJoinedNotificationSlice = KeyedSlice<StarterpackJoinedNotification>;
 
-export interface RepostNotificationSlice {
-	type: 'repost';
-	read: boolean;
-	key: string;
-	date: number;
-	items: RepostNotification[];
-}
+export type MentionNotificationSlice = SingleSlice<MentionNotification>;
+export type QuoteNotificationSlice = SingleSlice<QuoteNotification>;
+export type ReplyNotificationSlice = SingleSlice<ReplyNotification>;
+export type SubscribedPostNotificationSlice = SingleSlice<SubscribedPostNotification>;
 
-export type NotificationSlice =
+export type NoticeNotificationSlice =
 	| FollowNotificationSlice
+	| VerifiedNotificationSlice
+	| UnverifiedNotificationSlice
+	| ContactMatchNotificationSlice;
+
+export type SubjectNotificationSlice =
 	| LikeNotificationSlice
+	| RepostNotificationSlice
+	| LikeViaRepostNotificationSlice
+	| RepostViaRepostNotificationSlice
+	| StarterpackJoinedNotificationSlice;
+
+export type PostNotificationSlice =
 	| MentionNotificationSlice
 	| QuoteNotificationSlice
 	| ReplyNotificationSlice
-	| RepostNotificationSlice;
+	| SubscribedPostNotificationSlice;
+
+export type NotificationSlice = NoticeNotificationSlice | SubjectNotificationSlice | PostNotificationSlice;
+
+export type NotificationType = NotificationSlice['type'];
 
 // 6 hours
 const MAX_MERGE_TIME = 6 * 60 * 60 * 1_000;
+
+const getSubjectKey = (item: Notification): string | undefined => {
+	switch (item.reason as string) {
+		case 'like':
+		case 'repost': {
+			const key = item.reasonSubject;
+
+			// skip if they're not related to posts.
+			return key && getCollectionId(key) === 'app.bsky.feed.post' ? key : undefined;
+		}
+		case 'like-via-repost':
+		case 'repost-via-repost': {
+			// `reasonSubject` is our repost, `record.subject` is the post that was
+			// reposted, which is what we want to show and group by.
+			const key = (item.record as Partial<LikeRecord | RepostRecord> | undefined)?.subject?.uri;
+			return typeof key === 'string' && getCollectionId(key) === 'app.bsky.feed.post' ? key : undefined;
+		}
+		case 'starterpack-joined': {
+			return item.reasonSubject;
+		}
+	}
+};
 
 export const createNotificationSlices = (notifications: Notification[]) => {
 	const len = notifications.length;
@@ -85,22 +148,28 @@ export const createNotificationSlices = (notifications: Notification[]) => {
 
 	loop: for (let i = len - 1; i >= 0; i--) {
 		const item = notifications[i];
-		const reason = item.reason as 'like' | 'repost' | 'follow' | 'mention' | 'reply' | 'quote';
+		// Reasons that we don't know about (yet) fall through every branch below
+		// and gets skipped.
+		const reason = item.reason as string;
 
 		const date = new Date(item.indexedAt).getTime();
 
-		if (reason === 'follow') {
-			const _item = item as FollowNotification;
-
+		if (
+			reason === 'follow' ||
+			reason === 'verified' ||
+			reason === 'unverified' ||
+			reason === 'contact-match'
+		) {
 			for (let j = 0; j < slen; j++) {
-				const slice = slices[j] as FollowNotificationSlice;
+				const slice = slices[j] as NoticeNotificationSlice;
 
 				if (slice.type !== reason) {
 					continue;
 				}
 
 				if (date - slice.date <= MAX_MERGE_TIME) {
-					slice.items.unshift(_item);
+					// @ts-expect-error this won't mix up, as we already filter by type
+					slice.items.unshift(item);
 
 					if (!item.isRead) {
 						slice.read = false;
@@ -124,17 +193,21 @@ export const createNotificationSlices = (notifications: Notification[]) => {
 				// @ts-expect-error
 				items: [item],
 			});
-		} else if (reason === 'like' || reason === 'repost') {
-			const key = item.reasonSubject!;
-			const collection = getCollectionId(key);
+		} else if (
+			reason === 'like' ||
+			reason === 'repost' ||
+			reason === 'like-via-repost' ||
+			reason === 'repost-via-repost' ||
+			reason === 'starterpack-joined'
+		) {
+			const key = getSubjectKey(item);
 
-			// skip if they're not related to posts.
-			if (collection !== 'app.bsky.feed.post') {
+			if (key === undefined) {
 				continue;
 			}
 
 			for (let j = 0; j < slen; j++) {
-				const slice = slices[j] as LikeNotificationSlice | RepostNotificationSlice;
+				const slice = slices[j] as SubjectNotificationSlice;
 
 				if (slice.type !== reason || slice.key !== key) {
 					continue;
@@ -167,7 +240,12 @@ export const createNotificationSlices = (notifications: Notification[]) => {
 				// @ts-expect-error
 				items: [item],
 			});
-		} else if (reason === 'reply' || reason === 'quote' || reason === 'mention') {
+		} else if (
+			reason === 'reply' ||
+			reason === 'quote' ||
+			reason === 'mention' ||
+			reason === 'subscribed-post'
+		) {
 			slen++;
 
 			slices.unshift({
