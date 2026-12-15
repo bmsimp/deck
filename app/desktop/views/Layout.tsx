@@ -77,6 +77,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 	const messages = useMessages();
 	const [show, setShow] = createSignal<ShowState>();
 	const hasPrivilegedAccounts = createMemo(() => getPrivilegedAccounts().length > 0);
+	const needsReauth = createMemo(() => multiagent.accounts.some((acc) => acc.kind === 'oauth' && acc.reauth));
 
 	composer._onDisplay((next) => setShow(next ? ShowState.COMPOSER : undefined));
 	messages.onShow(() => setShow(ShowState.CHAT));
@@ -268,13 +269,19 @@ const DashboardLayout = (props: RouteComponentProps) => {
 				)}
 
 				<button
-					title="Open application settings"
+					title={
+						needsReauth()
+							? `Open application settings (an account needs to sign in again)`
+							: `Open application settings`
+					}
 					onClick={() => {
 						openModal(() => <SettingsDialog />);
 					}}
 					class={menuIconButton}
 				>
 					<SettingsOutlinedIcon />
+
+					{needsReauth() && <div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-red-600"></div>}
 				</button>
 			</div>
 

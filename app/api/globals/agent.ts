@@ -15,11 +15,11 @@ export const renderAccountHandle = (account: MultiagentAccountData) => {
 	// const handle = account.profile?.handle;
 	// return handle && handle !== 'handle.invalid' ? handle : account.session.handle;
 
-	return account.session.handle;
+	return account.kind === 'oauth' ? account.handle : account.session.handle;
 };
 
 export const renderAccountName = (account: MultiagentAccountData) => {
-	return account.profile?.displayName || `@` + account.session.handle;
+	return account.profile?.displayName || `@` + renderAccountHandle(account);
 };
 
 export const getAccountHandle = (uid: Did): string | null => {
@@ -36,6 +36,11 @@ export const getPrivilegedAccounts = () => {
 	return multiagent.accounts.filter(isAccountPrivileged);
 };
 
+/** Whether the account can use Bluesky chat (DMs). */
 export const isAccountPrivileged = (account: MultiagentAccountData) => {
+	if (account.kind === 'oauth') {
+		return account.chat;
+	}
+
 	return account.scope === undefined || account.scope === 'privileged';
 };

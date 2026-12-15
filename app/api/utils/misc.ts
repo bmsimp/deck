@@ -1,5 +1,6 @@
 import { ClientResponseError } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
+import { TokenRefreshError } from '@atcute/oauth-browser-client';
 
 import { MultiagentError } from '../classes/multiagent';
 
@@ -67,6 +68,10 @@ export const formatQueryError = (err: unknown): string => {
 			return `Associated account was removed, sign in again or switch to another account`;
 		}
 
+		if (msg === 'OAUTH_UNSUPPORTED') {
+			return `This browser doesn't support the Web Locks API, which Bluesky sign-in needs. Use an up-to-date browser over HTTPS, or sign in with an app password instead`;
+		}
+
 		if (cause) {
 			err = cause;
 		}
@@ -80,6 +85,10 @@ export const formatQueryError = (err: unknown): string => {
 		}
 
 		return formatXRPCError(err);
+	}
+
+	if (err instanceof TokenRefreshError) {
+		return `Account session has expired, please sign in again`;
 	}
 
 	return '' + err;

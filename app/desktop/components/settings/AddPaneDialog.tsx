@@ -2,7 +2,7 @@ import { type Component, Match, Show, Switch, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
-import { getAccountHandle, multiagent } from '~/api/globals/agent';
+import { getAccountHandle, multiagent, renderAccountHandle } from '~/api/globals/agent';
 
 import { closeModal } from '~/com/globals/modals';
 
@@ -133,7 +133,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 									options={multiagent.accounts.map((account) => ({
 										value: account.did,
 										get label() {
-											return '@' + account.session.handle;
+											return '@' + renderAccountHandle(account);
 										},
 									}))}
 								/>

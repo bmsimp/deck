@@ -1,12 +1,16 @@
 import { For, type JSX } from 'solid-js';
 
-import { useQueryClient } from '@mary/solid-query';
+import type { Did } from '@atcute/lexicons';
+import { createMutation, useQueryClient } from '@mary/solid-query';
 
 import type { MultiagentAccountData } from '~/api/classes/multiagent';
-import { multiagent } from '~/api/globals/agent';
+import { multiagent, renderAccountHandle } from '~/api/globals/agent';
+import { startOAuthLogin } from '~/api/oauth';
+import { formatQueryError } from '~/api/utils/misc';
 
 import { openModal } from '~/com/globals/modals';
 
+import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
 import { ListBox, ListBoxItemChevron, ListBoxItemInteractive } from '~/com/primitives/list-box';
 import { MenuItem, MenuRoot } from '~/com/primitives/menu';
@@ -27,6 +31,13 @@ import { VIEW_ACCOUNT_CONFIG, useViewRouter } from './_router';
 const AccountsView = () => {
 	const router = useViewRouter();
 
+	const reauthMutation = createMutation(() => ({
+		mutationFn: (did: Did) => {
+			// Redirects the page away on success.
+			return startOAuthLogin({ target: { type: 'account', identifier: did } });
+		},
+	}));
+
 	return (
 		<div class="contents">
 			<div class="flex h-13 shrink-0 items-center gap-2 border-b border-divider px-4">
@@ -43,6 +54,8 @@ const AccountsView = () => {
 				</button>
 			</div>
 			<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
+				{reauthMutation.error && <p class="text-de text-red-500">{formatQueryError(reauthMutation.error)}</p>}
+
 				{multiagent.accounts.length === 0 ? (
 					<div class="text-center text-sm text-muted-fg">No accounts added.</div>
 				) : (
@@ -64,16 +77,38 @@ const AccountsView = () => {
 												{account.profile?.displayName}
 											</p>
 											<p class="overflow-hidden text-ellipsis whitespace-nowrap text-de text-muted-fg">
-												{'@' + account.session.handle}
+												{'@' + renderAccountHandle(account)}
 											</p>
 
 											{multiagent.active === account.did && (
 												<p class="text-de text-muted-fg">Primary account</p>
 											)}
+
+											{account.kind === 'oauth' && account.reauth && (
+												<p class="text-de text-red-500">Session expired, sign in again</p>
+											)}
+
+											{account.kind === 'oauth' && !account.chat && (
+												<p class="text-de text-muted-fg">
+													Direct messages are off: chat access wasn't granted
+												</p>
+											)}
 										</div>
 
 										<ChevronRightIcon class={`${ListBoxItemChevron} self-center`} />
 									</button>
+
+									{account.kind === 'oauth' && account.reauth && (
+										<div class="flex items-center pl-2">
+											<button
+												disabled={reauthMutation.isPending}
+												onClick={() => reauthMutation.mutate(account.did)}
+												class={/* @once */ Button({ variant: 'primary', size: 'xs' })}
+											>
+												Sign in again
+											</button>
+										</div>
+									)}
 
 									<div class="my-4 border-r border-secondary/30"></div>
 
@@ -129,7 +164,7 @@ const AccountActionMenu = (props: AccountActionMenuProps) => {
 							openModal(() => (
 								<ConfirmDialog
 									title={`Sign out?`}
-									body={`This will sign you out of @${account.session.handle}, and you'll still be signed in to other accounts.`}
+									body={`This will sign you out of @${renderAccountHandle(account)}, and you'll still be signed in to other accounts.`}
 									confirmation={`Sign out`}
 									onConfirm={() => {
 										multiagent.logout(did);

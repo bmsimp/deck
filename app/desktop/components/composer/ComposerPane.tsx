@@ -9,7 +9,7 @@ import type { $type, Did, GenericUri, ResourceUri } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 import { createQuery, useQueryClient } from '@mary/solid-query';
 
-import { multiagent } from '~/api/globals/agent';
+import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 import type { ThreadData } from '~/api/models/threads';
 import { getUploadedBlob, uploadBlob } from '~/api/mutations/upload-blob';
 import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/get-feed-info';
@@ -929,7 +929,7 @@ const ComposerPane = () => {
 										>
 											<img
 												src={account()?.profile?.avatar || DefaultUserAvatar}
-												title={`Currently posting as @${account()?.session.handle}`}
+												title={`Currently posting as @${account() && renderAccountHandle(account()!)}`}
 												class="h-full w-full"
 											/>
 										</button>

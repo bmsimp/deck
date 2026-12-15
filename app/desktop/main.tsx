@@ -6,6 +6,7 @@ import { QueryClientProvider } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
 import type { ModerationOptions } from '~/api/moderation';
+import { OAUTH_CALLBACK_PATH, isOAuthSupported, setupOAuth } from '~/api/oauth';
 
 import { ModalProvider } from '~/com/globals/modals';
 import * as shared from '~/com/globals/shared';
@@ -77,8 +78,18 @@ const App = () => {
 	};
 }
 
+// Set up atproto OAuth. Without Web Locks it can't work; the add-account dialog
+// and OAuth accounts report that instead.
+if (isOAuthSupported()) {
+	setupOAuth();
+}
+
 // Set up the router
 configureRouter([
+	{
+		path: OAUTH_CALLBACK_PATH,
+		component: lazy(() => import('./views/OAuthCallbackView')),
+	},
 	{
 		path: '/',
 		component: lazy(() => import('./views/Layout')),

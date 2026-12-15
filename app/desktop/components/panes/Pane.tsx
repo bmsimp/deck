@@ -1,6 +1,6 @@
 import { type JSX, onCleanup } from 'solid-js';
 
-import { multiagent } from '~/api/globals/agent';
+import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 
 import { clsx } from '~/utils/misc';
 
@@ -29,7 +29,7 @@ const Pane = (props: PaneProps) => {
 		const data = multiagent.accounts.find((acc) => acc.did === uid);
 
 		if (data) {
-			return '@' + data.session.handle;
+			return '@' + renderAccountHandle(data);
 		}
 
 		return 'N/A';

@@ -1,7 +1,7 @@
 import { For, Show, batch, createResource, createSignal, lazy } from 'solid-js';
 import { modifyMutable, reconcile } from 'solid-js/store';
 
-import { multiagent } from '~/api/globals/agent';
+import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 
 import { openModal } from '~/com/globals/modals';
 
@@ -115,7 +115,7 @@ const Onboarding = () => {
 														{account.profile?.displayName}
 													</p>
 													<p class="overflow-hidden text-ellipsis whitespace-nowrap text-de text-muted-fg">
-														{'@' + account.session.handle}
+														{'@' + renderAccountHandle(account)}
 													</p>
 												</div>
 											</div>
