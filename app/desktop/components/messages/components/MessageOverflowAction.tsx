@@ -1,6 +1,6 @@
 import { type JSX, lazy } from 'solid-js';
 
-import type { ChatBskyConvoDefs } from '@atcute/client/lexicons';
+import type { ChatBskyConvoDefs } from '@atcute/bluesky';
 
 import { serializeRichText } from '~/api/richtext/utils';
 

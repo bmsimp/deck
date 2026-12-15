@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import type { SignalizedProfile } from '~/api/stores/profiles';
@@ -164,7 +164,7 @@ interface TombstoneOp {
 type PlcOperation = LegacyGenesisOp | OperationOp | TombstoneOp;
 
 interface AuditEntry {
-	did: At.DID;
+	did: Did;
 	operation: PlcOperation;
 	cid: string;
 	nullified?: boolean;

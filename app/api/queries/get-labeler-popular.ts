@@ -1,4 +1,6 @@
-import type { AppBskyLabelerDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyLabelerDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { publicAppView } from '../globals/agent';
@@ -127,17 +129,19 @@ export const getLabelerPopular = async (
 	const start = ctx.pageParam || 0;
 	const end = start + limit;
 
-	const sliced = dids.slice(start, end) as At.DID[];
+	const sliced = dids.slice(start, end) as Did[];
 	const remaining = dids.length - end;
 
-	const response = await publicAppView.get('app.bsky.labeler.getServices', {
-		signal: ctx.signal,
-		params: {
-			dids: sliced,
-		},
-	});
+	const data = await ok(
+		publicAppView.get('app.bsky.labeler.getServices', {
+			signal: ctx.signal,
+			params: {
+				dids: sliced,
+			},
+		}),
+	);
 
-	const views = response.data.views as AppBskyLabelerDefs.LabelerView[];
+	const views = data.views as AppBskyLabelerDefs.LabelerView[];
 
 	return {
 		cursor: remaining > 0 ? end : undefined,

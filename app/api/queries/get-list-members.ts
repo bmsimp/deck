@@ -1,4 +1,5 @@
-import type { At } from '@atcute/client/lexicons';
+import { ok } from '@atcute/client';
+import type { Did, ResourceUri } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
@@ -14,7 +15,7 @@ export interface ListMembersPage {
 	members: Array<ListMember>;
 }
 
-export const getListMembersKey = (uid: At.DID, uri: string, limit = 25) => {
+export const getListMembersKey = (uid: Did, uri: string, limit = 25) => {
 	return ['getListMembers', uid, uri, limit] as const;
 };
 export const getListMembers = async (ctx: QC<ReturnType<typeof getListMembersKey>, string | undefined>) => {
@@ -22,16 +23,16 @@ export const getListMembers = async (ctx: QC<ReturnType<typeof getListMembersKey
 
 	const agent = await multiagent.connect(uid);
 
-	const response = await agent.rpc.get('app.bsky.graph.getList', {
-		signal: ctx.signal,
-		params: {
-			list: uri,
-			limit: limit,
-			cursor: ctx.pageParam,
-		},
-	});
-
-	const data = response.data;
+	const data = await ok(
+		agent.rpc.get('app.bsky.graph.getList', {
+			signal: ctx.signal,
+			params: {
+				list: uri as ResourceUri,
+				limit: limit,
+				cursor: ctx.pageParam,
+			},
+		}),
+	);
 
 	const page: ListMembersPage = {
 		cursor: data.cursor,

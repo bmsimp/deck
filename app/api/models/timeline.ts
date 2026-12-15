@@ -1,4 +1,5 @@
-import type { AppBskyFeedDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import { type SignalizedPost, mergePost } from '../stores/posts';
 
@@ -48,7 +49,7 @@ export interface SignalizedTimelineItem {
 }
 
 export const mergeSignalizedTimelineItem = (
-	uid: At.DID,
+	uid: Did,
 	item: EnsuredTimelineItem,
 	key?: number,
 ): SignalizedTimelineItem => {
@@ -93,7 +94,7 @@ const isFirstInThread = (slice: TimelineSlice, item: EnsuredTimelineItem) => {
 const isArray = Array.isArray;
 
 export const createTimelineSlices = (
-	uid: At.DID,
+	uid: Did,
 	arr: TimelineItem[],
 	filterSlice?: SliceFilter,
 	filterPost?: PostFilter,
@@ -170,7 +171,7 @@ export const createTimelineSlices = (
 };
 
 export const createUnjoinedSlices = (
-	uid: At.DID,
+	uid: Did,
 	arr: TimelineItem[],
 	filterPost?: PostFilter,
 ): TimelineSlice[] => {

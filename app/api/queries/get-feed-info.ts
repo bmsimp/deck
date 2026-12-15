@@ -1,4 +1,6 @@
-import type { AppBskyFeedDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did, ResourceUri } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
@@ -6,7 +8,7 @@ import { getCachedFeed, mergeFeed } from '../stores/feeds';
 import { createBatchedFetch } from '../utils/batch-fetch';
 
 type Feed = AppBskyFeedDefs.GeneratorView;
-type Query = [uid: At.DID, uri: string];
+type Query = [uid: Did, uri: string];
 
 export const fetchFeedBatched = createBatchedFetch<Query, string, Feed>({
 	limit: 25,
@@ -20,17 +22,19 @@ export const fetchFeedBatched = createBatchedFetch<Query, string, Feed>({
 
 		const agent = await multiagent.connect(uid);
 
-		const response = await agent.rpc.get('app.bsky.feed.getFeedGenerators', {
-			params: {
-				feeds: uris,
-			},
-		});
+		const data = await ok(
+			agent.rpc.get('app.bsky.feed.getFeedGenerators', {
+				params: {
+					feeds: uris as ResourceUri[],
+				},
+			}),
+		);
 
-		return response.data.feeds;
+		return data.feeds;
 	},
 });
 
-export const getFeedInfoKey = (uid: At.DID, uri: string) => {
+export const getFeedInfoKey = (uid: Did, uri: string) => {
 	return ['getFeedInfo', uid, uri] as const;
 };
 export const getFeedInfo = async (ctx: QC<ReturnType<typeof getFeedInfoKey>>) => {

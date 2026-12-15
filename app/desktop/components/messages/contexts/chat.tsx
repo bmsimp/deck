@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'solid-js';
 
-import type { XRPC } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
+import type { Client } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 
 import { assert } from '~/utils/misc';
 
@@ -20,8 +20,8 @@ export interface ChatRouterState {
 }
 
 export interface ChatPaneState {
-	did: At.DID;
-	rpc: XRPC;
+	did: Did;
+	rpc: Client;
 	firehose: ChatFirehose;
 	channels: LRU<string, Channel>;
 
@@ -29,7 +29,7 @@ export interface ChatPaneState {
 
 	isOpen(): boolean;
 	close(): void;
-	changeAccount(next: At.DID): void;
+	changeAccount(next: Did): void;
 }
 
 export const ChatPaneContext = createContext<ChatPaneState>();

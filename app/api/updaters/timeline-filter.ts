@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { type InfiniteData } from '@mary/solid-query';
 
 import type { TimelineSlice } from '~/api/models/timeline';
@@ -6,7 +6,7 @@ import type { TimelinePage } from '~/api/queries/get-timeline';
 
 import { produce } from '~/utils/immer';
 
-export const produceTimelineFilter = (did: At.DID) => {
+export const produceTimelineFilter = (did: Did) => {
 	const isSliceMatching = (slice: TimelineSlice) => {
 		const items = slice.items;
 

@@ -1,4 +1,5 @@
-import type { ChatBskyActorDeclaration } from '@atcute/client/lexicons';
+import type { ChatBskyActorDeclaration } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
 import { createMutation, createQuery } from '@mary/solid-query';
 
 import { getAccountHandle } from '~/api/globals/agent';
@@ -14,7 +15,7 @@ import { SelectionItem } from '../../settings/settings-views/_components';
 import { useChatPane } from '../contexts/chat';
 import type { ViewKind, ViewParams } from '../contexts/router';
 
-type DeclarationRecord = ChatBskyActorDeclaration.Record;
+type DeclarationRecord = ChatBskyActorDeclaration.Main;
 type AllowValue = DeclarationRecord['allowIncoming'];
 
 const SettingsView = ({}: ViewParams<ViewKind.SETTINGS>) => {
@@ -40,14 +41,16 @@ const SettingsView = ({}: ViewParams<ViewKind.SETTINGS>) => {
 					allowIncoming: allow,
 				};
 
-				await rpc.call('com.atproto.repo.putRecord', {
-					data: {
-						repo: did,
-						collection: 'chat.bsky.actor.declaration',
-						rkey: 'self',
-						record: record,
-					},
-				});
+				await ok(
+					rpc.post('com.atproto.repo.putRecord', {
+						input: {
+							repo: did,
+							collection: 'chat.bsky.actor.declaration',
+							rkey: 'self',
+							record: record,
+						},
+					}),
+				);
 			},
 			async onSettled() {
 				await new Promise((resolve) => setTimeout(resolve, 3_000));

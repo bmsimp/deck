@@ -1,6 +1,8 @@
 import { createEffect, createSignal } from 'solid-js';
 
-import type { AppBskyEmbedImages, AppBskyFeedThreadgate } from '@atcute/client/lexicons';
+import type { AppBskyEmbedImages, AppBskyFeedThreadgate } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Blob as AtBlob, ResourceUri } from '@atcute/lexicons';
 import { type InfiniteData, createMutation } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
@@ -49,13 +51,15 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 			mutationFn: async () => {
 				const agent = await multiagent.connect(did);
 
-				await agent.rpc.call('com.atproto.repo.deleteRecord', {
-					data: {
-						repo: did,
-						collection: 'app.bsky.feed.post',
-						rkey: rkey,
-					},
-				});
+				await ok(
+					agent.rpc.post('com.atproto.repo.deleteRecord', {
+						input: {
+							repo: did,
+							collection: 'app.bsky.feed.post',
+							rkey: rkey,
+						},
+					}),
+				);
 			},
 			onMutate: () => {
 				closeModal();
@@ -128,13 +132,13 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 			mutationFn: async () => {
 				const post = props.post;
 				const record = post.record.value;
-				const threadgate = post.threadgate.value?.record as AppBskyFeedThreadgate.Record | undefined;
+				const threadgate = post.threadgate.value?.record as AppBskyFeedThreadgate.Main | undefined;
 
 				const uid = post.uid;
 				const agent = await multiagent.connect(uid);
 
 				let externalEmbedUri: string | undefined;
-				let recordEmbedUri: string | undefined;
+				let recordEmbedUri: ResourceUri | undefined;
 				let imageRefs: AppBskyEmbedImages.Image[] = [];
 
 				{
@@ -168,14 +172,17 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 					imageRefs.map(async (data): Promise<ComposedImage> => {
 						const raw = data.image;
 
-						const response = await agent.rpc.get('com.atproto.sync.getBlob', {
-							params: {
-								did: uid,
-								cid: raw.ref.$link,
-							},
-						});
+						const bytes = await ok(
+							agent.rpc.get('com.atproto.sync.getBlob', {
+								as: 'bytes',
+								params: {
+									did: uid,
+									cid: (raw as AtBlob).ref.$link,
+								},
+							}),
+						);
 
-						const uint8 = response.data as Uint8Array<ArrayBuffer>;
+						const uint8 = bytes as Uint8Array<ArrayBuffer>;
 						const blob = new Blob([uint8], { type: raw.mimeType });
 
 						const image = await getImageFromBlob(blob);
@@ -263,7 +270,7 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 
 export default DeletePostConfirmDialog;
 
-type Rule = NonNullable<AppBskyFeedThreadgate.Record['allow']>[number];
+type Rule = NonNullable<AppBskyFeedThreadgate.Main['allow']>[number];
 
 const parseGateRules = (rules: Rule[] | undefined): GateState => {
 	if (rules) {

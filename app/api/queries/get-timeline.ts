@@ -1,4 +1,6 @@
-import type { AppBskyFeedGetTimeline, AppBskyFeedPost, At } from '@atcute/client/lexicons';
+import type { AppBskyFeedGetTimeline, AppBskyFeedPost } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did, ResourceUri } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { assert } from '~/utils/misc';
@@ -60,7 +62,7 @@ export interface ListTimelineParams {
 
 export interface ProfileTimelineParams {
 	type: 'profile';
-	actor: At.DID;
+	actor: Did;
 	tab: 'posts' | 'replies' | 'likes' | 'media';
 	includePins?: boolean;
 }
@@ -89,12 +91,12 @@ export interface TimelineLatestResult {
 	cid: string | undefined;
 }
 
-type PostRecord = AppBskyFeedPost.Record;
+type PostRecord = AppBskyFeedPost.Main;
 
 //// Feed query
 const MAX_POSTS = 50;
 
-export const getTimelineKey = (uid: At.DID, params: TimelineParams, limit = MAX_POSTS) => {
+export const getTimelineKey = (uid: Did, params: TimelineParams, limit = MAX_POSTS) => {
 	return ['getTimeline', uid, params, limit] as const;
 };
 export const getTimeline = wrapInfiniteQuery(
@@ -172,7 +174,7 @@ export const getTimeline = wrapInfiniteQuery(
 );
 
 /// Latest feed query
-export const getTimelineLatestKey = (uid: At.DID, params: TimelineParams) => {
+export const getTimelineLatestKey = (uid: Did, params: TimelineParams) => {
 	return ['getTimelineLatest', uid, params] as const;
 };
 export const getTimelineLatest = async (ctx: QC<ReturnType<typeof getTimelineLatestKey>>) => {
@@ -193,7 +195,7 @@ const fetchPage = async (
 	limit: number,
 	cursor: string | undefined,
 	context: QC,
-): Promise<AppBskyFeedGetTimeline.Output> => {
+): Promise<AppBskyFeedGetTimeline.$output> => {
 	const type = params.type;
 	const signal = context.signal;
 
@@ -206,99 +208,109 @@ const fetchPage = async (
 	}
 
 	if (type === 'home') {
-		const response = await rpc.get('app.bsky.feed.getTimeline', {
-			signal: signal,
-			headers: headers,
-			params: {
-				algorithm: params.algorithm,
-				cursor: cursor,
-				limit: limit,
-			},
-		});
+		const data = await ok(
+			rpc.get('app.bsky.feed.getTimeline', {
+				signal: signal,
+				headers: headers,
+				params: {
+					algorithm: params.algorithm,
+					cursor: cursor,
+					limit: limit,
+				},
+			}),
+		);
 
-		return response.data;
+		return data;
 	} else if (type === 'feed') {
-		const response = await rpc.get('app.bsky.feed.getFeed', {
-			signal: signal,
-			headers: headers,
-			params: {
-				feed: params.uri,
-				cursor: cursor,
-				limit: limit,
-			},
-		});
+		const data = await ok(
+			rpc.get('app.bsky.feed.getFeed', {
+				signal: signal,
+				headers: headers,
+				params: {
+					feed: params.uri as ResourceUri,
+					cursor: cursor,
+					limit: limit,
+				},
+			}),
+		);
 
-		return response.data;
+		return data;
 	} else if (type === 'list') {
-		const response = await rpc.get('app.bsky.feed.getListFeed', {
-			signal: signal,
-			headers: headers,
-			params: {
-				list: params.uri,
-				cursor: cursor,
-				limit: limit,
-			},
-		});
+		const data = await ok(
+			rpc.get('app.bsky.feed.getListFeed', {
+				signal: signal,
+				headers: headers,
+				params: {
+					list: params.uri as ResourceUri,
+					cursor: cursor,
+					limit: limit,
+				},
+			}),
+		);
 
-		return response.data;
+		return data;
 	} else if (type === 'profile') {
 		if (params.tab === 'likes') {
-			const response = await rpc.get('app.bsky.feed.getActorLikes', {
-				signal: signal,
-				headers: headers,
-				params: {
-					actor: params.actor,
-					cursor: cursor,
-					limit: limit,
-				},
-			});
+			const data = await ok(
+				rpc.get('app.bsky.feed.getActorLikes', {
+					signal: signal,
+					headers: headers,
+					params: {
+						actor: params.actor,
+						cursor: cursor,
+						limit: limit,
+					},
+				}),
+			);
 
-			return response.data;
+			return data;
 		} else {
-			const response = await rpc.get('app.bsky.feed.getAuthorFeed', {
-				signal: signal,
-				headers: headers,
-				params: {
-					actor: params.actor,
-					cursor: cursor,
-					limit: limit,
-					includePins: params.includePins,
-					filter:
-						params.tab === 'media'
-							? 'posts_with_media'
-							: params.tab === 'replies'
-								? 'posts_with_replies'
-								: 'posts_and_author_threads',
-				},
-			});
+			const data = await ok(
+				rpc.get('app.bsky.feed.getAuthorFeed', {
+					signal: signal,
+					headers: headers,
+					params: {
+						actor: params.actor,
+						cursor: cursor,
+						limit: limit,
+						includePins: params.includePins,
+						filter:
+							params.tab === 'media'
+								? 'posts_with_media'
+								: params.tab === 'replies'
+									? 'posts_with_replies'
+									: 'posts_and_author_threads',
+					},
+				}),
+			);
 
-			return response.data;
+			return data;
 		}
 	} else if (type === 'search') {
-		const response = await rpc.get('app.bsky.feed.searchPosts', {
-			signal: signal,
-			params: {
-				sort: params.sort,
-				q: params.query,
-				cursor: cursor,
-				limit: limit,
-			},
-		});
-
-		const data = response.data;
+		const data = await ok(
+			rpc.get('app.bsky.feed.searchPosts', {
+				signal: signal,
+				params: {
+					sort: params.sort,
+					q: params.query,
+					cursor: cursor,
+					limit: limit,
+				},
+			}),
+		);
 
 		return { cursor: data.cursor, feed: data.posts.map((view) => ({ post: view })) };
 	} else if (type === 'quote') {
-		const response = await rpc.get('app.bsky.feed.getQuotes', {
-			signal: signal,
-			params: {
-				uri: params.uri,
-				cursor: cursor,
-				limit: limit,
-			},
-		});
-
-		const data = response.data;
+		const data = await ok(
+			rpc.get('app.bsky.feed.getQuotes', {
+				signal: signal,
+				params: {
+					uri: params.uri as ResourceUri,
+					cursor: cursor,
+					limit: limit,
+				},
+			}),
+		);
 
 		return { cursor: data.cursor, feed: data.posts.map((view) => ({ post: view })) };
 	} else {
@@ -438,10 +450,7 @@ const createHiddenRepostFilter = (prefs?: ModerationOptions): PostFilter | undef
 	};
 };
 
-const createTempMutePostFilter = (
-	uid: At.DID,
-	prefs: ModerationOptions | undefined,
-): PostFilter | undefined => {
+const createTempMutePostFilter = (uid: Did, prefs: ModerationOptions | undefined): PostFilter | undefined => {
 	if (!prefs) {
 		return;
 	}
@@ -535,7 +544,7 @@ const createFeedSliceFilter = (): SliceFilter | undefined => {
 	};
 };
 
-const createHomeSliceFilter = (uid: At.DID, followsOnly: boolean): SliceFilter | undefined => {
+const createHomeSliceFilter = (uid: Did, followsOnly: boolean): SliceFilter | undefined => {
 	return (slice) => {
 		const items = slice.items;
 		const first = items[0];
@@ -563,7 +572,7 @@ const createHomeSliceFilter = (uid: At.DID, followsOnly: boolean): SliceFilter |
 	};
 };
 
-const createProfileSliceFilter = (did: At.DID): SliceFilter | undefined => {
+const createProfileSliceFilter = (did: Did): SliceFilter | undefined => {
 	return (slice) => {
 		const items = slice.items;
 		const first = items[0];

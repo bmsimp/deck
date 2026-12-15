@@ -1,14 +1,10 @@
 import { batch, createEffect, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
-import { withProxy } from '@atcute/client';
-import type {
-	At,
-	Brand,
-	ComAtprotoAdminDefs,
-	ComAtprotoLabelDefs,
-	ComAtprotoRepoStrongRef,
-} from '@atcute/client/lexicons';
+import type { ComAtprotoAdminDefs, ComAtprotoLabelDefs, ComAtprotoRepoStrongRef } from '@atcute/atproto';
+import { ok } from '@atcute/client';
+import type { $type, Did, ResourceUri } from '@atcute/lexicons';
+import type { AtprotoAudience } from '@atcute/lexicons/syntax';
 import { createMutation } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
@@ -33,13 +29,13 @@ import { Textarea } from '../../primitives/textarea';
 import DialogOverlay from './DialogOverlay';
 
 export type ReportTarget =
-	| { type: 'feed'; uri: At.Uri; cid: string }
-	| { type: 'list'; uri: At.Uri; cid: string }
-	| { type: 'post'; uri: At.Uri; cid: string }
-	| { type: 'profile'; did: At.DID };
+	| { type: 'feed'; uri: ResourceUri; cid: string }
+	| { type: 'list'; uri: ResourceUri; cid: string }
+	| { type: 'post'; uri: ResourceUri; cid: string }
+	| { type: 'profile'; did: Did };
 
 export interface LabelsOnMeDialogProps {
-	uid: At.DID;
+	uid: Did;
 	report: ReportTarget;
 	labels: ComAtprotoLabelDefs.Label[];
 }
@@ -60,7 +56,7 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 	const { disableBackdropClose } = useModalState();
 
 	const [step, setStep] = createSignal(AppealStep.CHOOSE_LABELS);
-	const [target, setTarget] = createSignal<At.DID>();
+	const [target, setTarget] = createSignal<Did>();
 	const [explain, setExplain] = createSignal('');
 
 	const actualExplain = createMemo(() => explain().replace(EOF_WS_RE, ''));
@@ -75,7 +71,7 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 
 			const { rpc } = await multiagent.connect(uid);
 
-			let subject: Brand.Union<ComAtprotoAdminDefs.RepoRef | ComAtprotoRepoStrongRef.Main>;
+			let subject: $type.enforce<ComAtprotoAdminDefs.RepoRef | ComAtprotoRepoStrongRef.Main>;
 
 			if (report.type === 'profile') {
 				subject = {
@@ -90,15 +86,17 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 				};
 			}
 
-			const proxied = withProxy(rpc, { service: $target, type: 'atproto_labeler' });
+			const proxied = rpc.clone({ proxy: `${$target}#atproto_labeler` as AtprotoAudience });
 
-			await proxied.call('com.atproto.moderation.createReport', {
-				data: {
-					subject: subject,
-					reasonType: 'com.atproto.moderation.defs#reasonAppeal',
-					reason: $explain,
-				},
-			});
+			await ok(
+				proxied.post('com.atproto.moderation.createReport', {
+					input: {
+						subject: subject,
+						reasonType: 'com.atproto.moderation.defs#reasonAppeal',
+						reason: $explain,
+					},
+				}),
+			);
 		},
 		onSuccess: () => {
 			setStep(AppealStep.FINISHED);

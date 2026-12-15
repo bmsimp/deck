@@ -1,6 +1,6 @@
 import { type JSX, createSignal, lazy } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import { getInitialListInfo, getListInfo, getListInfoKey } from '~/api/queries/get-list-info';
@@ -86,7 +86,7 @@ const CustomListPane = () => {
 
 export default CustomListPane;
 
-const ListHeaderAccessory = (props: { uid: At.DID; uri: string }) => {
+const ListHeaderAccessory = (props: { uid: Did; uri: string }) => {
 	const list = createQuery(() => {
 		const key = getListInfoKey(props.uid, props.uri);
 

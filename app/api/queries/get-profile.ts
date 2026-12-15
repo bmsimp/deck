@@ -1,4 +1,6 @@
-import type { AppBskyActorDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyActorDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { ActorIdentifier, Did } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
@@ -6,7 +8,7 @@ import { type SignalizedProfile, getCachedProfile, mergeProfile } from '../store
 import { createBatchedFetch } from '../utils/batch-fetch';
 
 type ProfileData = AppBskyActorDefs.ProfileViewDetailed;
-type Query = [uid: At.DID, actor: string];
+type Query = [uid: Did, actor: string];
 
 export const fetchProfileBatched = createBatchedFetch<Query, string, ProfileData>({
 	limit: 25,
@@ -20,18 +22,20 @@ export const fetchProfileBatched = createBatchedFetch<Query, string, ProfileData
 
 		const agent = await multiagent.connect(uid);
 
-		const response = await agent.rpc.get('app.bsky.actor.getProfiles', {
-			params: {
-				actors,
-			},
-		});
+		const data = await ok(
+			agent.rpc.get('app.bsky.actor.getProfiles', {
+				params: {
+					actors: actors as ActorIdentifier[],
+				},
+			}),
+		);
 
-		const profiles = response.data.profiles;
+		const profiles = data.profiles;
 		return profiles;
 	},
 });
 
-export const getProfileKey = (uid: At.DID, actor: string) => {
+export const getProfileKey = (uid: Did, actor: string) => {
 	return ['getProfile', uid, actor] as const;
 };
 export const getProfile = async (ctx: QC<ReturnType<typeof getProfileKey>>) => {
@@ -45,14 +49,14 @@ export const getProfile = async (ctx: QC<ReturnType<typeof getProfileKey>>) => {
 	} else {
 		const agent = await multiagent.connect(uid);
 
-		const response = await agent.rpc.get('app.bsky.actor.getProfile', {
-			signal: ctx.signal,
-			params: {
-				actor: actor,
-			},
-		});
-
-		data = response.data;
+		data = await ok(
+			agent.rpc.get('app.bsky.actor.getProfile', {
+				signal: ctx.signal,
+				params: {
+					actor: actor as ActorIdentifier,
+				},
+			}),
+		);
 	}
 
 	const profile = mergeProfile(uid, data);
@@ -81,7 +85,7 @@ export const getProfile = async (ctx: QC<ReturnType<typeof getProfileKey>>) => {
 export const getInitialProfile = (key: ReturnType<typeof getProfileKey>): SignalizedProfile | undefined => {
 	const [, uid, actor] = key;
 
-	const profile = getCachedProfile(uid, actor as At.DID);
+	const profile = getCachedProfile(uid, actor as Did);
 
 	return profile;
 };

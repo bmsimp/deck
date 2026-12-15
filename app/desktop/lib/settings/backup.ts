@@ -1,7 +1,7 @@
 import * as v from '@badrap/valita';
 import emojiRegex from 'emoji-regex-xs';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import {
 	type KeywordFilter,
@@ -59,7 +59,7 @@ const TID_RE = /^[234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{12}$/;
 const DECK_EMOJI_RE = new RegExp(`^(?:${emojiRegex().source})$`, 'u');
 
 const atUriString = v.string().assert((str) => ATURI_RE.test(str), `expected at-uri`);
-const didString = v.string().assert((str): str is At.DID => DID_RE.test(str), `expected did`);
+const didString = v.string().assert((str): str is Did => DID_RE.test(str), `expected did`);
 const handleString = v.string().assert((str) => HANDLE_RE.test(str), `expected handle`);
 const recordKeyString = v.string().assert((str) => RECORD_KEY_RE.test(str), `expected record key`);
 const tidString = v.string().assert((str) => TID_RE.test(str), `expected tid`);
@@ -968,7 +968,7 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 			services: data.moderation.services.map(toBackupModService),
 			tempMutes: mapDefined(Object.entries(data.moderation.tempMutes), ([did, expires]) => {
 				if (expires !== undefined) {
-					return { did: did as At.DID, expires };
+					return { did: did as Did, expires };
 				}
 			}),
 		},

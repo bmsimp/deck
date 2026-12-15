@@ -1,19 +1,21 @@
-import type { XRPC } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
+import { type Client, ok } from '@atcute/client';
+import type { Did, Handle } from '@atcute/lexicons';
 
 import { isDid } from '../utils/misc';
 
-const _getDid = async (rpc: XRPC, actor: string, signal?: AbortSignal) => {
-	let did: At.DID;
+const _getDid = async (rpc: Client, actor: string, signal?: AbortSignal) => {
+	let did: Did;
 	if (isDid(actor)) {
 		did = actor;
 	} else {
-		const response = await rpc.get('com.atproto.identity.resolveHandle', {
-			signal: signal,
-			params: { handle: actor },
-		});
+		const data = await ok(
+			rpc.get('com.atproto.identity.resolveHandle', {
+				signal: signal,
+				params: { handle: actor as Handle },
+			}),
+		);
 
-		did = response.data.did;
+		did = data.did;
 	}
 
 	return did;

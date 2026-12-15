@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 
 import { getAccountData } from '~/api/globals/agent';
@@ -21,7 +21,7 @@ export const createEmptyDeck = (): DeckConfig => {
 	};
 };
 
-export const createStarterDeck = (uid: At.DID): DeckConfig => {
+export const createStarterDeck = (uid: Did): DeckConfig => {
 	const data = getAccountData(uid)!;
 
 	return {

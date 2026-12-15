@@ -1,6 +1,6 @@
 import { createMemo } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery } from '@mary/solid-query';
 
 import {
@@ -21,7 +21,7 @@ import PaneDialogHeader from '../PaneDialogHeader';
 
 export interface ProfileKnownFollowersPaneDialogProps {
 	/** Expected to be static */
-	actor: At.DID;
+	actor: Did;
 }
 
 const ProfileKnownFollowersPaneDialog = (props: ProfileKnownFollowersPaneDialogProps) => {

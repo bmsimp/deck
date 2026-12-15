@@ -1,6 +1,6 @@
 import type { JSX } from 'solid-js';
 
-import type { AppBskyGraphDefs } from '@atcute/client/lexicons';
+import type { AppBskyGraphDefs } from '@atcute/bluesky';
 
 import { renderListPurpose } from '~/api/display';
 import { getRecordId } from '~/api/utils/misc';

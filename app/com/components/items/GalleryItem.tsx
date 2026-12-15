@@ -1,6 +1,6 @@
 import { type JSX, createMemo, lazy } from 'solid-js';
 
-import type { AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyFeedDefs } from '@atcute/client/lexicons';
+import type { AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyFeedDefs } from '@atcute/bluesky';
 
 import { ContextContentMedia, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';

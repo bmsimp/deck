@@ -2,15 +2,10 @@ import { makeEventListener } from '@solid-primitives/event-listener';
 import { For, type JSX, Show, batch, createEffect, createMemo, createSignal, lazy, untrack } from 'solid-js';
 import { unwrap } from 'solid-js/store';
 
-import type {
-	AppBskyEmbedExternal,
-	AppBskyFeedPost,
-	AppBskyFeedThreadgate,
-	At,
-	Brand,
-	ComAtprotoRepoApplyWrites,
-	ComAtprotoRepoStrongRef,
-} from '@atcute/client/lexicons';
+import type { ComAtprotoRepoApplyWrites, ComAtprotoRepoStrongRef } from '@atcute/atproto';
+import type { AppBskyEmbedExternal, AppBskyFeedPost, AppBskyFeedThreadgate } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { $type, Did, GenericUri, ResourceUri } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 import { createQuery, useQueryClient } from '@mary/solid-query';
 
@@ -133,8 +128,8 @@ interface LogState {
 	m: string;
 }
 
-type PostRecord = AppBskyFeedPost.Record;
-type ThreadgateRecord = AppBskyFeedThreadgate.Record;
+type PostRecord = AppBskyFeedPost.Main;
+type ThreadgateRecord = AppBskyFeedThreadgate.Main;
 
 type PostRecordEmbed = PostRecord['embed'];
 type StrongRef = ComAtprotoRepoStrongRef.Main;
@@ -145,7 +140,7 @@ const logPending = (m: string): LogState => ({ t: LogType.PENDING, m: m });
 
 const RESOLVED_RT = new WeakMap<PreliminaryRichText, Awaited<ReturnType<typeof finalizeRt>>>();
 
-const resolveRt = async (uid: At.DID, prelim: PreliminaryRichText) => {
+const resolveRt = async (uid: Did, prelim: PreliminaryRichText) => {
 	let resolved = RESOLVED_RT.get(prelim);
 	if (resolved === undefined) {
 		RESOLVED_RT.set(prelim, (resolved = await finalizeRt(uid, prelim)));
@@ -336,7 +331,7 @@ const ComposerPane = () => {
 			{
 				setLog(logPending(`Sending post`));
 
-				const writes: Brand.Union<ComAtprotoRepoApplyWrites.Create>[] = [];
+				const writes: $type.enforce<ComAtprotoRepoApplyWrites.Create>[] = [];
 				const date = new Date();
 
 				// Create post records
@@ -393,7 +388,7 @@ const ComposerPane = () => {
 								const data = cache.get(external) as LinkMeta;
 
 								const ext: AppBskyEmbedExternal.External = {
-									uri: data.uri,
+									uri: data.uri as GenericUri,
 									title: data.title,
 									description: data.description,
 								};
@@ -415,7 +410,7 @@ const ComposerPane = () => {
 									$type: 'app.bsky.embed.record',
 									record: {
 										cid: data.cid.value,
-										uri: data.uri,
+										uri: data.uri as ResourceUri,
 									},
 								};
 
@@ -463,7 +458,7 @@ const ComposerPane = () => {
 
 							const ref: StrongRef = {
 								cid: serialized,
-								uri: uri,
+								uri: uri as ResourceUri,
 							};
 
 							reply = {
@@ -478,7 +473,7 @@ const ComposerPane = () => {
 							$type: 'com.atproto.repo.applyWrites#create',
 							collection: 'app.bsky.feed.post',
 							rkey: rkey,
-							value: record,
+							value: { ...record },
 						});
 					}
 				}
@@ -509,12 +504,14 @@ const ComposerPane = () => {
 
 				// Let's send it
 				{
-					await agent.rpc.call('com.atproto.repo.applyWrites', {
-						data: {
-							repo: uid,
-							writes: writes,
-						},
-					});
+					await ok(
+						agent.rpc.post('com.atproto.repo.applyWrites', {
+							input: {
+								repo: uid,
+								writes: writes,
+							},
+						}),
+					);
 				}
 			}
 		} catch (err) {
@@ -1108,7 +1105,7 @@ const ComposerPane = () => {
 															if (record) {
 																const { type, author, rkey } = record;
 
-																let did: At.DID;
+																let did: Did;
 																if (isDid(author)) {
 																	did = author;
 																} else {
@@ -1326,7 +1323,7 @@ const EmbedExternal = (props: { url: string }) => {
 	}) as unknown as JSX.Element;
 };
 
-const EmbedRecord = (props: { uid: At.DID; uri: string }) => {
+const EmbedRecord = (props: { uid: Did; uri: string }) => {
 	const opts = createMemo(() => {
 		const uid = props.uid;
 		const uri = props.uri;

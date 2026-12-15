@@ -1,6 +1,6 @@
 import { For, type JSX } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import { LineType, type ThreadData, type ThreadItem } from '~/api/models/threads';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
@@ -43,7 +43,7 @@ const renderItem = (x: ThreadItem) => {
 	if (type === 'overflow') {
 		const uri = x.parentUri;
 
-		const actor = getRepoId(uri) as At.DID;
+		const actor = getRepoId(uri) as Did;
 		const rkey = getRecordId(uri);
 
 		return (
@@ -62,7 +62,7 @@ const renderItem = (x: ThreadItem) => {
 	if (type === 'block') {
 		const uri = x.item.uri;
 
-		const actor = getRepoId(uri) as At.DID;
+		const actor = getRepoId(uri) as Did;
 		const rkey = getRecordId(uri);
 
 		return (

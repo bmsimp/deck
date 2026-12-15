@@ -1,6 +1,6 @@
 import { Show, Suspense, createSignal, lazy } from 'solid-js';
 
-import type { AppBskyEmbedDefs, AppBskyEmbedVideo } from '@atcute/client/lexicons';
+import type { AppBskyEmbedDefs, AppBskyEmbedVideo } from '@atcute/bluesky';
 
 import CircularProgress from '~/com/components/CircularProgress';
 

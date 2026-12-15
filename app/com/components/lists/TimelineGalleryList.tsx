@@ -1,6 +1,6 @@
 import { For, Match, Switch, createRenderEffect, untrack } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { type InfiniteData, createInfiniteQuery, createQuery, useQueryClient } from '@mary/solid-query';
 
 import {
@@ -21,7 +21,7 @@ import GalleryItem from '../items/GalleryItem';
 import GenericErrorView from '../views/GenericErrorView';
 
 export interface TimelineGalleryListProps {
-	uid: At.DID;
+	uid: Did;
 	params: TimelineParams;
 }
 

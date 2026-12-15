@@ -1,3 +1,4 @@
+import type { GenericUri } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { compressPostImage } from '~/utils/image';
@@ -16,7 +17,7 @@ interface LinkProxyResponse {
 }
 
 export interface LinkMeta {
-	uri: string;
+	uri: GenericUri;
 	title: string;
 	description: string;
 	thumb: Blob | undefined;
@@ -61,7 +62,7 @@ export const getLinkMeta = async (ctx: QC<ReturnType<typeof getLinkMetaKey>>) =>
 	}
 
 	const meta: LinkMeta = {
-		uri: url,
+		uri: url as GenericUri,
 		title: data.title,
 		description: data.description,
 		thumb: thumb,

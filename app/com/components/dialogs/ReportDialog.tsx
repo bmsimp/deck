@@ -1,14 +1,10 @@
 import { For, Show, batch, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
-import { withProxy } from '@atcute/client';
-import type {
-	At,
-	Brand,
-	ComAtprotoAdminDefs,
-	ComAtprotoModerationDefs,
-	ComAtprotoRepoStrongRef,
-} from '@atcute/client/lexicons';
+import type { ComAtprotoAdminDefs, ComAtprotoModerationDefs, ComAtprotoRepoStrongRef } from '@atcute/atproto';
+import { ok } from '@atcute/client';
+import type { $type, Did, ResourceUri } from '@atcute/lexicons';
+import type { AtprotoAudience } from '@atcute/lexicons/syntax';
 import { createMutation } from '@mary/solid-query';
 
 import { getAccountHandle, multiagent } from '~/api/globals/agent';
@@ -48,10 +44,10 @@ const enum ReportType {
 }
 
 export type ReportTarget =
-	| { type: 'feed'; uri: At.Uri; cid: string }
-	| { type: 'list'; uri: At.Uri; cid: string }
-	| { type: 'post'; uri: At.Uri; cid: string }
-	| { type: 'profile'; did: At.DID };
+	| { type: 'feed'; uri: ResourceUri; cid: string }
+	| { type: 'list'; uri: ResourceUri; cid: string }
+	| { type: 'post'; uri: ResourceUri; cid: string }
+	| { type: 'profile'; did: Did };
 
 const REPORT_MAPPING: Record<ReportTarget['type'], ReportType> = {
 	feed: ReportType.FEED,
@@ -120,7 +116,7 @@ const REPORT_OPTIONS: ReportOption[] = [
 
 export interface ReportDialogProps {
 	/** Expected to be static */
-	uid: At.DID;
+	uid: Did;
 	/** Expected to be static */
 	report: ReportTarget;
 }
@@ -163,7 +159,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 
 			const { rpc } = await multiagent.connect(uid);
 
-			let subject: Brand.Union<ComAtprotoAdminDefs.RepoRef | ComAtprotoRepoStrongRef.Main>;
+			let subject: $type.enforce<ComAtprotoAdminDefs.RepoRef | ComAtprotoRepoStrongRef.Main>;
 
 			if (report.type === 'profile') {
 				subject = {
@@ -178,15 +174,17 @@ const ReportDialog = (props: ReportDialogProps) => {
 				};
 			}
 
-			const proxied = withProxy(rpc, { service: $service.did, type: 'atproto_labeler' });
+			const proxied = rpc.clone({ proxy: `${$service.did}#atproto_labeler` as AtprotoAudience });
 
-			await proxied.call('com.atproto.moderation.createReport', {
-				data: {
-					subject: subject,
-					reasonType: $type!.value,
-					reason: $explain,
-				},
-			});
+			await ok(
+				proxied.post('com.atproto.moderation.createReport', {
+					input: {
+						subject: subject,
+						reasonType: $type!.value,
+						reason: $explain,
+					},
+				}),
+			);
 		},
 		onSuccess: () => {
 			setStep(ReportStep.FINISHED);

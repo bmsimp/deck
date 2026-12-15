@@ -1,6 +1,6 @@
 import { For, Suspense, SuspenseList, createMemo, createSignal } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { useSuspend } from '@mary/solid-freeze';
 import { createQuery } from '@mary/solid-query';
 
@@ -32,7 +32,7 @@ import { useViewRouter } from '../_router';
 const PAGE_LIMIT = 25;
 
 interface ProfileMuteItem {
-	did: At.DID;
+	did: Did;
 	muted: Signal<boolean>;
 }
 
@@ -52,7 +52,7 @@ const TemporaryMutesView = () => {
 
 		for (const _did in tempMutes) {
 			// TypeScript always asserts object keys as string, assert it as DID
-			const did = _did as At.DID;
+			const did = _did as Did;
 			const val = tempMutes[did];
 
 			if (val) {

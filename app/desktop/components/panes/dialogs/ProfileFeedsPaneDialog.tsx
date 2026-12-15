@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery, createQuery } from '@mary/solid-query';
 
 import { getProfile, getProfileKey } from '~/api/queries/get-profile';
@@ -14,7 +14,7 @@ import PaneDialogHeader from '../PaneDialogHeader';
 
 export interface ProfileFeedsPaneDialogProps {
 	/** Expected to be static */
-	actor: At.DID;
+	actor: Did;
 }
 
 const ProfileFeedsPaneDialog = (props: ProfileFeedsPaneDialogProps) => {

@@ -4,16 +4,16 @@ import type {
 	AppBskyFeedRepost,
 	AppBskyGraphFollow,
 	AppBskyNotificationListNotifications,
-} from '@atcute/client/lexicons';
+} from '@atcute/bluesky';
 
 import { getCollectionId } from '../utils/misc';
 
 type Notification = AppBskyNotificationListNotifications.Notification;
 
-type FollowRecord = AppBskyGraphFollow.Record;
-type LikeRecord = AppBskyFeedLike.Record;
-type PostRecord = AppBskyFeedPost.Record;
-type RepostRecord = AppBskyFeedRepost.Record;
+type FollowRecord = AppBskyGraphFollow.Main;
+type LikeRecord = AppBskyFeedLike.Main;
+type PostRecord = AppBskyFeedPost.Main;
+type RepostRecord = AppBskyFeedRepost.Main;
 
 export type FollowNotification = Notification & { reason: 'follow'; record: FollowRecord };
 export type LikeNotification = Notification & { reason: 'like'; record: LikeRecord };

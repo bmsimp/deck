@@ -1,6 +1,7 @@
 import { For, Match, Switch, createEffect, createSignal, untrack } from 'solid-js';
 
-import type { ChatBskyConvoDefs } from '@atcute/client/lexicons';
+import type { ChatBskyConvoDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
 
 import { scrollObserver } from '~/utils/intersection-observer';
 import { ifIntersect } from '~/utils/refs';
@@ -58,12 +59,14 @@ const ChannelMessages = (props: ChannelMessagesProps) => {
 
 		firehose.emitter.emit('read', convo.id, latestId);
 
-		rpc.call('chat.bsky.convo.updateRead', {
-			data: {
-				convoId: convo.id,
-				messageId: latestId,
-			},
-		});
+		ok(
+			rpc.post('chat.bsky.convo.updateRead', {
+				input: {
+					convoId: convo.id,
+					messageId: latestId,
+				},
+			}),
+		);
 	};
 
 	const onScroll = () => {

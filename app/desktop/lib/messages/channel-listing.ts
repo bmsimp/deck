@@ -1,7 +1,7 @@
 import { batch, createRoot, createSignal, getOwner, onCleanup, runWithOwner } from 'solid-js';
 
-import type { XRPC } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
+import { type Client, ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 
 import { SignalizedConvo, mergeConvo } from '~/api/stores/convo';
 
@@ -12,8 +12,8 @@ import type { ChatFirehose, ConvoEvent } from './firehose';
 type ChannelEvent = ConvoEvent | MarkReadEvent;
 
 export interface ChannelListingOptions {
-	did: At.DID;
-	rpc: XRPC;
+	did: Did;
+	rpc: Client;
 	firehose: ChatFirehose;
 	fetchLimit?: number;
 }
@@ -134,12 +134,14 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 			pendingEvents = [];
 
 			try {
-				const { data } = await rpc.get('chat.bsky.convo.listConvos', {
-					signal: signal,
-					params: {
-						limit: fetchLimit,
-					},
-				});
+				const data = await ok(
+					rpc.get('chat.bsky.convo.listConvos', {
+						signal: signal,
+						params: {
+							limit: fetchLimit,
+						},
+					}),
+				);
 
 				const convos = data.convos;
 
@@ -205,13 +207,15 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 			pendingEvents = [];
 
 			try {
-				const { data } = await rpc.get('chat.bsky.convo.listConvos', {
-					signal: signal,
-					params: {
-						limit: fetchLimit,
-						cursor: curs,
-					},
-				});
+				const data = await ok(
+					rpc.get('chat.bsky.convo.listConvos', {
+						signal: signal,
+						params: {
+							limit: fetchLimit,
+							cursor: curs,
+						},
+					}),
+				);
 
 				const convos = data.convos;
 

@@ -1,6 +1,7 @@
 import type { Component, ComponentProps, JSX } from 'solid-js';
 
-import type { AppBskyFeedThreadgate, Brand } from '@atcute/client/lexicons';
+import type { AppBskyFeedThreadgate } from '@atcute/bluesky';
+import type { $type } from '@atcute/lexicons';
 
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
@@ -15,7 +16,7 @@ import PublicIcon from '~/com/icons/baseline-public';
 
 import type { GateState } from '../utils/state';
 
-type Rule = Brand.Union<
+type Rule = $type.enforce<
 	AppBskyFeedThreadgate.FollowingRule | AppBskyFeedThreadgate.ListRule | AppBskyFeedThreadgate.MentionRule
 >;
 

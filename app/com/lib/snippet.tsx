@@ -1,4 +1,4 @@
-import type { AppBskyEmbedExternal } from '@atcute/client/lexicons';
+import type { AppBskyEmbedExternal } from '@atcute/bluesky';
 
 export const enum SnippetType {
 	LINK,

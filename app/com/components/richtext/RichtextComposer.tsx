@@ -13,7 +13,9 @@ import {
 } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
-import type { AppBskyActorDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyActorDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 
 import { multiagent } from '~/api/globals/agent';
 import type { PreliminaryRichText } from '~/api/richtext/composer';
@@ -30,7 +32,7 @@ export interface RichtextComposerProps {
 	ref?: HTMLTextAreaElement | ((el: HTMLTextAreaElement) => void);
 
 	type: 'post' | 'textarea';
-	uid: At.DID | undefined;
+	uid: Did | undefined;
 
 	value: string;
 	rt: PreliminaryRichText;
@@ -216,14 +218,16 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 			if (type === Suggestion.MENTION) {
 				const agent = await multiagent.connect(uid);
 
-				const response = await agent.rpc.get('app.bsky.actor.searchActorsTypeahead', {
-					params: {
-						q: match.query,
-						limit: MATCH_LIMIT,
-					},
-				});
+				const data = await ok(
+					agent.rpc.get('app.bsky.actor.searchActorsTypeahead', {
+						params: {
+							q: match.query,
+							limit: MATCH_LIMIT,
+						},
+					}),
+				);
 
-				return response.data.actors.map((item) => ({ type: Suggestion.MENTION, data: item }));
+				return data.actors.map((item) => ({ type: Suggestion.MENTION, data: item }));
 			}
 
 			assert(false, `expected match`);

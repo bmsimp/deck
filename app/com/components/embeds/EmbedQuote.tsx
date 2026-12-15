@@ -6,7 +6,7 @@ import type {
 	AppBskyEmbedVideo,
 	AppBskyFeedDefs,
 	AppBskyFeedPost,
-} from '@atcute/client/lexicons';
+} from '@atcute/bluesky';
 
 import {
 	ContextContentList,
@@ -31,7 +31,7 @@ import EmbedVideo from './EmbedVideo';
 import { asGalleryView, galleryToImages } from './gallery';
 
 type EmbeddedPostRecord = AppBskyEmbedRecord.ViewRecord;
-type PostRecord = AppBskyFeedPost.Record;
+type PostRecord = AppBskyFeedPost.Main;
 
 export interface EmbedQuoteProps {
 	record: EmbeddedPostRecord;

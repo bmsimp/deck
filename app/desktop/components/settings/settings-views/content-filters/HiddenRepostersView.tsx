@@ -1,6 +1,6 @@
 import { For, Suspense, SuspenseList, createMemo, createSignal } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { useSuspend } from '@mary/solid-freeze';
 import { createQuery } from '@mary/solid-query';
 
@@ -28,7 +28,7 @@ import { useViewRouter } from '../_router';
 const PAGE_LIMIT = 25;
 
 interface ProfileHiddenItem {
-	did: At.DID;
+	did: Did;
 	hidden: Signal<boolean>;
 }
 

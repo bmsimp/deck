@@ -1,3 +1,5 @@
+import { ok } from '@atcute/client';
+
 import { multiagent } from '../globals/agent';
 import type { SignalizedList } from '../stores/lists';
 import { createToggleMutation } from '../utils/toggle-mutation';
@@ -10,19 +12,25 @@ const createListMuteMutation = (list: SignalizedList) => {
 			const agent = await multiagent.connect(uid);
 
 			if (shouldMute) {
-				await agent.rpc.call('app.bsky.graph.muteActorList', {
-					data: {
-						list: list.uri,
-					},
-				});
+				await ok(
+					agent.rpc.post('app.bsky.graph.muteActorList', {
+						as: null,
+						input: {
+							list: list.uri,
+						},
+					}),
+				);
 
 				return true;
 			} else {
-				await agent.rpc.call('app.bsky.graph.unmuteActorList', {
-					data: {
-						list: list.uri,
-					},
-				});
+				await ok(
+					agent.rpc.post('app.bsky.graph.unmuteActorList', {
+						as: null,
+						input: {
+							list: list.uri,
+						},
+					}),
+				);
 
 				return false;
 			}

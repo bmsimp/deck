@@ -1,8 +1,8 @@
 import { createMemo, createSignal as signal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
-import { XRPCError } from '@atcute/client';
-import type { AppBskyActorProfile } from '@atcute/client/lexicons';
+import type { AppBskyActorProfile } from '@atcute/bluesky';
+import { ClientResponseError, ok } from '@atcute/client';
 import { createMutation, useQueryClient } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
@@ -36,7 +36,7 @@ const MAX_DESC_LENGTH = 300;
 
 const profileRecordType = 'app.bsky.actor.profile';
 
-type ProfileRecord = AppBskyActorProfile.Record;
+type ProfileRecord = AppBskyActorProfile.Main;
 
 const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 	const queryClient = useQueryClient();
@@ -69,22 +69,22 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 
 			// 1. Retrieve the actual record to replace
 			try {
-				const response = await agent.rpc.get('com.atproto.repo.getRecord', {
-					params: {
-						repo: uid,
-						collection: profileRecordType,
-						rkey: 'self',
-					},
-				});
-
-				const data = response.data;
+				const data = await ok(
+					agent.rpc.get('com.atproto.repo.getRecord', {
+						params: {
+							repo: uid,
+							collection: profileRecordType,
+							rkey: 'self',
+						},
+					}),
+				);
 
 				prev = data.value as any;
 				swap = data.cid;
 			} catch (err) {
 				// If it's anything else than an InvalidRequest (not found), throw an error
 
-				if (!(err instanceof XRPCError) || err.kind !== 'InvalidRequest') {
+				if (!(err instanceof ClientResponseError) || err.error !== 'InvalidRequest') {
 					throw err;
 				}
 			}
@@ -123,15 +123,17 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 					};
 				}
 
-				await agent.rpc.call('com.atproto.repo.putRecord', {
-					data: {
-						repo: uid,
-						collection: profileRecordType,
-						rkey: 'self',
-						swapRecord: swap,
-						record: record,
-					},
-				});
+				await ok(
+					agent.rpc.post('com.atproto.repo.putRecord', {
+						input: {
+							repo: uid,
+							collection: profileRecordType,
+							rkey: 'self',
+							swapRecord: swap,
+							record: record,
+						},
+					}),
+				);
 
 				await Promise.allSettled([
 					queryClient.invalidateQueries({ queryKey: getProfileKey(prof.uid, prof.did) }),

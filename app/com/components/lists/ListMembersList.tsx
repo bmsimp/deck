@@ -1,3 +1,4 @@
+import { ok } from '@atcute/client';
 import { type InfiniteData, createInfiniteQuery, useQueryClient } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
@@ -130,13 +131,15 @@ const ListItem = (props: ListItemProps) => {
 
 		const agent = await multiagent.connect(uid);
 
-		await agent.rpc.call('com.atproto.repo.deleteRecord', {
-			data: {
-				repo: uid,
-				collection: 'app.bsky.graph.listitem',
-				rkey: getRecordId(itemUri),
-			},
-		});
+		await ok(
+			agent.rpc.post('com.atproto.repo.deleteRecord', {
+				input: {
+					repo: uid,
+					collection: 'app.bsky.graph.listitem',
+					rkey: getRecordId(itemUri),
+				},
+			}),
+		);
 	};
 
 	const accessory: ProfileItemAccessory = {

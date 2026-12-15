@@ -1,6 +1,6 @@
 import type { JSX } from 'solid-js';
 
-import type { AppBskyFeedDefs } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs } from '@atcute/bluesky';
 
 import { getRecordId } from '~/api/utils/misc';
 

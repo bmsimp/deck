@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import TimelineList from '~/com/components/lists/TimelineList';
 
@@ -8,7 +8,7 @@ import PaneDialogHeader from '../PaneDialogHeader';
 
 export interface PostQuotedByDialogProps {
 	/** Expected to be static */
-	actor: At.DID;
+	actor: Did;
 	/** Expected to be static */
 	rkey: string;
 }

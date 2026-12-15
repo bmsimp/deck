@@ -1,4 +1,6 @@
-import type { AppBskyGraphListblock } from '@atcute/client/lexicons';
+import type { AppBskyGraphListblock } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { ResourceUri } from '@atcute/lexicons';
 
 import { multiagent } from '../globals/agent';
 import type { SignalizedList } from '../stores/lists';
@@ -15,30 +17,34 @@ const createListBlockMutation = (list: SignalizedList) => {
 			const agent = await multiagent.connect(uid);
 
 			if (shouldBlock) {
-				const record: AppBskyGraphListblock.Record = {
+				const record: AppBskyGraphListblock.Main = {
 					$type: 'app.bsky.graph.listblock',
 					createdAt: getCurrentDate(),
 					subject: list.uri,
 				};
 
-				const response = await agent.rpc.call('com.atproto.repo.createRecord', {
-					data: {
-						repo: uid,
-						collection: blockRecordType,
-						record: record,
-					},
-				});
-
-				return response.data.uri;
-			} else {
-				if (prevBlockedUri) {
-					await agent.rpc.call('com.atproto.repo.deleteRecord', {
-						data: {
+				const data = await ok(
+					agent.rpc.post('com.atproto.repo.createRecord', {
+						input: {
 							repo: uid,
 							collection: blockRecordType,
-							rkey: getRecordId(prevBlockedUri),
+							record: record,
 						},
-					});
+					}),
+				);
+
+				return data.uri;
+			} else {
+				if (prevBlockedUri) {
+					await ok(
+						agent.rpc.post('com.atproto.repo.deleteRecord', {
+							input: {
+								repo: uid,
+								collection: blockRecordType,
+								rkey: getRecordId(prevBlockedUri),
+							},
+						}),
+					);
 				}
 
 				return undefined;
@@ -62,7 +68,7 @@ export const subscribeListBlock = (list: SignalizedList, block: boolean) => {
 	const blockedUri = list.viewer.blocked;
 
 	if (!!blockedUri.value !== block) {
-		blockedUri.value = block ? 'pending' : undefined;
+		blockedUri.value = block ? ('pending' as ResourceUri) : undefined;
 	}
 
 	return promise;

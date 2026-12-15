@@ -1,4 +1,6 @@
-import type { AppBskyGraphFollow } from '@atcute/client/lexicons';
+import type { AppBskyGraphFollow } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { ResourceUri } from '@atcute/lexicons';
 
 import { multiagent } from '../globals/agent';
 import type { SignalizedProfile } from '../stores/profiles';
@@ -15,30 +17,34 @@ const createProfileFollowMutation = (profile: SignalizedProfile) => {
 			const agent = await multiagent.connect(uid);
 
 			if (shouldFollow) {
-				const record: AppBskyGraphFollow.Record = {
+				const record: AppBskyGraphFollow.Main = {
 					$type: 'app.bsky.graph.follow',
 					createdAt: getCurrentDate(),
 					subject: profile.did,
 				};
 
-				const response = await agent.rpc.call('com.atproto.repo.createRecord', {
-					data: {
-						repo: uid,
-						collection: followRecordType,
-						record: record,
-					},
-				});
-
-				return response.data.uri;
-			} else {
-				if (prevFollowingUri) {
-					await agent.rpc.call('com.atproto.repo.deleteRecord', {
-						data: {
+				const data = await ok(
+					agent.rpc.post('com.atproto.repo.createRecord', {
+						input: {
 							repo: uid,
 							collection: followRecordType,
-							rkey: getRecordId(prevFollowingUri),
+							record: record,
 						},
-					});
+					}),
+				);
+
+				return data.uri;
+			} else {
+				if (prevFollowingUri) {
+					await ok(
+						agent.rpc.post('com.atproto.repo.deleteRecord', {
+							input: {
+								repo: uid,
+								collection: followRecordType,
+								rkey: getRecordId(prevFollowingUri),
+							},
+						}),
+					);
 				}
 
 				return undefined;
@@ -63,7 +69,7 @@ export const updateProfileFollow = (profile: SignalizedProfile, follow: boolean)
 
 	if (!!followingUri.value !== follow) {
 		profile.followersCount.value += followingUri.value ? -1 : 1;
-		followingUri.value = follow ? 'pending' : undefined;
+		followingUri.value = follow ? ('pending' as ResourceUri) : undefined;
 	}
 
 	return promise;

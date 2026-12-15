@@ -1,5 +1,5 @@
-import { XRPCError } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
+import { ClientResponseError, ok } from '@atcute/client';
+import type { Did, GenericUri, Handle } from '@atcute/lexicons';
 
 import { multiagent } from '../globals/agent';
 
@@ -414,7 +414,7 @@ export class InvalidHandleError extends Error {
 	name = 'InvalidHandleError';
 }
 
-export const finalizeRt = async (uid: At.DID, rt: PreliminaryRichText) => {
+export const finalizeRt = async (uid: Did, rt: PreliminaryRichText) => {
 	const agent = await multiagent.connect(uid);
 
 	const segments = rt.segments;
@@ -435,7 +435,7 @@ export const finalizeRt = async (uid: At.DID, rt: PreliminaryRichText) => {
 		if (type === 'link' || type === 'mdlink') {
 			facets.push({
 				index: index,
-				features: [{ $type: 'app.bsky.richtext.facet#link', uri: segment.uri }],
+				features: [{ $type: 'app.bsky.richtext.facet#link', uri: segment.uri as GenericUri }],
 			});
 		} else if (type === 'mention') {
 			const handle = segment.handle;
@@ -445,20 +445,22 @@ export const finalizeRt = async (uid: At.DID, rt: PreliminaryRichText) => {
 			}
 
 			try {
-				const response = await agent.rpc.get('com.atproto.identity.resolveHandle', {
-					params: {
-						handle: handle,
-					},
-				});
+				const data = await ok(
+					agent.rpc.get('com.atproto.identity.resolveHandle', {
+						params: {
+							handle: handle as Handle,
+						},
+					}),
+				);
 
-				const did = response.data.did;
+				const did = data.did;
 
 				facets.push({
 					index: index,
 					features: [{ $type: 'app.bsky.richtext.facet#mention', did: did }],
 				});
 			} catch (err) {
-				if (err instanceof XRPCError && err.kind === 'InvalidRequest') {
+				if (err instanceof ClientResponseError && err.error === 'InvalidRequest') {
 					throw new InvalidHandleError(handle);
 				}
 

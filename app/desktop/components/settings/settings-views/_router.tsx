@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 // Root
 export const VIEW_ABOUT = 0;
@@ -65,13 +65,13 @@ export type View =
 	| { type: typeof VIEW_IMPORT_SETTINGS }
 	| { type: typeof VIEW_KEYWORD_FILTERS }
 	// Account moderation
-	// | { type: typeof VIEW_ACCOUNT_BLOCKS; did: At.DID }
-	// | { type: typeof VIEW_ACCOUNT_MODERATION_LISTS; did: At.DID }
-	| { type: typeof VIEW_ACCOUNT_CONFIG; did: At.DID }
-	// | { type: typeof VIEW_ACCOUNT_MUTES; did: At.DID }
+	// | { type: typeof VIEW_ACCOUNT_BLOCKS; did: Did }
+	// | { type: typeof VIEW_ACCOUNT_MODERATION_LISTS; did: Did }
+	| { type: typeof VIEW_ACCOUNT_CONFIG; did: Did }
+	// | { type: typeof VIEW_ACCOUNT_MUTES; did: Did }
 	// Content filters
 	| { type: typeof VIEW_HIDDEN_REPOSTERS }
-	| { type: typeof VIEW_LABELER_CONFIG; did: At.DID }
+	| { type: typeof VIEW_LABELER_CONFIG; did: Did }
 	| { type: typeof VIEW_LABELER_POPULAR }
 	| { type: typeof VIEW_TEMPORARY_MUTES }
 	// Keyword filter form

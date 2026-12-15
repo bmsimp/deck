@@ -1,6 +1,6 @@
 import { lazy } from 'solid-js';
 
-import type { AppBskyEmbedImages } from '@atcute/client/lexicons';
+import type { AppBskyEmbedImages } from '@atcute/bluesky';
 
 import { openModal } from '~/com/globals/modals';
 

@@ -1,4 +1,6 @@
-import type { AppBskyGraphListitem, At } from '@atcute/client/lexicons';
+import type { AppBskyGraphListitem } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
@@ -14,12 +16,12 @@ export const listMembershipsOptions = {
 };
 
 export interface ListMembership {
-	actor: At.DID;
+	actor: Did;
 	itemUri: string;
 	listUri: string;
 }
 
-export const getListMembershipsKey = (uid: At.DID) => {
+export const getListMembershipsKey = (uid: Did) => {
 	return ['getListMemberships', uid] as const;
 };
 export const getListMemberships = async (ctx: QC<ReturnType<typeof getListMembershipsKey>>) => {
@@ -31,22 +33,23 @@ export const getListMemberships = async (ctx: QC<ReturnType<typeof getListMember
 
 	let cursor: string | undefined;
 	for (let i = 0; i < PAGE_LIMIT; i++) {
-		const response = await agent.rpc.get('com.atproto.repo.listRecords', {
-			signal: signal,
-			params: {
-				repo: uid,
-				collection: 'app.bsky.graph.listitem',
-				limit: PAGE_SIZE,
-				cursor: cursor,
-			},
-		});
+		const data = await ok(
+			agent.rpc.get('com.atproto.repo.listRecords', {
+				signal: signal,
+				params: {
+					repo: uid,
+					collection: 'app.bsky.graph.listitem',
+					limit: PAGE_SIZE,
+					cursor: cursor,
+				},
+			}),
+		);
 
-		const data = response.data;
 		const items = data.records;
 
 		for (let j = 0, jl = items.length; j < jl; j++) {
 			const item = items[j];
-			const record = item.value as AppBskyGraphListitem.Record;
+			const record = item.value as AppBskyGraphListitem.Main;
 
 			memberships.push({ actor: record.subject, listUri: record.list, itemUri: item.uri });
 		}
@@ -63,11 +66,7 @@ export const getListMemberships = async (ctx: QC<ReturnType<typeof getListMember
 	return memberships;
 };
 
-export const findMembership = (
-	memberships: ListMembership[],
-	listUri: string,
-	actor: At.DID,
-): number | null => {
+export const findMembership = (memberships: ListMembership[], listUri: string, actor: Did): number | null => {
 	for (let i = 0, il = memberships.length; i < il; i++) {
 		const membership = memberships[i];
 

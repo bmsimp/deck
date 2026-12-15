@@ -1,4 +1,5 @@
-import type { At, ComAtprotoLabelDefs } from '@atcute/client/lexicons';
+import type { ComAtprotoLabelDefs } from '@atcute/atproto';
+import type { Did } from '@atcute/lexicons';
 
 type Label = ComAtprotoLabelDefs.Label;
 
@@ -319,7 +320,7 @@ export interface ServiceProfile {
 
 export interface ModerationService {
 	/** DID of the service */
-	did: At.DID;
+	did: Did;
 	/** Whether it should apply takedowns from this service */
 	redact?: boolean;
 	/** Information about this service */
@@ -347,16 +348,16 @@ export interface ModerationOptions {
 	keywords: KeywordFilter[];
 
 	/** Hide reposts by these users from the timeline */
-	hideReposts: At.DID[];
+	hideReposts: Did[];
 	/** Temporarily hide posts by these users from the timeline */
-	tempMutes: { [user: At.DID]: number | undefined };
+	tempMutes: { [user: Did]: number | undefined };
 }
 
 export const decideLabelModeration = (
 	accu: ModerationCause[],
 	target: LabelTarget,
 	labels: Label[] | undefined,
-	userDid: At.DID,
+	userDid: Did,
 	opts: ModerationOptions,
 ) => {
 	if (labels /* && labels.length > 0 */) {
@@ -439,7 +440,7 @@ export const decideMutedPermanentModeration = (accu: ModerationCause[], muted: b
 
 export const decideMutedTemporaryModeration = (
 	accu: ModerationCause[],
-	userDid: At.DID,
+	userDid: Did,
 	opts: ModerationOptions,
 ) => {
 	const duration = isProfileTempMuted(opts, userDid);
@@ -599,7 +600,7 @@ const sortByPriority = (a: ModerationCause, b: ModerationCause) => {
 	return a.p - b.p;
 };
 
-export const isProfileTempMuted = (prefs: ModerationOptions, actor: At.DID): number | null => {
+export const isProfileTempMuted = (prefs: ModerationOptions, actor: Did): number | null => {
 	const date = prefs.tempMutes[actor];
 	return date !== undefined && Date.now() < date ? date : null;
 };

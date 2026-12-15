@@ -1,4 +1,5 @@
-import type { At, Brand, ChatBskyActorDefs, ChatBskyConvoDefs } from '@atcute/client/lexicons';
+import type { ChatBskyActorDefs, ChatBskyConvoDefs } from '@atcute/bluesky';
+import type { $type, Did } from '@atcute/lexicons';
 
 import { EQUALS_DEQUAL } from '~/utils/dequal';
 import { type Signal, signal } from '~/utils/signals';
@@ -6,7 +7,7 @@ import { type Signal, signal } from '~/utils/signals';
 import { type SignalizedProfile, mergeProfile } from './profiles';
 
 type Convo = ChatBskyConvoDefs.ConvoView;
-type ConvoProfile = Brand.Omit<ChatBskyActorDefs.ProfileViewBasic>;
+type ConvoProfile = $type.omit<ChatBskyActorDefs.ProfileViewBasic>;
 
 export const convos: Record<string, WeakRef<SignalizedConvo>> = {};
 
@@ -19,7 +20,7 @@ const gc = new FinalizationRegistry<string>((id) => {
 });
 
 export class SignalizedConvo {
-	readonly uid: At.DID;
+	readonly uid: Did;
 	_key?: number;
 
 	id: string;
@@ -31,7 +32,7 @@ export class SignalizedConvo {
 	lastMessage: Signal<Convo['lastMessage']>;
 	disabled: Signal<boolean>;
 
-	constructor(uid: At.DID, convo: Convo, key?: number) {
+	constructor(uid: Did, convo: Convo, key?: number) {
 		const self = convo.members.find((m) => m.did === uid) as ConvoProfile;
 
 		this.uid = uid;
@@ -48,18 +49,18 @@ export class SignalizedConvo {
 	}
 }
 
-export const createConvoId = (uid: At.DID, convoId: string) => {
+export const createConvoId = (uid: Did, convoId: string) => {
 	return uid + '|' + convoId;
 };
 
-export const getCachedConvo = (uid: At.DID, convoId: string) => {
+export const getCachedConvo = (uid: Did, convoId: string) => {
 	const id = createConvoId(uid, convoId);
 	const ref = convos[id];
 
 	return ref?.deref();
 };
 
-export const mergeConvo = (uid: At.DID, convo: Convo, key?: number) => {
+export const mergeConvo = (uid: Did, convo: Convo, key?: number) => {
 	let id = createConvoId(uid, convo.id);
 
 	let ref: WeakRef<SignalizedConvo> | undefined = convos[id];
@@ -88,7 +89,7 @@ export const mergeConvo = (uid: At.DID, convo: Convo, key?: number) => {
 };
 
 const mapMembers = (
-	uid: At.DID,
+	uid: Did,
 	members: ChatBskyActorDefs.ProfileViewBasic[],
 	key?: number,
 ): SignalizedProfile[] => {

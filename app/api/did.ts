@@ -1,5 +1,6 @@
-import type { At } from '@atcute/client/lexicons';
-import { type DidDocument } from '@atcute/client/utils/did';
+import { ok } from '@atcute/client';
+import type { DidDocument } from '@atcute/identity';
+import type { Did, Handle } from '@atcute/lexicons';
 
 import { publicAppView } from './globals/agent';
 import { isDid } from './utils/misc';
@@ -11,18 +12,20 @@ export const getDidInfo = async (identifier: string): Promise<DidDocument> => {
 		throw new Error(`Email not supported`);
 	}
 
-	let did: At.DID;
+	let did: Did;
 
 	if (isDid(identifier)) {
 		did = identifier;
 	} else {
-		const response = await publicAppView.get('com.atproto.identity.resolveHandle', {
-			params: {
-				handle: identifier,
-			},
-		});
+		const data = await ok(
+			publicAppView.get('com.atproto.identity.resolveHandle', {
+				params: {
+					handle: identifier as Handle,
+				},
+			}),
+		);
 
-		did = response.data.did;
+		did = data.did;
 	}
 
 	const [, type, ...rest] = did.split(':');

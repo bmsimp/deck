@@ -1,6 +1,6 @@
 import { type JSX, createMemo, lazy } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import { getAccountData, isAccountPrivileged } from '~/api/globals/agent';
 import {
@@ -304,7 +304,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 										to={
 											/* @once */ {
 												type: LINK_LIST,
-												actor: getRepoId(blockingByList.uri) as At.DID,
+												actor: getRepoId(blockingByList.uri) as Did,
 												rkey: getRecordId(blockingByList.uri),
 											}
 										}
@@ -327,7 +327,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 										to={
 											/* @once */ {
 												type: LINK_LIST,
-												actor: getRepoId(mutedByList.uri) as At.DID,
+												actor: getRepoId(mutedByList.uri) as Did,
 												rkey: getRecordId(mutedByList.uri),
 											}
 										}

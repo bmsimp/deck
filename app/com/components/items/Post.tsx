@@ -1,6 +1,6 @@
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import type { SignalizedTimelineItem } from '~/api/models/timeline';
 import {
@@ -50,7 +50,7 @@ export interface PostProps {
 	interactive?: boolean;
 	highlight?: boolean;
 	/** Expected to be static */
-	timelineDid?: At.DID;
+	timelineDid?: Did;
 }
 
 const isMobile = import.meta.env.VITE_MODE === 'mobile';

@@ -1,6 +1,6 @@
 import { unwrap } from 'solid-js/store';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did, ResourceUri } from '@atcute/lexicons';
 
 import { systemLanguages } from '~/api/globals/platform';
 import { type PreliminaryRichText, getRtLength, parseRt } from '~/api/richtext/composer';
@@ -25,7 +25,7 @@ export interface GateStateCustom {
 	type: 'c';
 	mentions: boolean;
 	follows: boolean;
-	lists: At.Uri[];
+	lists: ResourceUri[];
 }
 
 export type GateState = GateStateEveryone | GateStateMentionedOnly | GateStateFollowedOnly | GateStateCustom;
@@ -38,7 +38,7 @@ export interface ParsedPost {
 export interface PostState {
 	text: string;
 	external: string | undefined;
-	record: At.Uri | undefined;
+	record: ResourceUri | undefined;
 	images: ComposedImage[];
 	tags: string[];
 	labels: string[];
@@ -49,7 +49,7 @@ export interface PostState {
 
 export interface ComposerState {
 	/** Which account we're posting from */
-	author: At.DID | undefined;
+	author: Did | undefined;
 	/** What it's replying to */
 	reply: string | undefined;
 	/** Posts to send, up to a max of 9 posts */

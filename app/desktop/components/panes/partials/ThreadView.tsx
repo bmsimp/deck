@@ -1,7 +1,7 @@
 import { For, Match, Show, Suspense, Switch, lazy, onMount } from 'solid-js';
 
-import { XRPCError } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
+import { ClientResponseError } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import { type CreateQueryResult } from '@mary/solid-query';
 
 import type { ThreadData } from '~/api/models/threads';
@@ -27,7 +27,7 @@ const FlattenedThread = lazy(() => import('~/com/components/views/threads/Flatte
 const NestedThread = lazy(() => import('~/com/components/views/threads/NestedThread'));
 
 export interface ThreadViewProps {
-	actor: At.DID;
+	actor: Did;
 	thread: CreateQueryResult<ThreadData, Error>;
 }
 
@@ -47,7 +47,7 @@ const ThreadView = (props: ThreadViewProps) => {
 
 			<Match when={thread.error} keyed>
 				{(err) => {
-					if (err instanceof XRPCError && err.kind === 'NotFound') {
+					if (err instanceof ClientResponseError && err.error === 'NotFound') {
 						return (
 							<div class="p-3">
 								<EmbedRecordNotFound type="post" />
@@ -132,7 +132,7 @@ const ThreadView = (props: ThreadViewProps) => {
 
 									if (type === 'overflow') {
 										const uri = item.uri;
-										const actor = getRepoId(uri) as At.DID;
+										const actor = getRepoId(uri) as Did;
 										const rkey = getRecordId(uri);
 
 										return (

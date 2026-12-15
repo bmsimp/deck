@@ -11,8 +11,7 @@ import {
 	untrack,
 } from 'solid-js';
 
-import { withProxy } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import { getPrivilegedAccounts, multiagent } from '~/api/globals/agent';
 
@@ -37,7 +36,7 @@ export interface MessagesPaneProps {
 const MessagesPane = (props: MessagesPaneProps) => {
 	const context = useMessages();
 
-	const [uid, setUid] = createSignal<At.DID>();
+	const [uid, setUid] = createSignal<Did>();
 	const [views, setViews] = createSignal<View[]>([{ kind: ViewKind.CHANNEL_LISTING }]);
 
 	const current = createMemo(() => views().at(-1)!);
@@ -47,7 +46,7 @@ const MessagesPane = (props: MessagesPaneProps) => {
 		const signal = abortable();
 		const { rpc } = await multiagent.connect(did);
 
-		const proxied = withProxy(rpc, DM_SERVICE_PROXY);
+		const proxied = rpc.clone({ proxy: DM_SERVICE_PROXY });
 
 		const firehose = createChatFirehose(proxied);
 		const channels = createLRU<string, Channel>({

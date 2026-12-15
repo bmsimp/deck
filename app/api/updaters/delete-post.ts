@@ -1,4 +1,5 @@
-import type { AppBskyFeedDefs, Brand } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs } from '@atcute/bluesky';
+import type { $type } from '@atcute/lexicons';
 import type { InfiniteData } from '@mary/solid-query';
 
 import { produce } from '~/utils/immer';
@@ -66,7 +67,7 @@ export const producePostDelete = (postUri: string) => {
 
 			if (item.uri === postUri) {
 				// Insert a #notFoundPost here to make it clear it's been deleted.
-				const notFoundPost: Brand.Union<AppBskyFeedDefs.NotFoundPost> = {
+				const notFoundPost: $type.enforce<AppBskyFeedDefs.NotFoundPost> = {
 					$type: 'app.bsky.feed.defs#notFoundPost',
 					notFound: true,
 					uri: postUri,

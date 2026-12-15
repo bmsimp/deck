@@ -1,6 +1,7 @@
 import { type JSX } from 'solid-js';
 
-import type { AppBskyEmbedRecord, AppBskyFeedDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyEmbedRecord, AppBskyFeedDefs } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
@@ -27,7 +28,7 @@ const EmbedRecordBlocked = (props: EmbedRecordBlockedProps) => {
 						to={
 							/* @once */ {
 								type: LINK_POST,
-								actor: getRepoId(record.uri) as At.DID,
+								actor: getRepoId(record.uri) as Did,
 								rkey: getRecordId(record.uri),
 							}
 						}

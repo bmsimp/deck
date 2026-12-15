@@ -1,12 +1,12 @@
 import { createContext, useContext } from 'solid-js';
 
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import { assert } from '~/utils/misc';
 
 export interface MessagesInitialState {
-	uid: At.DID;
-	members: At.DID[];
+	uid: Did;
+	members: Did[];
 }
 
 export interface MessagesContextState {

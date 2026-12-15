@@ -1,3 +1,4 @@
+import { ok } from '@atcute/client';
 import { type InfiniteData, createMutation, useQueryClient } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
@@ -36,13 +37,15 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 			mutationFn: async () => {
 				const agent = await multiagent.connect(did);
 
-				await agent.rpc.call('com.atproto.repo.deleteRecord', {
-					data: {
-						repo: did,
-						collection: 'app.bsky.feed.post',
-						rkey: rkey,
-					},
-				});
+				await ok(
+					agent.rpc.post('com.atproto.repo.deleteRecord', {
+						input: {
+							repo: did,
+							collection: 'app.bsky.feed.post',
+							rkey: rkey,
+						},
+					}),
+				);
 			},
 			onMutate: () => {
 				closeModal();

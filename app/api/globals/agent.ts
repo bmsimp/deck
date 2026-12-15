@@ -1,13 +1,13 @@
-import { XRPC, simpleFetchHandler } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
+import { Client, simpleFetchHandler } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 
 import { Multiagent, type MultiagentAccountData } from '../classes/multiagent';
 
 export const multiagent = new Multiagent('accs');
 
-export const publicAppView = new XRPC({ handler: simpleFetchHandler({ service: 'https://api.bsky.app' }) });
+export const publicAppView = new Client({ handler: simpleFetchHandler({ service: 'https://api.bsky.app' }) });
 
-export const getAccountData = (uid: At.DID | undefined): MultiagentAccountData | undefined => {
+export const getAccountData = (uid: Did | undefined): MultiagentAccountData | undefined => {
 	return uid !== undefined ? multiagent.accounts.find((acc) => acc.did === uid) : undefined;
 };
 
@@ -22,7 +22,7 @@ export const renderAccountName = (account: MultiagentAccountData) => {
 	return account.profile?.displayName || `@` + account.session.handle;
 };
 
-export const getAccountHandle = (uid: At.DID): string | null => {
+export const getAccountHandle = (uid: Did): string | null => {
 	const account = getAccountData(uid);
 
 	if (account) {

@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 
 import { closeModal } from '../../globals/modals';
 import { Button } from '../../primitives/button';
@@ -8,9 +8,9 @@ import DialogOverlay from './DialogOverlay';
 
 export interface BlockConfirmDialogProps {
 	/** Expected to be static */
-	uid: At.DID;
+	uid: Did;
 	/** Expected to be static */
-	did: At.DID;
+	did: Did;
 }
 
 const BlockConfirmDialog = ({}: BlockConfirmDialogProps) => {

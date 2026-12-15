@@ -1,6 +1,7 @@
 import { type JSX, createMemo, createSignal } from 'solid-js';
 
-import type { AppBskyFeedDefs, AppBskyFeedThreadgate, At } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs, AppBskyFeedThreadgate } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import { ContextContentView, ContextProfileMedia, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
@@ -130,7 +131,9 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 			</ContentWarning>
 
 			<div class="mb-3 flex flex-wrap gap-1.5 text-de text-primary/85 empty:hidden">
-				{record.value.tags?.map((tag) => <PostTag tag={tag} />)}
+				{record.value.tags?.map((tag) => (
+					<PostTag tag={tag} />
+				))}
 			</div>
 
 			<div class="mb-3">
@@ -226,7 +229,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 							const list = lists[idx];
 
 							const uri = list.uri;
-							const actor = getRepoId(uri) as At.DID;
+							const actor = getRepoId(uri) as Did;
 							const rkey = getRecordId(uri);
 
 							if (idx !== 0) {
@@ -283,7 +286,7 @@ const unwrapThreadgateRecord = (threadgate?: AppBskyFeedDefs.ThreadgateView) => 
 		return null;
 	}
 
-	const record = threadgate.record as AppBskyFeedThreadgate.Record;
+	const record = threadgate.record as AppBskyFeedThreadgate.Main;
 	const rules = record.allow;
 
 	if (!rules) {

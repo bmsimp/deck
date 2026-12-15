@@ -1,4 +1,5 @@
-import type { AppBskyFeedDefs, AppBskyFeedPost, At } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs, AppBskyFeedPost } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import { EQUALS_DEQUAL } from '~/utils/dequal';
 import { type Signal, signal } from '~/utils/signals';
@@ -6,7 +7,7 @@ import { type Signal, signal } from '~/utils/signals';
 import { type SignalizedProfile, mergeProfile } from './profiles';
 
 type Post = AppBskyFeedDefs.PostView;
-type PostRecord = AppBskyFeedPost.Record;
+type PostRecord = AppBskyFeedPost.Main;
 type PostViewer = AppBskyFeedDefs.ViewerState;
 
 export const posts: Record<string, WeakRef<SignalizedPost>> = {};
@@ -20,7 +21,7 @@ const gc = new FinalizationRegistry<string>((id) => {
 });
 
 export class SignalizedPost {
-	readonly uid: At.DID;
+	readonly uid: Did;
 	_key?: number;
 
 	readonly uri: Post['uri'];
@@ -44,7 +45,7 @@ export class SignalizedPost {
 
 	$truncated?: boolean;
 
-	constructor(uid: At.DID, post: Post, key?: number) {
+	constructor(uid: Did, post: Post, key?: number) {
 		this.uid = uid;
 		this._key = key;
 
@@ -69,18 +70,18 @@ export class SignalizedPost {
 	}
 }
 
-export const createPostId = (uid: At.DID, uri: string) => {
+export const createPostId = (uid: Did, uri: string) => {
 	return uid + '|' + uri;
 };
 
-export const getCachedPost = (uid: At.DID, uri: string) => {
+export const getCachedPost = (uid: Did, uri: string) => {
 	const id = createPostId(uid, uri);
 	const ref = posts[id];
 
 	return ref?.deref();
 };
 
-export const removeCachedPost = (uid: At.DID, uri: string) => {
+export const removeCachedPost = (uid: Did, uri: string) => {
 	const id = createPostId(uid, uri);
 
 	const ref = posts[id];
@@ -92,7 +93,7 @@ export const removeCachedPost = (uid: At.DID, uri: string) => {
 	}
 };
 
-export const mergePost = (uid: At.DID, post: Post, key?: number) => {
+export const mergePost = (uid: Did, post: Post, key?: number) => {
 	let id = createPostId(uid, post.uri);
 
 	let ref: WeakRef<SignalizedPost> | undefined = posts[id];

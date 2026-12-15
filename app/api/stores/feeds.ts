@@ -1,4 +1,5 @@
-import type { AppBskyFeedDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyFeedDefs } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import { type Signal, signal } from '~/utils/signals';
 
@@ -17,7 +18,7 @@ const gc = new FinalizationRegistry<string>((id) => {
 });
 
 export class SignalizedFeed {
-	readonly uid: At.DID;
+	readonly uid: Did;
 	_key?: number;
 
 	readonly uri: string;
@@ -34,7 +35,7 @@ export class SignalizedFeed {
 		readonly like: Signal<NonNullable<Feed['viewer']>['like']>;
 	};
 
-	constructor(uid: At.DID, feed: Feed, key?: number) {
+	constructor(uid: Did, feed: Feed, key?: number) {
 		this.uid = uid;
 		this._key = key;
 
@@ -54,18 +55,18 @@ export class SignalizedFeed {
 	}
 }
 
-export const createFeedId = (uid: At.DID, uri: string) => {
+export const createFeedId = (uid: Did, uri: string) => {
 	return uid + '|' + uri;
 };
 
-export const getCachedFeed = (uid: At.DID, uri: string) => {
+export const getCachedFeed = (uid: Did, uri: string) => {
 	const id = createFeedId(uid, uri);
 	const ref = feeds[id];
 
 	return ref && ref.deref();
 };
 
-export const mergeFeed = (uid: At.DID, feed: Feed, key?: number) => {
+export const mergeFeed = (uid: Did, feed: Feed, key?: number) => {
 	let id = createFeedId(uid, feed.uri);
 
 	let ref: WeakRef<SignalizedFeed> | undefined = feeds[id];

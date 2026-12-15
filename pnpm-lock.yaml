@@ -47,24 +47,36 @@ importers:
 
   app:
     dependencies:
+      '@atcute/atproto':
+        specifier: ^5.0.0
+        version: 5.0.0(@atcute/lexicons@3.0.0)
       '@atcute/base32':
         specifier: ^1.0.1
         version: 1.0.1
       '@atcute/bluesky':
-        specifier: ^1.0.15
-        version: 1.0.15(@atcute/client@2.0.9)
+        specifier: ^5.0.2
+        version: 5.0.2(@atcute/lexicons@3.0.0)
       '@atcute/cbor':
-        specifier: ^2.2.7
-        version: 2.2.7
+        specifier: ^2.3.8
+        version: 2.3.8(@atcute/cid@2.5.0)
       '@atcute/cid':
-        specifier: ^2.2.6
-        version: 2.2.6
+        specifier: ^2.5.0
+        version: 2.5.0
       '@atcute/client':
-        specifier: ^2.0.9
-        version: 2.0.9
+        specifier: ^6.0.0
+        version: 6.0.0(@atcute/lexicons@3.0.0)(typescript@5.9.3)
+      '@atcute/identity':
+        specifier: ^3.0.1
+        version: 3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3)
+      '@atcute/lexicons':
+        specifier: ^3.0.0
+        version: 3.0.0
+      '@atcute/password-session':
+        specifier: ^2.0.0
+        version: 2.0.0(@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3)
       '@atcute/tid':
-        specifier: ^1.0.3
-        version: 1.0.3
+        specifier: ^1.1.4
+        version: 1.1.4
       '@badrap/valita':
         specifier: ^0.4.6
         version: 0.4.6
@@ -216,31 +228,60 @@ packages:
     peerDependencies:
       ajv: '>=8'
 
+  '@atcute/atproto@5.0.0':
+    resolution: {integrity: sha512-uyn9jb9qRyY2RngXzedkmmlQ7nf86kljVxPffarOoCBKbt2qosoUdDZrhNIjA0BTdlTFcAhD94kiP04bL29ALw==}
+    peerDependencies:
+      '@atcute/lexicons': ^3.0.0
+
   '@atcute/base32@1.0.1':
     resolution: {integrity: sha512-oHnrPXDlkLd4283rz5C4KLnL46/D9mjpFgK17iTPU7OooyNSz+elr8kXN9ReZgzgnjWZHIr8Dp2splEm9hjNhg==}
 
-  '@atcute/bluesky@1.0.15':
-    resolution: {integrity: sha512-+EFiybmKQ97aBAgtaD+cKRJER5AMn3cZMkEwEg/pDdWyzxYJ9m1UgemmLdTgI8VrxPufKqdXS2nl7uO7TY6BPA==}
+  '@atcute/bluesky@5.0.2':
+    resolution: {integrity: sha512-5cm3Q7QEeVpFS3tzs+L5iIPEXlyYmqafteFfgyh2jidM4P6kcItYOifee+rpDskY8aRTPYDW2W0wJrkzzfWecg==}
     peerDependencies:
-      '@atcute/client': ^1.0.0 || ^2.0.0
+      '@atcute/lexicons': ^3.0.0
 
-  '@atcute/cbor@2.2.7':
-    resolution: {integrity: sha512-/mwAF0gnokOphceZqFq3uzMGdd8sbw5y6bxF8CRutRkCCUcpjjpJc5fkLwhxyGgOveF3mZuHE6p7t/+IAqb7Aw==}
+  '@atcute/cbor@2.3.8':
+    resolution: {integrity: sha512-gazXBcNTr2U3cRaCjfRbq2GKHJnWapUUA3mgehL+0tbVXEty2wf/LIwF9z46gjqjX2DYGGwkybF8lTI3dzHaNQ==}
+    peerDependencies:
+      '@atcute/cid': ^2.5.0
 
-  '@atcute/cid@2.2.6':
-    resolution: {integrity: sha512-bTAHHbJ24p+E//V4KCS4xdmd39o211jJswvqQOevj7vk+5IYcgDLx1ryZWZ1sEPOo9x875li/kj5gpKL14RDwQ==}
+  '@atcute/cid@2.5.0':
+    resolution: {integrity: sha512-CAZyzUdaQhuC+S7tGjoC7vgyDI2X4JU+CPO/7WjEU7HlNsAGXjSkD++5TlfnSWGDqUeqpjMZjUfFBZYHKzPHew==}
 
-  '@atcute/client@2.0.9':
-    resolution: {integrity: sha512-QNDm9gMP6x9LY77ArwY+urQOBtQW74/onEAz42c40JxRm6Rl9K9cU4ROvNKJ+5cpVmEm1sthEWVRmDr5CSZENA==}
+  '@atcute/client@6.0.0':
+    resolution: {integrity: sha512-kMOvnYnfxT1AapQSdCw+qzxRk9JcVJ6yKVQa0gL6fpxd/WVklByvvJqx3JWw8KEBh7L51jCXMa239D8CP+tHVw==}
+    peerDependencies:
+      '@atcute/lexicons': ^3.0.0
 
-  '@atcute/multibase@1.1.6':
-    resolution: {integrity: sha512-HBxuCgYLKPPxETV0Rot4VP9e24vKl8JdzGCZOVsDaOXJgbRZoRIF67Lp0H/OgnJeH/Xpva8Z5ReoTNJE5dn3kg==}
+  '@atcute/identity@3.0.1':
+    resolution: {integrity: sha512-N2JYSRRFs0jbou92B00QuUPmYBT0S4zBWVuJvXzBuGw429wsNSuTfJtfEthE/9cjjecJYnswrSNRBORvzrTlgA==}
+    peerDependencies:
+      '@atcute/lexicons': ^3.0.0
 
-  '@atcute/tid@1.0.3':
-    resolution: {integrity: sha512-wfMJx1IMdnu0CZgWl0uR4JO2s6PGT1YPhpytD4ZHzEYKKQVuqV6Eb/7vieaVo1eYNMp2FrY67FZObeR7utRl2w==}
+  '@atcute/lexicons@3.0.0':
+    resolution: {integrity: sha512-WhxLz99CiUcVJ+g8ZuJdn1V9Ji7pJE2PKMnP/bUbAjw9huwLcG8B44FRNj+dlY0LhN7J0H0fusUIYq7pX+iX1g==}
 
-  '@atcute/uint8array@1.0.5':
-    resolution: {integrity: sha512-XLWWxoR2HNl2qU+FCr0rp1APwJXci7HnzbOQLxK55OaMNBXZ19+xNC5ii4QCsThsDxa4JS/JTzuiQLziITWf2Q==}
+  '@atcute/multibase@1.2.5':
+    resolution: {integrity: sha512-cReTONgYpQo/VHD3ZmzPNoyBKJgSk1J4h//cvvdVVJBMar+SjlQ/sUXeTjQfuyfmDKv+TLKhmutLcvbMcQ9Rvw==}
+
+  '@atcute/password-session@2.0.0':
+    resolution: {integrity: sha512-IgxGpX12vS04x+VqClK57qN/IwkxA8YlDKqX6F6ZPPnoRD55Xi1wV9/aoBP0xFoKWrw7UaA1okE2ptLuZojl+A==}
+    peerDependencies:
+      '@atcute/identity': ^3.0.0
+      '@atcute/lexicons': ^3.0.0
+
+  '@atcute/tid@1.1.4':
+    resolution: {integrity: sha512-RVjGAxu+WgcQjs7AkicZKOqLOncnuXh7a0xUHTfXTYZjXSszB7jBLgrcLWjpU0mBTko9dT+GajsXAcBGYmzYKQ==}
+
+  '@atcute/time-ms@1.3.3':
+    resolution: {integrity: sha512-FeK2Xsv4ymP+PoTWtmMFuJmpxDBQsj+jNMnd/YpIm3etcIPj1YFb7DeTAG1c/Xvp8AM38MLdqUCc35/mANnBtw==}
+
+  '@atcute/uint8array@1.2.1':
+    resolution: {integrity: sha512-qsDY5lKIutT5FJeVOD3Au0OxqRJjEd5UKm4z7zM0kMQFX4vMKfBIEmBMDAEUpwZXlpxkvGhVZ1PEu67BG9o8cw==}
+
+  '@atcute/util-text@1.3.4':
+    resolution: {integrity: sha512-u2UAM7iSM09sQaSG9jtxWFSPgB8boVj50/BoyMvYnhVgGBu+nXIuAcdDUQCsZA44YZgTPPhN/b86JX+jH7SPzQ==}
 
   '@babel/code-frame@7.27.1':
     resolution: {integrity: sha512-cjQ7ZlQ0Mv3b47hABuTevyTuYN4i+loJKGeV9flcCgIK37cCXRh+L1bd3iBHlynerhQ7BhCkn2BPbQUL+rGqFg==}
@@ -1304,6 +1345,9 @@ packages:
     resolution: {integrity: sha512-/lwVUaDPCeopUL6XPz2B2ZwaQeIbctP8YxNIyCxunxVKWhCAhii+w0ourNK7JedyGIcM+DaXZTeRlcbgEWaZig==}
     engines: {node: '>=12.4.0'}
 
+  '@oomfware/eval@0.1.0':
+    resolution: {integrity: sha512-EIkukTd3zDQEHUjcfFRDq79Jgm4OEyUrEUvp/SwgjfoH2POaE5cvaswIonFwdt8fSzJF5xtAdgcgIoKD8sPpjg==}
+
   '@pkgjs/parseargs@0.11.0':
     resolution: {integrity: sha512-+1VkjdD0QBLPodGrJUeqarH8VAIvQODIbwh9XpP5Syisf7YoQgsJKPNFoqqLQlu+VQ/tVSshMR6loPMn8U+dPg==}
     engines: {node: '>=14'}
@@ -1492,6 +1536,9 @@ packages:
 
   '@speed-highlight/core@1.2.12':
     resolution: {integrity: sha512-uilwrK0Ygyri5dToHYdZSjcvpS2ZwX0w5aSt3GCEN9hrjxWCoeV4Z2DTXuxjwbntaLQIEEAlCeNQss5SoHvAEA==}
+
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
   '@surma/rollup-plugin-off-main-thread@2.2.3':
     resolution: {integrity: sha512-lR8q/9W7hZpMWweNiAKU7NQerBnzQQLvi8qnTDU/fxItPhtZVMbPV3lbCwjhIlNBe9Bbr5V+KHshvWmVSG9cxQ==}
@@ -1799,6 +1846,9 @@ packages:
   escalade@3.2.0:
     resolution: {integrity: sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==}
     engines: {node: '>=6'}
+
+  esm-env@1.2.2:
+    resolution: {integrity: sha512-Epxrv+Nr/CaL4ZcFGPJIYLWFom+YeV1DqMLHJoEd9SYRxNbaFruBwfEX/kkHUJf55j2+TUbmDcmuilbP1TmXHA==}
 
   estree-walker@1.0.1:
     resolution: {integrity: sha512-1fMXF3YP4pZZVozF8j/ZLfvnR8NSIljt56UhbZ5PeeDmmGHpgpdwQt7ITlGvYaQukCvuBRMLEiKiYC+oeIg4cg==}
@@ -2571,6 +2621,9 @@ packages:
     resolution: {integrity: sha512-hpbDzxUY9BFwX+UeBnxv3Sh1q7HFxj48DTmXchNgRa46lO8uj3/1iEn3MiNUYTg1g9ctIqXCCERn8gYZhHC5lQ==}
     engines: {node: '>=4'}
 
+  unicode-segmenter@0.17.3:
+    resolution: {integrity: sha512-hKZwqBjJDmqNrq1+LjDxck1qLzJFcLLJM2Xq92ORRHOuau6GSHeELmn+uyk6zNH1CK9mogrUJGP9WJCJUQXMAw==}
+
   unique-string@2.0.0:
     resolution: {integrity: sha512-uNaeirEPvpZWSgzwsPGtU2zVSTrn/8L5q/IexZmH0eH6SA73CmAA5U4GwORTxQAZs95TAXLNqeLoPPNO5gZfWg==}
     engines: {node: '>=8'}
@@ -2591,6 +2644,14 @@ packages:
 
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
+
+  valibot@1.6.0:
+    resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==}
+    peerDependencies:
+      typescript: '>=5'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   vite-plugin-pwa@1.1.0:
     resolution: {integrity: sha512-VsSpdubPzXhHWVINcSx6uHRMpOHVHQcHsef1QgkOlEoaIDAlssFEW88LBq1a59BuokAhsh2kUDJbaX1bZv4Bjw==}
@@ -2781,32 +2842,73 @@ snapshots:
       jsonpointer: 5.0.1
       leven: 3.1.0
 
+  '@atcute/atproto@5.0.0(@atcute/lexicons@3.0.0)':
+    dependencies:
+      '@atcute/lexicons': 3.0.0
+
   '@atcute/base32@1.0.1': {}
 
-  '@atcute/bluesky@1.0.15(@atcute/client@2.0.9)':
+  '@atcute/bluesky@5.0.2(@atcute/lexicons@3.0.0)':
     dependencies:
-      '@atcute/client': 2.0.9
+      '@atcute/atproto': 5.0.0(@atcute/lexicons@3.0.0)
+      '@atcute/lexicons': 3.0.0
 
-  '@atcute/cbor@2.2.7':
+  '@atcute/cbor@2.3.8(@atcute/cid@2.5.0)':
     dependencies:
-      '@atcute/cid': 2.2.6
-      '@atcute/multibase': 1.1.6
-      '@atcute/uint8array': 1.0.5
+      '@atcute/cid': 2.5.0
+      '@atcute/multibase': 1.2.5
+      '@atcute/uint8array': 1.2.1
 
-  '@atcute/cid@2.2.6':
+  '@atcute/cid@2.5.0':
     dependencies:
-      '@atcute/multibase': 1.1.6
-      '@atcute/uint8array': 1.0.5
+      '@atcute/multibase': 1.2.5
+      '@atcute/uint8array': 1.2.1
 
-  '@atcute/client@2.0.9': {}
-
-  '@atcute/multibase@1.1.6':
+  '@atcute/client@6.0.0(@atcute/lexicons@3.0.0)(typescript@5.9.3)':
     dependencies:
-      '@atcute/uint8array': 1.0.5
+      '@atcute/identity': 3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3)
+      '@atcute/lexicons': 3.0.0
+    transitivePeerDependencies:
+      - typescript
 
-  '@atcute/tid@1.0.3': {}
+  '@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3)':
+    dependencies:
+      '@atcute/lexicons': 3.0.0
+      valibot: 1.6.0(typescript@5.9.3)
+    transitivePeerDependencies:
+      - typescript
 
-  '@atcute/uint8array@1.0.5': {}
+  '@atcute/lexicons@3.0.0':
+    dependencies:
+      '@atcute/uint8array': 1.2.1
+      '@atcute/util-text': 1.3.4
+      '@oomfware/eval': 0.1.0
+      '@standard-schema/spec': 1.1.0
+      esm-env: 1.2.2
+
+  '@atcute/multibase@1.2.5':
+    dependencies:
+      '@atcute/uint8array': 1.2.1
+
+  '@atcute/password-session@2.0.0(@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3)':
+    dependencies:
+      '@atcute/client': 6.0.0(@atcute/lexicons@3.0.0)(typescript@5.9.3)
+      '@atcute/identity': 3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3)
+      '@atcute/lexicons': 3.0.0
+    transitivePeerDependencies:
+      - typescript
+
+  '@atcute/tid@1.1.4':
+    dependencies:
+      '@atcute/time-ms': 1.3.3
+
+  '@atcute/time-ms@1.3.3': {}
+
+  '@atcute/uint8array@1.2.1': {}
+
+  '@atcute/util-text@1.3.4':
+    dependencies:
+      unicode-segmenter: 0.17.3
 
   '@babel/code-frame@7.27.1':
     dependencies:
@@ -3851,6 +3953,8 @@ snapshots:
     dependencies:
       '@nolyfill/shared': 1.0.44
 
+  '@oomfware/eval@0.1.0': {}
+
   '@pkgjs/parseargs@0.11.0':
     optional: true
 
@@ -3994,6 +4098,8 @@ snapshots:
       solid-js: 1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi)
 
   '@speed-highlight/core@1.2.12': {}
+
+  '@standard-schema/spec@1.1.0': {}
 
   '@surma/rollup-plugin-off-main-thread@2.2.3':
     dependencies:
@@ -4328,6 +4434,8 @@ snapshots:
       '@esbuild/win32-x64': 0.25.4
 
   escalade@3.2.0: {}
+
+  esm-env@1.2.2: {}
 
   estree-walker@1.0.1: {}
 
@@ -5007,6 +5115,8 @@ snapshots:
 
   unicode-property-aliases-ecmascript@2.2.0: {}
 
+  unicode-segmenter@0.17.3: {}
+
   unique-string@2.0.0:
     dependencies:
       crypto-random-string: 2.0.0
@@ -5022,6 +5132,10 @@ snapshots:
       picocolors: 1.1.1
 
   util-deprecate@1.0.2: {}
+
+  valibot@1.6.0(typescript@5.9.3):
+    optionalDependencies:
+      typescript: 5.9.3
 
   vite-plugin-pwa@1.1.0(patch_hash=lx3ffrngqmzalprqgug7crqdte)(@types/babel__core@7.20.5)(vite@7.2.2(@types/node@22.19.0)(jiti@1.21.7)(terser@5.44.1)):
     dependencies:

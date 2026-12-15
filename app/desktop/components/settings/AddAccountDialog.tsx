@@ -1,8 +1,8 @@
 import { batch, createEffect, createSignal, lazy } from 'solid-js';
 
-import { XRPCError } from '@atcute/client';
-import type { At } from '@atcute/client/lexicons';
-import { getPdsEndpoint } from '@atcute/client/utils/did';
+import { ClientResponseError } from '@atcute/client';
+import { getPdsEndpoint } from '@atcute/identity';
+import type { Did } from '@atcute/lexicons';
 import { createMutation } from '@mary/solid-query';
 
 import { MultiagentError } from '~/api/classes/multiagent';
@@ -46,8 +46,8 @@ const formatEmailOtpCode = (code: string) => {
 
 const isOtpError = (err: unknown): boolean => {
 	return (
-		err instanceof XRPCError &&
-		(err.kind === 'AuthFactorTokenRequired' || err.message.includes('Token is invalid'))
+		err instanceof ClientResponseError &&
+		(err.error === 'AuthFactorTokenRequired' || err.message.includes('Token is invalid'))
 	);
 };
 
@@ -80,7 +80,7 @@ const AddAccountDialog = () => {
 
 				return uid;
 			},
-			onSuccess(uid: At.DID) {
+			onSuccess(uid: Did) {
 				closeModal();
 
 				// Invalidate any queries involving this DID,
@@ -101,7 +101,7 @@ const AddAccountDialog = () => {
 				});
 			},
 			onError(err) {
-				if (err instanceof XRPCError && err.kind === 'AuthFactorTokenRequired') {
+				if (err instanceof ClientResponseError && err.error === 'AuthFactorTokenRequired') {
 					setTfaRequired(true);
 				}
 			},
@@ -228,8 +228,8 @@ const AddAccountDialog = () => {
 												return;
 											}
 
-											if (error instanceof XRPCError) {
-												const err = error.kind;
+											if (error instanceof ClientResponseError) {
+												const err = error.error;
 
 												if (error.message === 'Unable to resolve handle') {
 													return `We can't find your account`;
@@ -377,8 +377,8 @@ const AddAccountDialog = () => {
 												error = error.cause;
 											}
 
-											if (error instanceof XRPCError) {
-												const err = error.kind;
+											if (error instanceof ClientResponseError) {
+												const err = error.error;
 
 												if (err === 'AuthenticationRequired') {
 													return `Invalid identifier or password`;

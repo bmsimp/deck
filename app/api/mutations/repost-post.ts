@@ -1,4 +1,6 @@
-import type { AppBskyFeedRepost } from '@atcute/client/lexicons';
+import type { AppBskyFeedRepost } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { ResourceUri } from '@atcute/lexicons';
 
 import { multiagent } from '../globals/agent';
 import type { SignalizedPost } from '../stores/posts';
@@ -15,7 +17,7 @@ const createPostRepostMutation = (post: SignalizedPost) => {
 			const agent = await multiagent.connect(uid);
 
 			if (shouldFollow) {
-				const record: AppBskyFeedRepost.Record = {
+				const record: AppBskyFeedRepost.Main = {
 					$type: 'app.bsky.feed.repost',
 					createdAt: getCurrentDate(),
 					subject: {
@@ -24,24 +26,28 @@ const createPostRepostMutation = (post: SignalizedPost) => {
 					},
 				};
 
-				const response = await agent.rpc.call('com.atproto.repo.createRecord', {
-					data: {
-						repo: uid,
-						collection: repostRecordType,
-						record: record,
-					},
-				});
-
-				return response.data.uri;
-			} else {
-				if (prevFollowingUri) {
-					await agent.rpc.call('com.atproto.repo.deleteRecord', {
-						data: {
+				const data = await ok(
+					agent.rpc.post('com.atproto.repo.createRecord', {
+						input: {
 							repo: uid,
 							collection: repostRecordType,
-							rkey: getRecordId(prevFollowingUri),
+							record: record,
 						},
-					});
+					}),
+				);
+
+				return data.uri;
+			} else {
+				if (prevFollowingUri) {
+					await ok(
+						agent.rpc.post('com.atproto.repo.deleteRecord', {
+							input: {
+								repo: uid,
+								collection: repostRecordType,
+								rkey: getRecordId(prevFollowingUri),
+							},
+						}),
+					);
 				}
 
 				return undefined;
@@ -66,7 +72,7 @@ export const updatePostRepost = (post: SignalizedPost, repost: boolean) => {
 
 	if (!!repostUri.value !== repost) {
 		post.repostCount.value += repostUri.value ? -1 : 1;
-		repostUri.value = repost ? 'pending' : undefined;
+		repostUri.value = repost ? ('pending' as ResourceUri) : undefined;
 	}
 
 	return promise;

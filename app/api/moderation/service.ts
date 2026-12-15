@@ -1,6 +1,6 @@
 import { batch } from 'solid-js';
 
-import type { AppBskyLabelerDefs } from '@atcute/client/lexicons';
+import type { AppBskyLabelerDefs } from '@atcute/bluesky';
 
 import { mapDefined } from '~/utils/misc';
 

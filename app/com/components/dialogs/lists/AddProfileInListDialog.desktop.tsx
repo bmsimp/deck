@@ -1,6 +1,9 @@
 import { createEffect, createMemo, createSignal, lazy } from 'solid-js';
 
-import type { AppBskyGraphListitem, Brand, ComAtprotoRepoApplyWrites } from '@atcute/client/lexicons';
+import type { ComAtprotoRepoApplyWrites } from '@atcute/atproto';
+import type { AppBskyGraphListitem } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { $type, ResourceUri } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 import {
 	type InfiniteData,
@@ -95,8 +98,8 @@ const AddProfileInListDialog = (props: AddProfileInListDialogProps) => {
 
 	const listMutation = createMutation(() => ({
 		mutationFn: async () => {
-			const deletions: Brand.Union<ComAtprotoRepoApplyWrites.Delete>[] = [];
-			const creations: Brand.Union<ComAtprotoRepoApplyWrites.Create>[] = [];
+			const deletions: $type.enforce<ComAtprotoRepoApplyWrites.Delete>[] = [];
+			const creations: $type.enforce<ComAtprotoRepoApplyWrites.Create>[] = [];
 
 			const $uid = uid();
 
@@ -123,9 +126,9 @@ const AddProfileInListDialog = (props: AddProfileInListDialogProps) => {
 			}
 
 			for (const listUri of additions) {
-				const record: AppBskyGraphListitem.Record = {
+				const record: AppBskyGraphListitem.Main = {
 					$type: 'app.bsky.graph.listitem',
-					list: listUri,
+					list: listUri as ResourceUri,
 					subject: did,
 					createdAt: date,
 				};
@@ -142,12 +145,14 @@ const AddProfileInListDialog = (props: AddProfileInListDialogProps) => {
 
 			const writes = [...creations, ...deletions];
 			const promises = chunked(writes, 10).map((chunk) => {
-				return agent.rpc.call('com.atproto.repo.applyWrites', {
-					data: {
-						repo: $uid,
-						writes: chunk,
-					},
-				});
+				return ok(
+					agent.rpc.post('com.atproto.repo.applyWrites', {
+						input: {
+							repo: $uid,
+							writes: chunk,
+						},
+					}),
+				);
 			});
 
 			await Promise.all(promises);
@@ -170,7 +175,7 @@ const AddProfileInListDialog = (props: AddProfileInListDialogProps) => {
 						next.push({
 							actor: did,
 							itemUri: `at://${uid}/app.bsky.graph.listitem/${cr.rkey!}`,
-							listUri: (cr.value as AppBskyGraphListitem.Record).list,
+							listUri: (cr.value as AppBskyGraphListitem.Main).list,
 						});
 					}
 

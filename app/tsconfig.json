@@ -2,7 +2,7 @@
 	"compilerOptions": {
 		"target": "ESNext",
 		"lib": ["DOM", "DOM.Iterable", "ESNext"],
-		"types": ["@atcute/bluesky/lexicons"],
+		"types": ["@atcute/atproto", "@atcute/bluesky"],
 		"skipLibCheck": true,
 
 		"module": "ESNext",

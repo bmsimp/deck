@@ -1,6 +1,8 @@
 import { For, Match, Switch, createSignal, lazy } from 'solid-js';
 
-import type { AppBskyGraphDefs, At } from '@atcute/client/lexicons';
+import type { AppBskyGraphDefs } from '@atcute/bluesky';
+import { ok } from '@atcute/client';
+import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery, useQueryClient } from '@mary/solid-query';
 
 import { multiagent, renderAccountName } from '~/api/globals/agent';
@@ -31,12 +33,12 @@ const listItem = Interactive({
 	class: `flex w-full cursor-pointer flex-col gap-3 px-4 py-3 text-left text-sm`,
 });
 
-const getCurationListKey = (uid: At.DID, filter: At.DID) => {
+const getCurationListKey = (uid: Did, filter: Did) => {
 	return ['getProfileCurationLists', uid, filter, 30] as const;
 };
 
 const CustomListPaneCreator = (props: PaneCreatorProps) => {
-	const [filter, setFilter] = createSignal<At.DID>(props.uid);
+	const [filter, setFilter] = createSignal<Did>(props.uid);
 
 	const queryClient = useQueryClient();
 
@@ -59,15 +61,16 @@ const CustomListPaneCreator = (props: PaneCreatorProps) => {
 
 			// We don't have enough to fulfill this request...
 			while (cursor !== null && items.length < limit) {
-				const response = await agent.rpc.get('app.bsky.graph.getLists', {
-					params: {
-						actor: actor,
-						limit: limit,
-						cursor: cursor,
-					},
-				});
+				const data = await ok(
+					agent.rpc.get('app.bsky.graph.getLists', {
+						params: {
+							actor: actor,
+							limit: limit,
+							cursor: cursor,
+						},
+					}),
+				);
 
-				const data = response.data;
 				const filtered = data.lists.filter((list) => list.purpose === 'app.bsky.graph.defs#curatelist');
 
 				items = items.concat(filtered);

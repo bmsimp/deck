@@ -1,4 +1,4 @@
-import type { At } from '@atcute/client/lexicons';
+import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery, createQuery } from '@mary/solid-query';
 
 import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/get-feed-info';
@@ -15,7 +15,7 @@ import PaneDialogHeader from '../PaneDialogHeader';
 
 export interface FeedLikedByPaneDialogProps {
 	/** Expected to be static */
-	actor: At.DID;
+	actor: Did;
 	/** Expected to be static */
 	rkey: string;
 }
