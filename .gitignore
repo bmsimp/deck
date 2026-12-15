@@ -11,3 +11,5 @@ yarn-*.log
 *.local
 
 tsconfig.tsbuildinfo
+
+.wrangler/
