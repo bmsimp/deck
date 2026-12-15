@@ -28,6 +28,7 @@ import ContentWarning from '../moderation/ContentWarning';
 
 import EmbedImage from './EmbedImage';
 import EmbedVideo from './EmbedVideo';
+import { asGalleryView, galleryToImages } from './gallery';
 
 type EmbeddedPostRecord = AppBskyEmbedRecord.ViewRecord;
 type PostRecord = AppBskyFeedPost.Record;
@@ -148,6 +149,12 @@ export default EmbedQuote;
 
 const getPostImage = (embed: AppBskyFeedDefs.PostView['embed']): AppBskyEmbedImages.View | undefined => {
 	if (embed) {
+		const gallery = asGalleryView(embed);
+		if (gallery) {
+			const view = galleryToImages(gallery);
+			return view.images.length > 0 ? view : undefined;
+		}
+
 		if (embed.$type === 'app.bsky.embed.images#view') {
 			return embed;
 		}

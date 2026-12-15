@@ -22,6 +22,7 @@ import EmbedQuote from './EmbedQuote';
 import EmbedRecordBlocked from './EmbedRecordBlocked';
 import EmbedRecordNotFound, { getCollectionMapping } from './EmbedRecordNotFound';
 import EmbedVideo from './EmbedVideo';
+import { asGalleryView, galleryToImages } from './gallery';
 
 export interface EmbedProps {
 	causes?: ModerationCause[];
@@ -47,8 +48,13 @@ const Embed = (props: EmbedProps) => {
 
 				if (embed) {
 					const type = embed.$type;
+					const gallery = asGalleryView(embed);
 
-					if (type === 'app.bsky.embed.external#view') {
+					if (gallery) {
+						image = galleryToImages(gallery);
+						// some items are of a type we don't know how to render yet
+						unsupported = image.images.length < gallery.items.length;
+					} else if (type === 'app.bsky.embed.external#view') {
 						link = embed.external;
 					} else if (type === 'app.bsky.embed.images#view') {
 						image = embed;
@@ -59,10 +65,14 @@ const Embed = (props: EmbedProps) => {
 
 						const media = embed.media;
 						const mediatype = media.$type;
+						const mediaGallery = asGalleryView(media);
 
 						record = rec;
 
-						if (mediatype === 'app.bsky.embed.external#view') {
+						if (mediaGallery) {
+							image = galleryToImages(mediaGallery);
+							unsupported = image.images.length < mediaGallery.items.length;
+						} else if (mediatype === 'app.bsky.embed.external#view') {
 							link = media.external;
 						} else if (mediatype === 'app.bsky.embed.images#view') {
 							image = media;
@@ -103,7 +113,7 @@ const Embed = (props: EmbedProps) => {
 						/>
 					),
 					record && renderRecord(record, () => props.large),
-					unsupported && renderUnsupported(`Unsupported embed`),
+					unsupported && renderUnsupportedEmbed(post),
 				];
 			})()}
 		</div>
@@ -116,6 +126,21 @@ const renderUnsupported = (msg: string) => {
 	return (
 		<div class="rounded-md border border-divider p-3">
 			<p class="text-sm text-muted-fg">{msg}</p>
+		</div>
+	);
+};
+
+const renderUnsupportedEmbed = (post: SignalizedPost) => {
+	const url = `https://bsky.app/profile/${post.author.did}/post/${getRecordId(post.uri)}`;
+
+	return (
+		<div class="rounded-md border border-divider p-3">
+			<p class="text-sm text-muted-fg">
+				{`This post contains media that can't be shown here. `}
+				<a href={url} target="_blank" rel="noopener noreferrer nofollow" class="text-accent hover:underline">
+					Open on bsky.app
+				</a>
+			</p>
 		</div>
 	);
 };

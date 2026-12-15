@@ -94,6 +94,39 @@ const ImageEmbed = (props: ImageEmbedProps) => {
 		);
 	};
 
+	// galleries (`app.bsky.embed.gallery`) can have 5 or more images, lay them
+	// out in rows of 3, with rows of 2 at the end to avoid a lone image.
+	const renderRows = () => {
+		const rows: number[][] = [];
+
+		let index = 0;
+		let remaining = length;
+
+		while (remaining > 0) {
+			const size = remaining === 4 || remaining === 2 ? 2 : remaining === 1 ? 1 : 3;
+			const row: number[] = [];
+
+			for (let i = 0; i < size; i++) {
+				row.push(index++);
+			}
+
+			rows.push(row);
+			remaining -= size;
+		}
+
+		return (
+			<div class="flex flex-col gap-0.5">
+				{rows.map((row) => (
+					<div class="flex aspect-[3/1] gap-0.5">
+						{row.map((idx) => (
+							<div class="flex min-w-0 grow basis-0 flex-col gap-0.5">{render(idx, RenderMode.MULTIPLE)}</div>
+						))}
+					</div>
+				))}
+			</div>
+		);
+	};
+
 	return (
 		<div
 			class={
@@ -102,7 +135,9 @@ const ImageEmbed = (props: ImageEmbedProps) => {
 				(hasStandaloneImage ? ` max-w-full self-start` : ``)
 			}
 		>
-			{length === 4 ? (
+			{length > 4 ? (
+				<>{/* @once */ renderRows()}</>
+			) : length === 4 ? (
 				<div class="flex gap-0.5">
 					<div class="flex grow basis-0 flex-col gap-0.5">
 						{/* @once */ render(0, RenderMode.MULTIPLE_SQUARE)}

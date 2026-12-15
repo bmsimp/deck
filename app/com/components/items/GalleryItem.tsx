@@ -15,6 +15,7 @@ import { formatCompact } from '~/utils/intl/number';
 import { clsx } from '~/utils/misc';
 
 import { LINK_POST, useLinking } from '~/com/components/Link';
+import { asGalleryView, galleryToImages } from '~/com/components/embeds/gallery';
 
 import ChatBubbleIcon from '~/com/icons/baseline-chat-bubble';
 import CheckboxMultipleBlankIcon from '~/com/icons/baseline-checkbox-multiple-blank';
@@ -108,6 +109,12 @@ export default GalleryItem;
 
 const getPostImage = (embed: AppBskyFeedDefs.PostView['embed']): AppBskyEmbedImages.View | undefined => {
 	if (embed) {
+		const gallery = asGalleryView(embed);
+		if (gallery) {
+			const view = galleryToImages(gallery);
+			return view.images.length > 0 ? view : undefined;
+		}
+
 		if (embed.$type === 'app.bsky.embed.images#view') {
 			return embed;
 		}
