@@ -30,6 +30,7 @@ import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking, useLinking } from '../Link';
 import RichTextRenderer from '../RichTextRenderer';
 import TimeAgo from '../TimeAgo';
+import VerificationBadge from '../VerificationBadge';
 import Embed from '../embeds/Embed';
 import ContentWarning from '../moderation/ContentWarning';
 import LabelsOnMe from '../moderation/LabelsOnMe';
@@ -230,6 +231,8 @@ const Post = (props: PostProps) => {
 									</span>
 								</Link>
 							)}
+
+							<VerificationBadge uid={uid} verification={author.verification.value} class="ml-1" />
 
 							<span class="px-1">·</span>
 

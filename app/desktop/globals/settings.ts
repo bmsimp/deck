@@ -31,6 +31,8 @@ export interface PreferencesSchema {
 		threadedReplies: boolean;
 		/** Who can reply to your posts */
 		defaultReplyGate: 'e' | 'm' | 'f';
+		/** Hide verification badges; optional so existing preferences need no migration */
+		hideVerificationBadges?: boolean;
 	};
 	/** Accessibility configuration */
 	a11y: {

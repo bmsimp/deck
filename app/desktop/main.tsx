@@ -122,6 +122,7 @@ configureRouter([
 	shared.setLanguagePreferences(preferences.language);
 	shared.setModerationOptions(createModerationOptions());
 	shared.setTranslationPreferences(preferences.translation);
+	shared.setDisplayPreferences(preferences.ui);
 
 	shared.setBustModerationListener(() => {
 		shared.setModerationOptions({ ...shared.getModerationOptions(), ...createModerationOptions() });

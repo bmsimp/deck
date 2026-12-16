@@ -24,6 +24,7 @@ import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
 import { LINK_POST, Link } from '../Link';
 import TimeAgo from '../TimeAgo';
+import VerificationBadge from '../VerificationBadge';
 import ContentWarning from '../moderation/ContentWarning';
 
 import EmbedImage from './EmbedImage';
@@ -81,6 +82,8 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 						</bdi>
 						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle}</span>
 					</span>
+
+					<VerificationBadge verification={/* @once */ author.verification} class="ml-1 self-center" />
 
 					<span class="px-1">·</span>
 

@@ -25,6 +25,7 @@ import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking } from '../Link';
 import RichTextRenderer from '../RichTextRenderer';
 import TimeAgo from '../TimeAgo';
+import VerificationBadge from '../VerificationBadge';
 import Embed from '../embeds/Embed';
 import ContentWarning from '../moderation/ContentWarning';
 
@@ -108,6 +109,8 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 								);
 							})()}
 						</Link>
+
+						<VerificationBadge uid={author.uid} verification={author.verification.value} class="ml-1" />
 
 						<span aria-hidden="true" class="px-1">
 							·

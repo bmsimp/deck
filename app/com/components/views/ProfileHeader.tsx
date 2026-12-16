@@ -34,6 +34,7 @@ import {
 	Link,
 } from '../Link';
 import ProfileFollowButton from '../ProfileFollowButton';
+import VerificationBadge from '../VerificationBadge';
 import ModerationAlerts from '../moderation/ModerationAlerts';
 
 import ProfileHandleAction from './profiles/ProfileHandleAction';
@@ -190,9 +191,17 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 				</div>
 
 				<div>
-					<p dir="auto" class="overflow-hidden break-words text-xl font-bold empty:hidden">
-						{profile.displayName.value}
-					</p>
+					<div class="flex items-center gap-1">
+						<p dir="auto" class="min-w-0 overflow-hidden break-words text-xl font-bold empty:hidden">
+							{profile.displayName.value}
+						</p>
+
+						<VerificationBadge
+							uid={/* @once */ profile.uid}
+							verification={profile.verification.value}
+							class="text-lg"
+						/>
+					</div>
 					<p class="flex min-w-0 items-start text-sm text-muted-fg">
 						<ProfileHandleAction profile={profile}>
 							<button class="overflow-hidden text-ellipsis break-words text-left hover:underline">
