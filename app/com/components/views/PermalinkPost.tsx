@@ -95,7 +95,11 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					</span>
 				</Link>
 
-				<VerificationBadge uid={uid} verification={author.verification.value} class="-ml-2 self-start mt-0.5" />
+				<VerificationBadge
+					uid={uid}
+					verification={author.verification.value}
+					class="-ml-2 mt-0.5 self-start"
+				/>
 			</div>
 
 			{did === uid && (

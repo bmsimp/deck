@@ -3,7 +3,11 @@ import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import { getInitialProfile, getProfile, getProfileKey } from '~/api/queries/get-profile';
-import { type VerificationBadgeKind, getValidVerifications } from '~/api/utils/verification';
+import {
+	VERIFICATION_BADGE_LABELS,
+	type VerificationBadgeKind,
+	getValidVerifications,
+} from '~/api/utils/verification';
 
 import { formatAbsDate } from '~/utils/intl/time';
 
@@ -37,9 +41,7 @@ const VerificationDialog = (props: VerificationDialogProps) => {
 						<CloseIcon />
 					</button>
 
-					<h1 class={/* @once */ DialogTitle()}>
-						{kind === 'verifier' ? `Trusted verifier` : `Verified account`}
-					</h1>
+					<h1 class={/* @once */ DialogTitle()}>{VERIFICATION_BADGE_LABELS[kind]}</h1>
 				</div>
 
 				<div class={/* @once */ DialogBody({ padded: false, scrollable: true, class: 'flex flex-col' })}>
@@ -97,10 +99,13 @@ const VerificationIssuer = (props: VerificationIssuerProps) => {
 
 			<div class="min-w-0 grow text-sm">
 				<p class="overflow-hidden text-ellipsis whitespace-nowrap font-bold empty:hidden">
-					{query.data?.displayName.value}
+					{query.data ? query.data.displayName.value : verification.issuerDisplayName}
 				</p>
 				<p class="overflow-hidden text-ellipsis whitespace-nowrap text-muted-fg">
-					{query.data ? '@' + query.data.handle.value : issuer}
+					{(() => {
+						const handle = query.data ? query.data.handle.value : verification.issuerHandle;
+						return handle ? '@' + handle : issuer;
+					})()}
 				</p>
 			</div>
 

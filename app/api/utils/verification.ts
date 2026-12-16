@@ -6,6 +6,11 @@ type VerificationView = AppBskyActorDefs.VerificationView;
 /** `verifier` is a trusted verifier, `verified` is an account verified by one */
 export type VerificationBadgeKind = 'verifier' | 'verified';
 
+export const VERIFICATION_BADGE_LABELS: Record<VerificationBadgeKind, string> = {
+	verifier: `Trusted verifier`,
+	verified: `Verified account`,
+};
+
 export const getVerificationBadge = (
 	verification: VerificationState | undefined,
 	hidden: boolean,

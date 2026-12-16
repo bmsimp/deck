@@ -3,7 +3,7 @@ import { type JSX, lazy } from 'solid-js';
 import type { AppBskyActorDefs } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
 
-import { getVerificationBadge } from '~/api/utils/verification';
+import { VERIFICATION_BADGE_LABELS, getVerificationBadge } from '~/api/utils/verification';
 
 import { clsx } from '~/utils/misc';
 
@@ -34,7 +34,7 @@ const VerificationBadge = (props: VerificationBadgeProps) => {
 		}
 
 		const Icon = kind === 'verifier' ? VerifiedIcon : CheckCircleIcon;
-		const title = kind === 'verifier' ? `Trusted verifier` : `Verified account`;
+		const title = VERIFICATION_BADGE_LABELS[kind];
 		const className = clsx([`shrink-0 text-accent`, props.class]);
 
 		const uid = props.uid;
