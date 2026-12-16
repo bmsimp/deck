@@ -167,6 +167,8 @@ export const createMatcher = (path: string, partial?: boolean) => {
 
 			if (dynamic) {
 				match.params[key] = locSegment;
+			} else if (segment.toLowerCase() !== locSegment.toLowerCase()) {
+				return null;
 			}
 
 			match.path += `/${locSegment}`;
