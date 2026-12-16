@@ -1,8 +1,14 @@
 import { type JSX, createMemo, lazy } from 'solid-js';
 
+import type { Did } from '@atcute/lexicons';
+import { type QueryClient, useQueryClient } from '@mary/solid-query';
+
 import { multiagent } from '~/api/globals/agent.ts';
 import { isProfileTempMuted } from '~/api/moderation';
 import { isThreadMuted, updateThreadMute } from '~/api/mutations/mute-thread';
+import { updatePostPin } from '~/api/mutations/pin-post';
+import { getProfileKey } from '~/api/queries/get-profile';
+import type { getTimelineKey } from '~/api/queries/get-timeline';
 import { serializeRichText } from '~/api/richtext/utils';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
@@ -12,6 +18,7 @@ import { getModerationOptions } from '../../../globals/shared';
 import ContentCopyIcon from '../../../icons/baseline-content-copy';
 import LaunchIcon from '../../../icons/baseline-launch';
 import LinkIcon from '../../../icons/baseline-link';
+import PushPinIcon from '../../../icons/baseline-push-pin';
 import TranslateIcon from '../../../icons/baseline-translate';
 import DeleteOutlinedIcon from '../../../icons/outline-delete';
 import ReportProblemOutlinedIcon from '../../../icons/outline-report-problem';
@@ -33,7 +40,26 @@ export interface PostOverflowActionProps {
 	children: JSX.Element;
 }
 
+// The profile record write reaches the AppView a little after putRecord returns.
+const INDEXING_DELAY = 3_000;
+
+const refreshPinnedPost = async (queryClient: QueryClient, did: Did) => {
+	await new Promise((resolve) => setTimeout(resolve, INDEXING_DELAY));
+
+	await Promise.allSettled([
+		queryClient.invalidateQueries({ queryKey: getProfileKey(did, did) }),
+		queryClient.invalidateQueries({
+			queryKey: ['getTimeline', did],
+			predicate: (query) => {
+				const [, , params] = query.queryKey as ReturnType<typeof getTimelineKey>;
+				return params.type === 'profile' && params.actor === did;
+			},
+		}),
+	]);
+};
+
 const PostOverflowAction = (props: PostOverflowActionProps) => {
+	const queryClient = useQueryClient();
 	const onTranslate = props.onTranslate;
 
 	return (() => {
@@ -49,6 +75,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 		const muted = () => author.viewer.muted.value;
 
 		const threadMuted = createMemo(() => isThreadMuted(post));
+		const pinned = () => post.viewer.pinned.value ?? false;
 
 		const getPostUrl = () => {
 			return `https://bsky.app/profile/${author.did}/post/${getRecordId(post.uri)}`;
@@ -155,6 +182,19 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 							})()}
 							<span>{!threadMuted() ? `Mute thread` : `Unmute thread`}</span>
 						</button>
+
+						{isSameAuthor && (
+							<button
+								onClick={() => {
+									close();
+									updatePostPin(post, !pinned()).then(() => refreshPinnedPost(queryClient, authorDid));
+								}}
+								class={/* @once */ MenuItem()}
+							>
+								<PushPinIcon class={/* @once */ MenuItemIcon()} />
+								<span>{!pinned() ? `Pin to profile` : `Unpin from profile`}</span>
+							</button>
+						)}
 
 						{isSameAuthor ? (
 							<button
