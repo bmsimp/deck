@@ -13,6 +13,7 @@ import { moderatePost } from '~/api/moderation/entities/post';
 import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
+import { getRepostVia } from '~/api/utils/via';
 
 import { isElementClicked } from '~/utils/interaction';
 import { formatCompact } from '~/utils/intl/number';
@@ -308,7 +309,7 @@ const Post = (props: PostProps) => {
 									</div>
 
 									<div class="min-w-0 grow basis-0">
-										<RepostAction post={post}>
+										<RepostAction post={post} via={getRepostVia(props.reason)}>
 											<button
 												class={clsx([
 													`group flex max-w-full grow basis-0 items-end gap-0.5`,
@@ -328,7 +329,7 @@ const Post = (props: PostProps) => {
 
 									<div class="min-w-0 grow basis-0">
 										<button
-											onClick={() => updatePostLike(post, !viewer.like.value)}
+											onClick={() => updatePostLike(post, !viewer.like.value, getRepostVia(props.reason))}
 											class={clsx([
 												`group flex max-w-full grow basis-0 items-end gap-0.5`,
 												viewer.like.value && `is-active text-red-600`,

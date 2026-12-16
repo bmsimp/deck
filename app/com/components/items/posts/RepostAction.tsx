@@ -1,5 +1,7 @@
 import type { JSX } from 'solid-js';
 
+import type { ComAtprotoRepoStrongRef } from '@atcute/atproto';
+
 import { updatePostRepost } from '~/api/mutations/repost-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
@@ -14,6 +16,8 @@ import { LINK_QUOTE, useLinking } from '../../Link';
 export interface RepostActionProps {
 	post: SignalizedPost;
 	children: JSX.Element;
+	/** Repost the post was seen through, set as the repost record's `via` */
+	via?: ComAtprotoRepoStrongRef.Main;
 }
 
 const RepostAction = (props: RepostActionProps) => {
@@ -30,7 +34,7 @@ const RepostAction = (props: RepostActionProps) => {
 							<button
 								onClick={() => {
 									close();
-									updatePostRepost(post, !post.viewer.repost.value);
+									updatePostRepost(post, !post.viewer.repost.value, props.via);
 								}}
 								class={/* @once */ MenuItem()}
 							>
