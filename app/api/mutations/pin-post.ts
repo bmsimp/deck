@@ -12,9 +12,9 @@ export const updatePostPin = async (post: SignalizedPost, pin: boolean) => {
 	const uri = post.uri;
 
 	await upsertProfile(uid, (record) => {
-		// Don't clear another post's pin if this one was already unpinned elsewhere.
+		// Already unpinned elsewhere; don't clear another post's pin.
 		if (!pin && record?.pinnedPost?.uri !== uri) {
-			return withPinnedPost(record, record?.pinnedPost);
+			return undefined;
 		}
 
 		return withPinnedPost(record, pin ? { uri, cid: post.cid.value } : undefined);

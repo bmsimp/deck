@@ -6,7 +6,8 @@ import { multiagent } from '../globals/agent';
 
 export const upsertProfile = async (
 	uid: Did,
-	updater: (existing: AppBskyActorProfile.Main | undefined) => AppBskyActorProfile.Main,
+	/** Return `undefined` to leave the record as it is. */
+	updater: (existing: AppBskyActorProfile.Main | undefined) => AppBskyActorProfile.Main | undefined,
 ) => {
 	const agent = await multiagent.connect(uid);
 
@@ -29,6 +30,9 @@ export const upsertProfile = async (
 	});
 
 	const updated = updater(existing?.value as AppBskyActorProfile.Main | undefined);
+	if (updated === undefined) {
+		return;
+	}
 
 	await ok(
 		agent.rpc.post('com.atproto.repo.putRecord', {
