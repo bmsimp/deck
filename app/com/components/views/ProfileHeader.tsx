@@ -250,7 +250,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 								class="flex min-w-0 max-w-full items-center gap-1 text-accent hover:underline"
 							>
 								{link.icon ? (
-									<img src={link.icon} class="h-4 w-4 shrink-0 rounded-sm" />
+									<img src={link.icon} alt="" class="h-4 w-4 shrink-0 rounded-sm" />
 								) : (
 									<LinkIcon class="shrink-0 text-base text-muted-fg" />
 								)}

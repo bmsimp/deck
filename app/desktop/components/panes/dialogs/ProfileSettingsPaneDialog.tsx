@@ -8,7 +8,7 @@ import { createMutation, useQueryClient } from '@mary/solid-query';
 import { multiagent } from '~/api/globals/agent';
 import { uploadBlob } from '~/api/mutations/upload-blob';
 import { getProfileKey } from '~/api/queries/get-profile';
-import { EOF_WS_RE } from '~/api/richtext/composer';
+import { EOF_WS_RE, getUtf8Length } from '~/api/richtext/composer';
 import { graphemeLen } from '~/api/richtext/intl';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 import { formatQueryError } from '~/api/utils/misc';
@@ -35,6 +35,7 @@ export interface ProfileSettingsPaneDialogProps {
 
 const MAX_DESC_LENGTH = 300;
 const MAX_PRONOUNS_LENGTH = 20;
+const MAX_PRONOUNS_BYTES = 200;
 
 const profileRecordType = 'app.bsky.actor.profile';
 
@@ -56,6 +57,9 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 	const actualDesc = createMemo(() => desc().replace(EOF_WS_RE, ''));
 	const length = createMemo(() => graphemeLen(actualDesc()));
 	const pronounsLength = createMemo(() => graphemeLen(pronouns().trim()));
+	const pronounsTooLong = createMemo(() => {
+		return pronounsLength() > MAX_PRONOUNS_LENGTH || getUtf8Length(pronouns().trim()) > MAX_PRONOUNS_BYTES;
+	});
 
 	const profileMutation = createMutation(() => ({
 		mutationFn: async () => {
@@ -168,7 +172,7 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 				>
 					<button
 						type="submit"
-						disabled={length() > MAX_DESC_LENGTH || pronounsLength() > MAX_PRONOUNS_LENGTH}
+						disabled={length() > MAX_DESC_LENGTH || pronounsTooLong()}
 						class={/* @once */ Button({ variant: 'primary', size: 'xs' })}
 					>
 						Save
@@ -235,10 +239,7 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 							<span>Pronouns</span>
 							<span
 								class={
-									'text-xs' +
-									(pronounsLength() > MAX_PRONOUNS_LENGTH
-										? ' font-bold text-red-500'
-										: ' font-normal text-muted-fg')
+									'text-xs' + (pronounsTooLong() ? ' font-bold text-red-500' : ' font-normal text-muted-fg')
 								}
 							>
 								{formatLong(pronounsLength())}/{/* @once */ formatLong(MAX_PRONOUNS_LENGTH)}

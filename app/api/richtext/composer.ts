@@ -406,7 +406,7 @@ export const getRtLength = (rt: PreliminaryRichText): number => {
 
 const encoder = new TextEncoder();
 
-const getUtf8Length = (str: string): number => {
+export const getUtf8Length = (str: string): number => {
 	return asciiLen(str) ?? encoder.encode(str).byteLength;
 };
 

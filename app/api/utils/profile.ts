@@ -6,13 +6,13 @@ const TRIM_HOST_RE = /^www\./;
 
 /**
  * Returns the text to show for a profile link: its title, or the destination's
- * domain when there's no title. Returns null for links that shouldn't be shown
- * (anything other than an http(s) URL).
+ * domain when there's no title. Returns null for links that shouldn't be shown:
+ * anything other than an http(s) URL, and links that carry labels.
  */
 export const getProfileLinkLabel = (link: AppBskyActorDefs.ProfileLinkView): string | null => {
 	const url = safeUrlParse(link.url);
 
-	if (!url) {
+	if (!url || link.labels?.length) {
 		return null;
 	}
 
