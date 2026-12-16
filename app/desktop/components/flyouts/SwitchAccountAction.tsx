@@ -2,7 +2,7 @@ import { For, type JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
-import { multiagent } from '~/api/globals/agent';
+import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 
 import { clsx } from '~/utils/misc';
 
@@ -56,7 +56,7 @@ const SwitchAccountAction = (props: SwitchAccountActionProps) => {
 										{account.profile?.displayName}
 									</p>
 									<p class="overflow-hidden text-ellipsis whitespace-nowrap text-de text-muted-fg">
-										{'@' + account.session.handle}
+										{'@' + renderAccountHandle(account)}
 									</p>
 								</div>
 

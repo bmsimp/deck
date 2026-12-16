@@ -2,7 +2,7 @@ import { Show, createMemo } from 'solid-js';
 
 import { createMutation, createQuery } from '@mary/solid-query';
 
-import { multiagent } from '~/api/globals/agent';
+import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 import { upsertProfile } from '~/api/mutations/upsert-profile';
 import { getInitialProfile, getProfile, getProfileKey } from '~/api/queries/get-profile';
 
@@ -57,7 +57,7 @@ const AccountModerationView = () => {
 								</p>
 
 								<p class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-fg">
-									{'@' + account.session.handle}
+									{'@' + renderAccountHandle(account)}
 								</p>
 							</div>
 						);

@@ -1,0 +1,147 @@
+import {
+	CompositeDidDocumentResolver,
+	LocalActorResolver,
+	PlcDidDocumentResolver,
+	type ResolvedActor,
+	WebDidDocumentResolver,
+	XrpcHandleResolver,
+} from '@atcute/identity-resolver';
+import { type ActorIdentifier, isActorIdentifier } from '@atcute/lexicons/syntax';
+import {
+	type AuthorizeTargetOptions,
+	OAuthResponseError,
+	configureOAuth,
+	createAuthorizationUrl,
+} from '@atcute/oauth-browser-client';
+
+// These come from `lib/oauth-client-metadata.ts`, the same source as the
+// generated `oauth-client-metadata.json`.
+export const OAUTH_SCOPE = import.meta.env.VITE_OAUTH_SCOPE;
+export const OAUTH_FALLBACK_SCOPE = import.meta.env.VITE_OAUTH_FALLBACK_SCOPE;
+
+export const OAUTH_CALLBACK_PATH = new URL(import.meta.env.VITE_OAUTH_REDIRECT_URI).pathname;
+
+export class OAuthUnsupportedError extends Error {
+	constructor() {
+		super(`This browser doesn't support the Web Locks API, which is needed to sign in with Bluesky`);
+		this.name = 'OAuthUnsupportedError';
+	}
+}
+
+/** atcute serializes token refreshes across tabs with Web Locks, it can't work without it. */
+export const isOAuthSupported = (): boolean => {
+	return typeof navigator !== 'undefined' && navigator.locks !== undefined;
+};
+
+// Bluesky's AppView resolves handles, since web apps lack direct DNS access.
+const identityResolver = new LocalActorResolver({
+	handleResolver: new XrpcHandleResolver({
+		serviceUrl: 'https://public.api.bsky.app',
+	}),
+	didDocumentResolver: new CompositeDidDocumentResolver({
+		methods: {
+			plc: new PlcDidDocumentResolver(),
+			web: new WebDidDocumentResolver(),
+		},
+	}),
+});
+
+/** Resolves a DID or handle to its verified handle and PDS. */
+export const resolveActor = (actor: ActorIdentifier): Promise<ResolvedActor> => {
+	return identityResolver.resolve(actor);
+};
+
+let configured = false;
+
+/**
+ * Configures the OAuth client. Safe to call more than once.
+ * @throws {OAuthUnsupportedError} if Web Locks isn't available
+ */
+export const setupOAuth = (): void => {
+	if (!isOAuthSupported()) {
+		throw new OAuthUnsupportedError();
+	}
+
+	if (configured) {
+		return;
+	}
+
+	configured = true;
+
+	configureOAuth({
+		metadata: {
+			client_id: import.meta.env.VITE_OAUTH_CLIENT_ID,
+			redirect_uri: import.meta.env.VITE_OAUTH_REDIRECT_URI,
+		},
+		identityResolver: identityResolver,
+	});
+};
+
+/**
+ * Turns user input into an authorization target: a PDS URL, or a handle/DID.
+ * Returns `undefined` if it's neither.
+ */
+export const parseOAuthTarget = (input: string): AuthorizeTargetOptions | undefined => {
+	const value = input.trim();
+
+	if (/^https?:\/\//i.test(value)) {
+		try {
+			const url = new URL(value);
+			return { type: 'pds', serviceUrl: url.origin };
+		} catch {
+			return;
+		}
+	}
+
+	const identifier = value.replace(/^@/, '').toLowerCase();
+	if (isActorIdentifier(identifier)) {
+		return { type: 'account', identifier };
+	}
+};
+
+export interface StartOAuthLoginOptions {
+	target: AuthorizeTargetOptions;
+	/** Pass `'login'` when adding another account, so the existing browser session isn't reused. */
+	prompt?: 'login';
+}
+
+/**
+ * Starts the authorization flow and redirects the page away. Requests the
+ * granular scopes first, and retries once with the transitional scopes if the
+ * server rejects them with `invalid_scope`.
+ */
+export const startOAuthLogin = async ({ target, prompt }: StartOAuthLoginOptions): Promise<never> => {
+	setupOAuth();
+
+	let url: URL;
+	try {
+		url = await createAuthorizationUrl({ target, scope: OAUTH_SCOPE, prompt });
+	} catch (err) {
+		if (!(err instanceof OAuthResponseError && err.error === 'invalid_scope')) {
+			throw err;
+		}
+
+		url = await createAuthorizationUrl({ target, scope: OAUTH_FALLBACK_SCOPE, prompt });
+	}
+
+	// Let the browser persist local storage before navigating away.
+	await new Promise((resolve) => setTimeout(resolve, 200));
+
+	window.location.assign(url);
+
+	// The page is navigating away.
+	return new Promise<never>(() => {});
+};
+
+/** Whether a granted scope string lets the account use Bluesky chat. */
+export const hasChatScope = (scope: string): boolean => {
+	return scope.split(' ').some((s) => {
+		return (
+			s === 'transition:chat.bsky' ||
+			s.startsWith('include:chat.bsky.') ||
+			s.startsWith('rpc:chat.bsky.') ||
+			s === 'rpc:*' ||
+			s.startsWith('rpc:*?')
+		);
+	});
+};

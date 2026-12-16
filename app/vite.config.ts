@@ -4,9 +4,12 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import solid from 'vite-plugin-solid';
 
+import { oauthClientMetadata } from './lib/oauth-client-metadata';
+
 export default defineConfig({
 	root: 'desktop',
 	plugins: [
+		oauthClientMetadata(),
 		solid({
 			babel: {
 				plugins: [['babel-plugin-transform-typescript-const-enums']],

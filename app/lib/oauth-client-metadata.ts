@@ -1,0 +1,109 @@
+import type { Plugin } from 'vite';
+
+/**
+ * Single source of truth for the atproto OAuth client.
+ *
+ * The plugin below emits `oauth-client-metadata.json` into the build output and
+ * exposes the same values to the app as `import.meta.env.VITE_OAUTH_*`, so the
+ * scope string the app requests can't drift from the one the metadata declares.
+ */
+
+/** Origin the production build is served from. The `client_id` must live here. */
+export const OAUTH_ORIGIN = 'https://deck.rhinoautomator.com';
+
+export const OAUTH_METADATA_PATH = '/oauth-client-metadata.json';
+export const OAUTH_CALLBACK_PATH = '/oauth/callback';
+
+/** Granular scopes, requested by default. */
+export const OAUTH_SCOPE = [
+	'atproto',
+	'include:app.bsky.authFullApp?aud=did:web:api.bsky.app%23bsky_appview',
+	'include:chat.bsky.authFullChatClient?aud=did:web:api.bsky.chat%23bsky_chat',
+	'blob:image/*',
+	'rpc:app.bsky.actor.getPreferences?aud=*',
+	'rpc:app.bsky.actor.putPreferences?aud=*',
+	'rpc:com.atproto.moderation.createReport?aud=*',
+].join(' ');
+
+/** Transitional scopes, requested once if the server rejects {@link OAUTH_SCOPE} with `invalid_scope`. */
+export const OAUTH_FALLBACK_SCOPE = 'atproto transition:generic transition:chat.bsky';
+
+/**
+ * Every scope the client may request. Authorization servers reject a request
+ * for a scope the client metadata doesn't declare, so the fallback's
+ * transitional scopes have to be declared too.
+ */
+export const OAUTH_DECLARED_SCOPE = [
+	...new Set([...OAUTH_SCOPE.split(' '), ...OAUTH_FALLBACK_SCOPE.split(' ')]),
+].join(' ');
+
+/** Loopback host for local development; atproto OAuth forbids `localhost` redirects. */
+export const OAUTH_DEV_HOST = '127.0.0.1';
+
+export const createClientMetadata = (origin: string = OAUTH_ORIGIN) => {
+	return {
+		client_id: origin + OAUTH_METADATA_PATH,
+		client_name: 'Skeetdeck',
+		client_uri: origin,
+		redirect_uris: [origin + OAUTH_CALLBACK_PATH],
+		scope: OAUTH_DECLARED_SCOPE,
+		grant_types: ['authorization_code', 'refresh_token'],
+		response_types: ['code'],
+		token_endpoint_auth_method: 'none',
+		application_type: 'web',
+		dpop_bound_access_tokens: true,
+	};
+};
+
+/** Loopback client IDs carry their redirect URI and scope as query parameters. */
+export const createLoopbackClientId = (redirectUri: string) => {
+	return (
+		`http://localhost` +
+		`?redirect_uri=${encodeURIComponent(redirectUri)}` +
+		`&scope=${encodeURIComponent(OAUTH_DECLARED_SCOPE)}`
+	);
+};
+
+/**
+ * Production builds use the hosted client metadata. The dev server uses the
+ * loopback client on `http://127.0.0.1:<port>`, so its port is pinned.
+ */
+export const oauthClientMetadata = (): Plugin => {
+	const metadata = createClientMetadata();
+
+	return {
+		name: 'oauth-client-metadata',
+		config(config, { command }) {
+			let clientId: string;
+			let redirectUri: string;
+
+			if (command === 'build') {
+				clientId = metadata.client_id;
+				redirectUri = metadata.redirect_uris[0];
+			} else {
+				const port = config.server?.port ?? 5173;
+
+				redirectUri = `http://${OAUTH_DEV_HOST}:${port}${OAUTH_CALLBACK_PATH}`;
+				clientId = createLoopbackClientId(redirectUri);
+			}
+
+			process.env.VITE_OAUTH_CLIENT_ID = clientId;
+			process.env.VITE_OAUTH_REDIRECT_URI = redirectUri;
+			process.env.VITE_OAUTH_SCOPE = OAUTH_SCOPE;
+			process.env.VITE_OAUTH_FALLBACK_SCOPE = OAUTH_FALLBACK_SCOPE;
+
+			if (command !== 'build') {
+				return {
+					server: { host: config.server?.host ?? OAUTH_DEV_HOST, strictPort: true },
+				};
+			}
+		},
+		generateBundle() {
+			this.emitFile({
+				type: 'asset',
+				fileName: OAUTH_METADATA_PATH.slice(1),
+				source: JSON.stringify(metadata, null, '\t') + '\n',
+			});
+		},
+	};
+};

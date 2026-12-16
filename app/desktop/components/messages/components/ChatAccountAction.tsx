@@ -1,6 +1,6 @@
 import { For, type JSX, createMemo } from 'solid-js';
 
-import { getPrivilegedAccounts } from '~/api/globals/agent';
+import { getPrivilegedAccounts, renderAccountHandle } from '~/api/globals/agent';
 
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
@@ -59,7 +59,7 @@ const ChatAccountAction = (props: ChatAccountActionProps) => {
 												{account.profile?.displayName}
 											</p>
 											<p class="overflow-hidden text-ellipsis whitespace-nowrap text-de text-muted-fg">
-												{'@' + account.session.handle}
+												{'@' + renderAccountHandle(account)}
 											</p>
 										</div>
 									</button>

@@ -10,6 +10,12 @@ interface ImportMetaEnv {
 
 	readonly VITE_MODE: 'desktop' | 'mobile';
 
+	// Set by the `oauth-client-metadata` plugin in `lib/oauth-client-metadata.ts`
+	readonly VITE_OAUTH_CLIENT_ID: string;
+	readonly VITE_OAUTH_REDIRECT_URI: string;
+	readonly VITE_OAUTH_SCOPE: string;
+	readonly VITE_OAUTH_FALLBACK_SCOPE: string;
+
 	// readonly VITE_GIT_SOURCE: string;
 	// readonly VITE_GIT_COMMIT: string;
 	// readonly VITE_GIT_BRANCH: string;

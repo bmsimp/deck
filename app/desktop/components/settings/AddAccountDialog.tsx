@@ -3,12 +3,14 @@ import { batch, createEffect, createSignal, lazy } from 'solid-js';
 import { ClientResponseError } from '@atcute/client';
 import { getPdsEndpoint } from '@atcute/identity';
 import type { Did } from '@atcute/lexicons';
+import { OAuthResponseError, ResolverError } from '@atcute/oauth-browser-client';
 import { createMutation } from '@mary/solid-query';
 
 import { MultiagentError } from '~/api/classes/multiagent';
 import { getDidInfo } from '~/api/did';
 import { multiagent } from '~/api/globals/agent';
 import { DEFAULT_DATA_SERVERS } from '~/api/globals/defaults';
+import { OAuthUnsupportedError, isOAuthSupported, parseOAuthTarget, startOAuthLogin } from '~/api/oauth';
 import { getProfile, getProfileKey } from '~/api/queries/get-profile';
 import { formatQueryError } from '~/api/utils/misc';
 
@@ -30,6 +32,7 @@ const ChooseServiceDialog = lazy(() => import('./ChooseServiceDialog'));
 const APP_PASSWORD_LINK = 'https://bsky.app/settings/app-passwords';
 
 const enum Steps {
+	OAUTH,
 	IDENTIFIER,
 	PASSWORD,
 }
@@ -44,6 +47,24 @@ const formatEmailOtpCode = (code: string) => {
 	return str;
 };
 
+const formatOAuthStartError = (err: unknown): string => {
+	if (err instanceof OAuthUnsupportedError) {
+		return err.message + `. Use an app password instead.`;
+	}
+
+	if (err instanceof ResolverError) {
+		return `We can't find your account`;
+	}
+
+	if (err instanceof OAuthResponseError) {
+		return (
+			`Your server rejected the sign-in request: ` + (err.description ?? err.error ?? `HTTP ${err.status}`)
+		);
+	}
+
+	return formatQueryError(err);
+};
+
 const isOtpError = (err: unknown): boolean => {
 	return (
 		err instanceof ClientResponseError &&
@@ -54,7 +75,7 @@ const isOtpError = (err: unknown): boolean => {
 const AddAccountDialog = () => {
 	const { disableBackdropClose } = useModalState();
 
-	const [step, setStep] = createSignal(Steps.IDENTIFIER);
+	const [step, setStep] = createSignal(Steps.OAUTH);
 	const [tfaRequired, setTfaRequired] = createSignal(false);
 
 	const [service, setService] = createSignal(DEFAULT_DATA_SERVERS[0]);
@@ -108,6 +129,24 @@ const AddAccountDialog = () => {
 		};
 	});
 
+	const oauthMutation = createMutation(() => {
+		return {
+			mutationFn: async () => {
+				const target = parseOAuthTarget(identifier());
+				if (!target) {
+					throw new Error(`Enter a handle, DID or PDS URL`);
+				}
+
+				// Adding another account shouldn't silently reuse the browser's
+				// existing session with the authorization server.
+				const prompt = multiagent.accounts.length > 0 ? 'login' : undefined;
+
+				// Redirects the page away on success.
+				return await startOAuthLogin({ target, prompt });
+			},
+		};
+	});
+
 	const pdsMutation = createMutation(() => {
 		return {
 			mutationFn: async ({ ident }: { ident: string }) => {
@@ -138,7 +177,9 @@ const AddAccountDialog = () => {
 
 		ev.preventDefault();
 
-		if ($step === Steps.IDENTIFIER) {
+		if ($step === Steps.OAUTH) {
+			oauthMutation.mutate();
+		} else if ($step === Steps.IDENTIFIER) {
 			const noResolution = form.has('no_resolution');
 
 			// Normalize identifier
@@ -165,7 +206,7 @@ const AddAccountDialog = () => {
 	};
 
 	createEffect(() => {
-		disableBackdropClose.value = loginMutation.isPending;
+		disableBackdropClose.value = loginMutation.isPending || oauthMutation.isPending;
 	});
 
 	return (
@@ -177,6 +218,61 @@ const AddAccountDialog = () => {
 
 				{(() => {
 					const $step = step();
+
+					if ($step === Steps.OAUTH) {
+						return (
+							<fieldset disabled={oauthMutation.isPending} class="contents">
+								<div class={/* @once */ DialogBody({ class: 'flex flex-col gap-2' })}>
+									<label class="block">
+										<span class="mb-2 block text-sm font-medium leading-6">
+											Bluesky handle, DID or PDS URL
+										</span>
+										<input
+											ref={refs(model(identifier, setIdentifier), mutationAutofocus(oauthMutation))}
+											name="username"
+											type="text"
+											required
+											pattern=".*\S+.*"
+											placeholder="you.bsky.social"
+											autocomplete="username"
+											class={/* @once */ Input()}
+										/>
+									</label>
+
+									<p class="text-de text-muted-fg">
+										You'll be sent to your account's server to sign in, then brought back here.
+									</p>
+
+									<p class="text-de text-red-500 empty:hidden">
+										{(() => {
+											const error: unknown = oauthMutation.error;
+
+											if (!error) {
+												if (!isOAuthSupported()) {
+													return formatOAuthStartError(new OAuthUnsupportedError());
+												}
+
+												return;
+											}
+
+											return formatOAuthStartError(error);
+										})()}
+									</p>
+
+									<button
+										type="button"
+										onClick={() => {
+											oauthMutation.reset();
+											setStep(Steps.IDENTIFIER);
+										}}
+										class="self-start text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+									>
+										Use an app password instead
+									</button>
+								</div>
+							</fieldset>
+						);
+					}
 
 					if ($step === Steps.IDENTIFIER) {
 						return (
@@ -217,6 +313,17 @@ const AddAccountDialog = () => {
 											class="mt-2 text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
 										>
 											Continue without automatic service resolution
+										</button>
+
+										<button
+											type="button"
+											onClick={() => {
+												pdsMutation.reset();
+												setStep(Steps.OAUTH);
+											}}
+											class="mt-2 block text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+										>
+											Sign in with Bluesky instead
 										</button>
 									</label>
 
@@ -334,6 +441,7 @@ const AddAccountDialog = () => {
 												<a target="_blank" href={APP_PASSWORD_LINK} class="text-accent hover:underline">
 													Get one here
 												</a>
+												. To use direct messages, the app password needs "DM access".
 											</p>
 										)}
 									</label>
@@ -404,7 +512,10 @@ const AddAccountDialog = () => {
 					}
 				})()}
 
-				<fieldset disabled={loginMutation.isPending} class={/* @once */ DialogActions()}>
+				<fieldset
+					disabled={loginMutation.isPending || oauthMutation.isPending}
+					class={/* @once */ DialogActions()}
+				>
 					<button type="button" onClick={closeModal} class={/* @once */ Button({ variant: 'ghost' })}>
 						Cancel
 					</button>
@@ -414,7 +525,15 @@ const AddAccountDialog = () => {
 						disabled={pdsMutation.isPending}
 						class={/* @once */ Button({ variant: 'primary' })}
 					>
-						{step() === Steps.IDENTIFIER ? 'Continue' : 'Sign in'}
+						{(() => {
+							const $step = step();
+
+							if ($step === Steps.OAUTH) {
+								return oauthMutation.isPending ? 'Redirecting...' : 'Sign in with Bluesky';
+							}
+
+							return $step === Steps.IDENTIFIER ? 'Continue' : 'Sign in';
+						})()}
 					</button>
 				</fieldset>
 			</form>

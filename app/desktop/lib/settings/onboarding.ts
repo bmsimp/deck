@@ -1,7 +1,7 @@
 import type { Did } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 
-import { getAccountData } from '~/api/globals/agent';
+import { getAccountData, renderAccountHandle } from '~/api/globals/agent';
 
 import {
 	type DeckConfig,
@@ -55,7 +55,7 @@ export const createStarterDeck = (uid: Did): DeckConfig => {
 				title: null,
 				profile: {
 					did: uid,
-					handle: data.session.handle,
+					handle: renderAccountHandle(data),
 				},
 				tab: ProfilePaneTab.POSTS,
 				tabVisible: true,
