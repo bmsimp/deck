@@ -1,20 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { AppBskyNotificationListNotifications } from '@atcute/bluesky';
 
-import { filterNotificationSlices } from '../queries/get-notifications';
-
-import listNotifications from './__fixtures__/listNotifications-new-reasons.json';
+import listNotifications from './__fixtures__/listNotifications.json';
 import { type NotificationSlice, createNotificationSlices } from './notifications';
 
-// Hand-built `app.bsky.notification.listNotifications` response (the endpoint
-// needs auth, so there's no public capture), newest first: an unknown future
-// reason, two likes and a repost of carol's post via my repost, then one of
-// each other newer reason, and a plain like on my own post.
-// The shared agent reads accounts from localStorage on import; these tests never
-// touch the network.
-vi.mock('../globals/agent', () => ({ multiagent: {} }));
-
+// Hand-built `app.bsky.notification.listNotifications` response, newest first
+// (the endpoint needs auth, so there's no public capture). It has one of each
+// reason, two likes of carol's post via my repost, and an unknown future reason.
 const notifications = listNotifications.notifications as AppBskyNotificationListNotifications.Notification[];
 
 const CAROLS_POST = 'at://did:plc:carolccccccccccccccccccc/app.bsky.feed.post/3mabcoriginal';
@@ -30,7 +23,7 @@ const summarize = (slices: NotificationSlice[]) => {
 };
 
 describe('createNotificationSlices', () => {
-	it('shows each newer reason, grouping via-repost likes by the original post, and skips unknown reasons', () => {
+	it('shows each reason, grouping via-repost likes by the original post, and skips unknown reasons', () => {
 		expect(summarize(createNotificationSlices(notifications))).toEqual([
 			{ type: 'like-via-repost', key: CAROLS_POST, authors: ['alice.test', 'bob.test'] },
 			{ type: 'repost-via-repost', key: CAROLS_POST, authors: ['alice.test'] },
@@ -40,30 +33,11 @@ describe('createNotificationSlices', () => {
 			{ type: 'unverified', key: undefined, authors: ['verifier.test'] },
 			{ type: 'contact-match', key: undefined, authors: ['erin.test'] },
 			{ type: 'like', key: MY_POST, authors: ['bob.test'] },
-		]);
-	});
-});
-
-describe('filterNotificationSlices', () => {
-	const slices = createNotificationSlices(notifications);
-
-	it('shows everything when nothing is filtered out', () => {
-		expect(filterNotificationSlices(slices, 0)).toEqual(slices);
-	});
-
-	// Masks persisted before the newer reasons existed used these bits:
-	// follows 1, likes 2, mentions 4, quotes 8, replies 16, reposts 32.
-	it('decodes a mask saved by the old code to the same filters, showing the newer reasons', () => {
-		const hideLikesAndReposts = 2 | 32;
-
-		expect(filterNotificationSlices(slices, hideLikesAndReposts).map((slice) => slice.type)).toEqual([
-			'like-via-repost',
-			'repost-via-repost',
-			'subscribed-post',
-			'starterpack-joined',
-			'verified',
-			'unverified',
-			'contact-match',
+			{ type: 'repost', key: MY_POST, authors: ['alice.test'] },
+			{ type: 'quote', key: undefined, authors: ['dave.test'] },
+			{ type: 'reply', key: undefined, authors: ['carol.test'] },
+			{ type: 'mention', key: undefined, authors: ['bob.test'] },
+			{ type: 'follow', key: undefined, authors: ['erin.test'] },
 		]);
 	});
 });

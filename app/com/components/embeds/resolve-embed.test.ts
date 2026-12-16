@@ -20,6 +20,17 @@ const ALTS = [
 	"We're always eager to hear your feedback. Let us know your thoughts about the new carousel!",
 ];
 
+const QUOTED = { $type: 'app.bsky.embed.record#viewNotFound', uri: galleryPost.uri, notFound: true };
+
+/** A quote post of {@link QUOTED} carrying `media` */
+const quoteWithMedia = (media: object) => {
+	return {
+		$type: 'app.bsky.embed.recordWithMedia#view',
+		record: { $type: 'app.bsky.embed.record#view', record: QUOTED },
+		media,
+	} as unknown as Embed;
+};
+
 describe('resolveEmbed', () => {
 	it('shows every image of a gallery post, with its alt text', () => {
 		const resolved = resolveEmbed(galleryPost.embed);
@@ -35,16 +46,9 @@ describe('resolveEmbed', () => {
 	});
 
 	it('shows both the quote and the gallery when a quote post carries gallery media', () => {
-		const quoted = { $type: 'app.bsky.embed.record#viewNotFound', uri: galleryPost.uri, notFound: true };
-		const embed = {
-			$type: 'app.bsky.embed.recordWithMedia#view',
-			record: { $type: 'app.bsky.embed.record#view', record: quoted },
-			media: galleryEmbed,
-		} as unknown as Embed;
+		const resolved = resolveEmbed(quoteWithMedia(galleryEmbed));
 
-		const resolved = resolveEmbed(embed);
-
-		expect(resolved.record).toEqual(quoted);
+		expect(resolved.record).toEqual(QUOTED);
 		expect(resolved.image?.images.map((img) => img.alt)).toEqual(ALTS);
 		expect(resolved.unsupported).toBe(false);
 	});
@@ -56,16 +60,9 @@ describe('resolveEmbed', () => {
 	});
 
 	it('falls back for quote media of a type it does not know', () => {
-		const quoted = { $type: 'app.bsky.embed.record#viewNotFound', uri: galleryPost.uri, notFound: true };
-		const embed = {
-			$type: 'app.bsky.embed.recordWithMedia#view',
-			record: { $type: 'app.bsky.embed.record#view', record: quoted },
-			media: { $type: 'app.bsky.embed.hologram#view' },
-		} as unknown as Embed;
+		const resolved = resolveEmbed(quoteWithMedia({ $type: 'app.bsky.embed.hologram#view' }));
 
-		const resolved = resolveEmbed(embed);
-
-		expect(resolved.record).toEqual(quoted);
+		expect(resolved.record).toEqual(QUOTED);
 		expect(resolved.unsupported).toBe(true);
 	});
 
