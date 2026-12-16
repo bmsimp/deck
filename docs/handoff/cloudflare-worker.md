@@ -12,7 +12,7 @@ Done means: the Worker serves the built app, reloading a deep link like `/some/p
 
 Landed in the PR for #44 (branch `chore/cloudflare-worker`):
 
-- `app/wrangler.jsonc`: assets-only Worker named **`deck`** (no `main`), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain route `deck.rhinoautomator.com`, `workers_dev: false`, `preview_urls: true`.
+- `app/wrangler.jsonc`: assets-only Worker named **`deck`** (no `main`), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain route `deck.rhinoautomator.com`, `workers_dev: false`, `preview_urls: true`, and an empty `previews` block (added in #47 for `wrangler preview`; see step 3).
 - `app/scripts/workers-build.sh`: the Workers Builds build command. It enables Corepack, runs `pnpm install --frozen-lockfile` at the repo root (the workspace root, where `pnpm-lock.yaml` and `packageManager` live), then runs `build-prod.sh`. It doesn't rely on Cloudflare's automatic install (see step 2).
 - `app/scripts/build-prod.sh`: the production build. It fills `VITE_GIT_COMMIT` and `VITE_GIT_BRANCH` from `WORKERS_CI_COMMIT_SHA` and `WORKERS_CI_BRANCH` (injected by Workers Builds), falling back to git locally.
 - `app/scripts/publish-prod.sh`: manual deploy (`build-prod.sh`, then `wrangler deploy`). Workers Builds is the normal path; this is a fallback.
@@ -31,6 +31,8 @@ Verified locally in `node:22-bookworm` with pnpm 9.2.0 (corepack) and wrangler 4
   - `/manifest.webmanifest`: 200 `application/manifest+json`
   - a test `/oauth-client-metadata.json`: 200 `application/json`
   - `/missing.json`: 200 `text/html` (the SPA fallback answers any unmatched path, so a missing JSON file looks like a success; check the content type)
+
+Re-verified for #47 with wrangler 4.173.1 in the same image: frozen install, `lint`, `build-prod.sh` and `npx wrangler deploy --dry-run` succeed. `npx wrangler preview --help` lists the command. Without credentials, `npx wrangler preview` stops at the `CLOUDFLARE_API_TOKEN` check, which runs before the `previews` block check. Wrangler's own config reader returns `previews: {}` for `app/wrangler.jsonc` with no warnings, and the `previews` check passes on exactly that.
 
 Not done yet (Brian): connect Workers Builds in the dashboard, first deploy, post-deploy checks. Both are below.
 
@@ -51,10 +53,12 @@ Cloudflare dashboard, zone **rhinoautomator.com**, **DNS** > **Records**. If a r
 | Git repository                 | `bmsimp/deck`                                                            |
 | Project / Worker name          | `deck` (must equal `name` in `app/wrangler.jsonc`, or every build fails) |
 | Production branch (Git branch) | `trunk`                                                                  |
-| Root directory                 | `app`                                                                    |
+| Root directory                 | `app` (not `/`; the first production build failed with `/`)              |
 | Build command                  | `bash scripts/workers-build.sh`                                          |
 | Deploy command                 | `npx wrangler deploy`                                                    |
 | API token                      | leave the default (Cloudflare creates one)                               |
+
+If **Settings** > **Build** says "Configured API token unavailable", hard-refresh the page (Ctrl+Shift+R) before replacing the token. The message can come from a stale page while the token is still fine.
 
 Build variables (**Build variables and secrets**):
 
@@ -69,15 +73,24 @@ Why `SKIP_DEPENDENCY_INSTALL`: the [build image docs](https://developers.cloudfl
 
 Click **Save and Deploy** (or **Deploy**).
 
-### 3. Non-production branches (preview URLs)
+### 3. Non-production branches (Worker Previews)
 
 Worker **deck** > **Settings** > **Build** > **Branch control**:
 
 - Production branch: `trunk`.
-- Tick **Enable non-production branch builds** (the docs also call it **Enable Preview Builds**).
-- Preview command (also labelled non-production branch deploy command): **`npx wrangler versions upload`**. Change this from the default `npx wrangler preview`: the pinned wrangler 4.46.0 has no `preview` command, so the default would fail every branch build.
+- Tick **Enable Preview Builds** (older dashboards say **Enable non-production branch builds**).
+- Preview command: the default **`npx wrangler preview`**. Keep the default, without `@latest`: Workers Builds runs the wrangler pinned in `app/package.json` (^4.173.1 since #47), and `wrangler preview` needs 4.135.0 or later.
+- If the Worker was connected to Builds before Worker Previews existed, the page shows a **Set up Worker Previews** banner. Select **Set up**, then **Switch to Worker Previews**. The app has no bindings, vars or secrets, so the Preview settings need nothing. The switch can't be undone.
 
-Each branch build then uploads a version without promoting it and posts a version preview URL on `*.workers.dev` (the PR gets a comment when the GitHub integration can comment). The docs list no plan restriction, but they don't state free-plan support outright either; if branch builds fail with a plan error, untick the box. Previews need the account's `workers.dev` subdomain to exist (**Workers & Pages** > **Account details** / **Subdomain**).
+Don't use `npx wrangler versions upload` as the preview command. Each preview branch is its own **Preview** with its own name, so it fails with "The name in your wrangler.json file (deck) must match the name of your Worker".
+
+`wrangler preview` is an **open beta** command; every run prints a beta warning. It needs the `previews` block in `app/wrangler.jsonc`. The block is empty because previews have nothing of their own to configure. Assets and compatibility settings stay at the top level.
+
+**Each preview branch saves its own copy of the build settings the first time it builds.** Changing the base preview settings later doesn't change branches that already exist. If a branch keeps failing with an old command or token after you've fixed the base settings, open that branch's own **Settings** > **Builds** and fix it there.
+
+Each preview build creates or updates a Preview named after the branch. Its Preview URL is `<branch>-deck.<subdomain>.workers.dev` (for example `feat-oauth-login-deck.simpson-brian-m.workers.dev`), and the PR gets a comment with it when the GitHub integration can comment. Previews use `workers.dev` because `preview_urls` is `true`. The `deck.rhinoautomator.com` route has no `previews_enabled`, so it serves production only. Preview URLs are public, and `workers.dev` adds `X-Robots-Tag: noindex`. Previews need the account's `workers.dev` subdomain to exist (**Workers & Pages** > **Account details** / **Subdomain**). Free plan: 100 Previews per Worker and 100 deployments per Preview. Cloudflare deletes the oldest when you hit a limit.
+
+Docs: [Build branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/), [Preview command](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#preview-command), [Previews](https://developers.cloudflare.com/workers/previews/), [Previews configuration](https://developers.cloudflare.com/workers/previews/configuration/#wrangler-configuration-file), [Preview custom domains and workers.dev](https://developers.cloudflare.com/workers/previews/custom-domains/).
 
 Free plan build limits: 3,000 build minutes a month, 1 concurrent build, 20-minute timeout.
 
@@ -141,7 +154,7 @@ cd app && ./scripts/publish-prod.sh
 - **The app is static only.** Vite + SolidJS single-page app with real URL paths (`packages/solid-page-router` uses `history.pushState`), so unknown paths must fall back to `index.html`.
 - **Build-time config** lives in `app/desktop/.env` (Vite's root is `desktop/`). `VITE_MODE=desktop` is required, or the UI takes its mobile branches.
 - **It does not build on Windows.** `pnpm install` fails in `applyPatchToDir` while applying `patches/`. Build on Linux (Docker `node:22-bookworm`, CI or Workers Builds).
-- **`wrangler` ^4.46 is a devDependency** of `app/` (lockfile: 4.46.0).
+- **`wrangler` ^4.173.1 is a devDependency** of `app/` (lockfile: 4.173.1; was 4.46.0 before #47). Worker Previews need 4.135.0 or later.
 
 ## Repo conventions
 

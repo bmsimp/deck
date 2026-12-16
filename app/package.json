@@ -52,6 +52,6 @@
 		"vite": "^7.2.2",
 		"vite-plugin-pwa": "1.1.0",
 		"vite-plugin-solid": "^2.11.10",
-		"wrangler": "^4.46.0"
+		"wrangler": "^4.173.1"
 	}
 }

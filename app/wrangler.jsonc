@@ -13,8 +13,15 @@
 	},
 	// Created (with DNS record and certificate) by `wrangler deploy`.
 	"routes": [{ "pattern": "deck.rhinoautomator.com", "custom_domain": true }],
-	// Production traffic only on the custom domain; keep version preview URLs on
-	// workers.dev for non-production branch builds.
+	// Production traffic only on the custom domain. Previews (non-production
+	// branch builds, `wrangler preview`) are served on workers.dev:
+	// <branch>-deck.<subdomain>.workers.dev. The custom domain route above has no
+	// `previews_enabled`, so it serves production only.
 	"workers_dev": false,
 	"preview_urls": true,
+	// Settings for `wrangler preview`. Required by Worker Previews, and empty
+	// because the app has no bindings or vars; previews don't inherit top-level
+	// settings, but assets are part of the uploaded build.
+	// https://developers.cloudflare.com/workers/previews/configuration/
+	"previews": {},
 }
