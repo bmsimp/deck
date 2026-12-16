@@ -1,7 +1,7 @@
 import type { GenericUri } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
-import { compressPostImage } from '~/utils/image';
+import { compressLinkThumbImage } from '~/utils/image';
 
 import { followAbortSignal } from '../utils/misc';
 
@@ -55,7 +55,7 @@ export const getLinkMeta = async (ctx: QC<ReturnType<typeof getLinkMetaKey>>) =>
 			}
 
 			const blob = await response.blob();
-			const result = await compressPostImage(blob);
+			const result = await compressLinkThumbImage(blob);
 
 			thumb = result.blob;
 		} catch {}
