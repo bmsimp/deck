@@ -12,7 +12,7 @@ import { updateNotificationsSeen } from '~/api/mutations/update-notifications-se
 import {
 	type NotificationsLatestResult,
 	type NotificationsPage,
-	REASONS,
+	filterNotificationSlices,
 	getNotifications,
 	getNotificationsKey,
 	getNotificationsLatest,
@@ -175,12 +175,8 @@ const NotificationsPane = () => {
 					data={(() => {
 						const mask = pane.mask;
 
-						return notifications.data?.pages
-							.flatMap((page) => page.slices)
-							.filter((slice) => {
-								const flag = REASONS[slice.type];
-								return flag !== undefined && (flag & mask) === 0;
-							});
+						const slices = notifications.data?.pages.flatMap((page) => page.slices);
+						return slices && filterNotificationSlices(slices, mask);
 					})()}
 					error={notifications.error}
 					render={(slice) => {

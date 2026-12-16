@@ -1,12 +1,6 @@
 import { type Accessor } from 'solid-js';
 
-import type {
-	AppBskyEmbedExternal,
-	AppBskyEmbedImages,
-	AppBskyEmbedRecord,
-	AppBskyEmbedVideo,
-	AppBskyGraphStarterpack,
-} from '@atcute/bluesky';
+import type { AppBskyEmbedRecord, AppBskyGraphStarterpack } from '@atcute/bluesky';
 
 import { ContextContentMedia, type ModerationCause, getModerationUI } from '~/api/moderation';
 import type { SignalizedPost } from '~/api/stores/posts';
@@ -22,7 +16,7 @@ import EmbedQuote from './EmbedQuote';
 import EmbedRecordBlocked from './EmbedRecordBlocked';
 import EmbedRecordNotFound, { getCollectionMapping } from './EmbedRecordNotFound';
 import EmbedVideo from './EmbedVideo';
-import { asGalleryView, galleryToImages } from './gallery';
+import { resolveEmbed } from './resolve-embed';
 
 export interface EmbedProps {
 	causes?: ModerationCause[];
@@ -38,59 +32,7 @@ const Embed = (props: EmbedProps) => {
 	return (
 		<div class="mt-3 flex flex-col gap-3 empty:hidden">
 			{(() => {
-				const embed = post.embed.value;
-
-				let image: AppBskyEmbedImages.View | undefined;
-				let link: AppBskyEmbedExternal.ViewExternal | undefined;
-				let record: AppBskyEmbedRecord.View['record'] | undefined;
-				let video: AppBskyEmbedVideo.View | undefined;
-				let unsupported = false;
-
-				if (embed) {
-					const type = embed.$type;
-					const gallery = asGalleryView(embed);
-
-					if (gallery) {
-						image = galleryToImages(gallery);
-						// some items are of a type we don't know how to render yet
-						unsupported = image.images.length < gallery.items.length;
-					} else if (type === 'app.bsky.embed.external#view') {
-						link = embed.external;
-					} else if (type === 'app.bsky.embed.images#view') {
-						image = embed;
-					} else if (type === 'app.bsky.embed.record#view') {
-						record = embed.record;
-					} else if (type === 'app.bsky.embed.recordWithMedia#view') {
-						const rec = embed.record.record;
-
-						const media = embed.media;
-						const mediatype = media.$type;
-						const mediaGallery = asGalleryView(media);
-
-						record = rec;
-
-						if (mediaGallery) {
-							image = galleryToImages(mediaGallery);
-							unsupported = image.images.length < mediaGallery.items.length;
-						} else if (mediatype === 'app.bsky.embed.external#view') {
-							link = media.external;
-						} else if (mediatype === 'app.bsky.embed.images#view') {
-							image = media;
-						} else if (mediatype === 'app.bsky.embed.video#view') {
-							video = media;
-						} else {
-							unsupported = true;
-						}
-					} else if (type === 'app.bsky.embed.video#view') {
-						video = embed;
-					} else {
-						unsupported = true;
-					}
-				}
-
-				if (image && image.images.length === 0) {
-					image = undefined;
-				}
+				const { image, link, record, video, unsupported } = resolveEmbed(post.embed.value);
 
 				return [
 					(link || image || video) && (

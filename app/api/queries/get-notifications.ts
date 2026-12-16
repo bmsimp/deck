@@ -56,6 +56,14 @@ export const REASONS: Record<NotificationType, number> = {
 	'contact-match': FILTER_CONTACT_MATCHES,
 };
 
+/** Drops slices whose reason is filtered out by a pane's `mask` */
+export const filterNotificationSlices = (slices: NotificationSlice[], mask: number): NotificationSlice[] => {
+	return slices.filter((slice) => {
+		const flag = REASONS[slice.type];
+		return flag !== undefined && (flag & mask) === 0;
+	});
+};
+
 export interface NotificationsPage {
 	cursor: string | undefined;
 	slices: NotificationSlice[];
