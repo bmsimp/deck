@@ -2,10 +2,23 @@ import { remove as removeExif } from '@mary/exif-rm';
 
 import type { Signal } from './signals';
 
-const MAX_SIZE = 1_000_000; // 1 MB
+interface EmbedImageLimits {
+	/** Largest accepted blob, in bytes. */
+	maxSize: number;
+	/** Longest accepted edge, in pixels. */
+	maxDimension: number;
+}
 
-const POST_MAX_HEIGHT = 2_000;
-const POST_MAX_WIDTH = 2_000;
+// `app.bsky.embed.images#image` accepts up to 2 MB; Bluesky's announcement
+// (https://bsky.app/profile/bsky.app/post/3mk4lzkrnk22d) pairs that with up to
+// 4000px on the long edge.
+const POST_IMAGE_LIMITS: EmbedImageLimits = { maxSize: 2_000_000, maxDimension: 4_000 };
+
+// `app.bsky.embed.external#external` thumbnails are still capped at 1 MB.
+const LINK_THUMB_LIMITS: EmbedImageLimits = { maxSize: 1_000_000, maxDimension: 2_000 };
+
+// `app.bsky.actor.profile` avatars and banners are still capped at 1 MB.
+const PROFILE_IMAGE_MAX_SIZE = 1_000_000;
 
 export interface CompressResult {
 	blob: Blob;
@@ -30,7 +43,22 @@ export interface CompressProfileImageOptions {
 	maxHeight: number;
 }
 
-export const compressPostImage = async (blob: Blob): Promise<CompressResult> => {
+export const compressPostImage = (blob: Blob): Promise<CompressResult> => {
+	return compressEmbedImage(blob, POST_IMAGE_LIMITS);
+};
+
+export const compressLinkThumb = (blob: Blob): Promise<CompressResult> => {
+	return compressEmbedImage(blob, LINK_THUMB_LIMITS);
+};
+
+// When even the lowest quality doesn't fit at the full dimension, fall back to
+// smaller ones; the last step matches the pre-2 MB 2000px post image size.
+const DIMENSION_STEPS = [1, 0.75, 0.5];
+
+const compressEmbedImage = async (
+	blob: Blob,
+	{ maxSize, maxDimension }: EmbedImageLimits,
+): Promise<CompressResult> => {
 	{
 		const exifRemoved = removeExif(new Uint8Array(await blob.arrayBuffer()));
 
@@ -44,22 +72,26 @@ export const compressPostImage = async (blob: Blob): Promise<CompressResult> => 
 
 	const image = await getImageFromBlob(blob);
 
-	if (blob.size <= MAX_SIZE) {
+	if (blob.size <= maxSize && image.naturalWidth <= maxDimension && image.naturalHeight <= maxDimension) {
 		return { blob: blob, ratio: { width: image.naturalWidth, height: image.naturalHeight } };
 	}
 
-	const [canvas, width, height] = getResizedImage(image, POST_MAX_WIDTH, POST_MAX_HEIGHT, Crop.CONTAIN);
-	const large = blob.size > 1_500_000;
+	const large = blob.size > maxSize * 1.5;
 
-	for (let q = large ? 90 : 100; q >= 70; q -= 10) {
-		const result = await canvas.convertToBlob({
-			// WEBP yields a smaller image size on average
-			type: 'image/webp',
-			quality: q / 100,
-		});
+	for (const step of DIMENSION_STEPS) {
+		const dimension = Math.floor(maxDimension * step);
+		const [canvas, width, height] = getResizedImage(image, dimension, dimension, Crop.CONTAIN);
 
-		if (result.size < MAX_SIZE) {
-			return { blob: result, ratio: { width: width, height: height } };
+		for (let q = large ? 90 : 100; q >= 70; q -= 10) {
+			const result = await canvas.convertToBlob({
+				// WEBP yields a smaller image size on average
+				type: 'image/webp',
+				quality: q / 100,
+			});
+
+			if (result.size <= maxSize) {
+				return { blob: result, ratio: { width: width, height: height } };
+			}
 		}
 	}
 
@@ -85,12 +117,12 @@ export const compressProfileImage = async (
 
 	const image = await getImageFromBlob(blob);
 
-	if (isEligible && blob.size <= MAX_SIZE) {
+	if (isEligible && blob.size <= PROFILE_IMAGE_MAX_SIZE) {
 		return { blob: blob, ratio: { width: image.naturalWidth, height: image.naturalHeight } };
 	}
 
 	const [canvas, width, height] = getResizedImage(image, maxW, maxH, Crop.COVER);
-	const large = blob.size > 1_500_000;
+	const large = blob.size > PROFILE_IMAGE_MAX_SIZE * 1.5;
 
 	for (let q = large ? 90 : 100; q >= 70; q -= 10) {
 		const result = await canvas.convertToBlob({
@@ -99,7 +131,7 @@ export const compressProfileImage = async (
 			quality: q / 100,
 		});
 
-		if (result.size < MAX_SIZE) {
+		if (result.size < PROFILE_IMAGE_MAX_SIZE) {
 			return { blob: result, ratio: { width: width, height: height } };
 		}
 	}
