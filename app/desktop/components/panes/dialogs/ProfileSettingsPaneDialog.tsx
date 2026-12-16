@@ -8,10 +8,11 @@ import { createMutation, useQueryClient } from '@mary/solid-query';
 import { multiagent } from '~/api/globals/agent';
 import { uploadBlob } from '~/api/mutations/upload-blob';
 import { getProfileKey } from '~/api/queries/get-profile';
-import { EOF_WS_RE } from '~/api/richtext/composer';
+import { EOF_WS_RE, getUtf8Length } from '~/api/richtext/composer';
 import { graphemeLen } from '~/api/richtext/intl';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 import { formatQueryError } from '~/api/utils/misc';
+import { withPronouns } from '~/api/utils/profile';
 
 import { model } from '~/utils/input';
 import { formatLong } from '~/utils/intl/number';
@@ -33,6 +34,8 @@ export interface ProfileSettingsPaneDialogProps {
 }
 
 const MAX_DESC_LENGTH = 300;
+const MAX_PRONOUNS_LENGTH = 20;
+const MAX_PRONOUNS_BYTES = 200;
 
 const profileRecordType = 'app.bsky.actor.profile';
 
@@ -49,9 +52,14 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 	const [banner, setBanner] = signal<Blob | string | undefined>(prof.banner.value || undefined);
 	const [name, setName] = signal(prof.displayName.value || '');
 	const [desc, setDesc] = signal(prof.description.value || '');
+	const [pronouns, setPronouns] = signal(prof.pronouns.value || '');
 
 	const actualDesc = createMemo(() => desc().replace(EOF_WS_RE, ''));
 	const length = createMemo(() => graphemeLen(actualDesc()));
+	const pronounsLength = createMemo(() => graphemeLen(pronouns().trim()));
+	const pronounsTooLong = createMemo(() => {
+		return pronounsLength() > MAX_PRONOUNS_LENGTH || getUtf8Length(pronouns().trim()) > MAX_PRONOUNS_BYTES;
+	});
 
 	const profileMutation = createMutation(() => ({
 		mutationFn: async () => {
@@ -64,6 +72,7 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 			const $banner = banner();
 			const $name = name();
 			const $description = actualDesc();
+			const $pronouns = pronouns();
 
 			const agent = await multiagent.connect(uid);
 
@@ -123,6 +132,8 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 					};
 				}
 
+				record = withPronouns(record, $pronouns);
+
 				await ok(
 					agent.rpc.post('com.atproto.repo.putRecord', {
 						input: {
@@ -161,7 +172,7 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 				>
 					<button
 						type="submit"
-						disabled={length() > MAX_DESC_LENGTH}
+						disabled={length() > MAX_DESC_LENGTH || pronounsTooLong()}
 						class={/* @once */ Button({ variant: 'primary', size: 'xs' })}
 					>
 						Save
@@ -221,6 +232,20 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 					<label class="mx-4 mt-4 block">
 						<span class="mb-2 block text-sm font-medium leading-6 text-primary">Name</span>
 						<input ref={model(name, setName)} type="text" required class={/* @once */ Input()} />
+					</label>
+
+					<label class="mx-4 mt-4 block">
+						<span class="mb-2 flex items-center justify-between gap-2 text-sm font-medium leading-6 text-primary">
+							<span>Pronouns</span>
+							<span
+								class={
+									'text-xs' + (pronounsTooLong() ? ' font-bold text-red-500' : ' font-normal text-muted-fg')
+								}
+							>
+								{formatLong(pronounsLength())}/{/* @once */ formatLong(MAX_PRONOUNS_LENGTH)}
+							</span>
+						</span>
+						<input ref={model(pronouns, setPronouns)} type="text" class={/* @once */ Input()} />
 					</label>
 
 					<label class="mx-4 mt-4 block">
