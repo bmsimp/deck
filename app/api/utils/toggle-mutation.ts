@@ -1,19 +1,21 @@
 // https://github.com/bluesky-social/social-app/blob/019aae5f01cb7b503d242917ae0092c2818f3b71/src/lib/hooks/useToggleMutationQueue.ts
 
-interface Task<TState> {
+interface Task<TState, TArg> {
 	on: boolean;
+	arg: TArg;
 	res: (state: TState) => void;
 	rej: (e: unknown) => void;
 }
 
-interface TaskQueue<TState> {
-	curr: Task<TState> | null;
-	next: Task<TState> | null;
+interface TaskQueue<TState, TArg> {
+	curr: Task<TState, TArg> | null;
+	next: Task<TState, TArg> | null;
 }
 
-export interface ToggleMutationOptions<TState> {
+export interface ToggleMutationOptions<TState, TArg = void> {
 	initialState: () => TState;
-	mutate: (prevState: TState, nextIsOn: boolean) => Promise<TState>;
+	/** `arg` is the value passed alongside the toggle that queued this task */
+	mutate: (prevState: TState, nextIsOn: boolean, arg: TArg) => Promise<TState>;
 	finalize: (finalState: TState) => void;
 }
 
@@ -21,12 +23,12 @@ export class AbortError extends Error {
 	name = 'AbortError';
 }
 
-export const createToggleMutation = <TState>({
+export const createToggleMutation = <TState, TArg = void>({
 	initialState,
 	mutate,
 	finalize,
-}: ToggleMutationOptions<TState>) => {
-	const queue: TaskQueue<TState> = {
+}: ToggleMutationOptions<TState, TArg>) => {
+	const queue: TaskQueue<TState, TArg> = {
 		curr: null,
 		next: null,
 	};
@@ -57,7 +59,7 @@ export const createToggleMutation = <TState>({
 				try {
 					// The state received from the server feeds into the next task.
 					// This lets us queue deletions of not-yet-created resources.
-					confirmedState = await mutate(confirmedState, next.on);
+					confirmedState = await mutate(confirmedState, next.on, next.arg);
 					next.res(confirmedState);
 				} catch (e) {
 					next.rej(e);
@@ -70,14 +72,14 @@ export const createToggleMutation = <TState>({
 		}
 	};
 
-	const queueToggle = (isOn: boolean): Promise<TState> => {
+	const queueToggle = (isOn: boolean, arg: TArg): Promise<TState> => {
 		return new Promise((resolve, reject) => {
 			// This is a toggle, so the next queued value can safely replace the queued one.
 			if (queue.next) {
 				queue.next.rej(new (AbortError as any)());
 			}
 
-			queue.next = { on: isOn, res: resolve, rej: reject };
+			queue.next = { on: isOn, arg, res: resolve, rej: reject };
 			process();
 		});
 	};

@@ -10,15 +10,10 @@ import { createToggleMutation } from '../utils/toggle-mutation';
 
 const repostRecordType = 'app.bsky.feed.repost';
 
-interface MutationContext {
-	/** Repost the post was seen through, set as the record's `via` */
-	via?: ComAtprotoRepoStrongRef.Main;
-}
-
-const createPostRepostMutation = (post: SignalizedPost, ctx: MutationContext) => {
+const createPostRepostMutation = (post: SignalizedPost) => {
 	return createToggleMutation({
 		initialState: () => post.viewer.repost.value,
-		mutate: async (prevFollowingUri, shouldFollow) => {
+		mutate: async (prevFollowingUri, shouldFollow, via: ComAtprotoRepoStrongRef.Main | undefined) => {
 			const uid = post.uid;
 			const agent = await multiagent.connect(uid);
 
@@ -30,7 +25,7 @@ const createPostRepostMutation = (post: SignalizedPost, ctx: MutationContext) =>
 						uri: post.uri,
 						cid: post.cid.value,
 					},
-					via: ctx.via,
+					via,
 				};
 
 				const data = await ok(
@@ -66,25 +61,22 @@ const createPostRepostMutation = (post: SignalizedPost, ctx: MutationContext) =>
 	});
 };
 
-const mutations = new WeakMap<
-	SignalizedPost,
-	{ mutate: ReturnType<typeof createPostRepostMutation>; ctx: MutationContext }
->();
+const mutations = new WeakMap<SignalizedPost, ReturnType<typeof createPostRepostMutation>>();
 
+/**
+ * @param via Repost the post was seen through, set as the record's `via`
+ */
 export const updatePostRepost = (
 	post: SignalizedPost,
 	repost: boolean,
 	via?: ComAtprotoRepoStrongRef.Main,
 ) => {
-	let entry = mutations.get(post);
-	if (!entry) {
-		const ctx: MutationContext = {};
-		mutations.set(post, (entry = { mutate: createPostRepostMutation(post, ctx), ctx }));
+	let mutate = mutations.get(post);
+	if (!mutate) {
+		mutations.set(post, (mutate = createPostRepostMutation(post)));
 	}
 
-	entry.ctx.via = via;
-
-	const promise = entry.mutate(repost);
+	const promise = mutate(repost, via);
 	const repostUri = post.viewer.repost;
 
 	if (!!repostUri.value !== repost) {

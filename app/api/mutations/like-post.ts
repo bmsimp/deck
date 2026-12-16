@@ -10,15 +10,10 @@ import { createToggleMutation } from '../utils/toggle-mutation';
 
 const likeRecordType = 'app.bsky.feed.like';
 
-interface MutationContext {
-	/** Repost the post was seen through, set as the record's `via` */
-	via?: ComAtprotoRepoStrongRef.Main;
-}
-
-const createPostLikeMutation = (post: SignalizedPost, ctx: MutationContext) => {
+const createPostLikeMutation = (post: SignalizedPost) => {
 	return createToggleMutation({
 		initialState: () => post.viewer.like.value,
-		mutate: async (prevFollowingUri, shouldFollow) => {
+		mutate: async (prevFollowingUri, shouldFollow, via: ComAtprotoRepoStrongRef.Main | undefined) => {
 			const uid = post.uid;
 			const agent = await multiagent.connect(uid);
 
@@ -30,7 +25,7 @@ const createPostLikeMutation = (post: SignalizedPost, ctx: MutationContext) => {
 						uri: post.uri,
 						cid: post.cid.value,
 					},
-					via: ctx.via,
+					via,
 				};
 
 				const data = await ok(
@@ -66,21 +61,18 @@ const createPostLikeMutation = (post: SignalizedPost, ctx: MutationContext) => {
 	});
 };
 
-const mutations = new WeakMap<
-	SignalizedPost,
-	{ mutate: ReturnType<typeof createPostLikeMutation>; ctx: MutationContext }
->();
+const mutations = new WeakMap<SignalizedPost, ReturnType<typeof createPostLikeMutation>>();
 
+/**
+ * @param via Repost the post was seen through, set as the record's `via`
+ */
 export const updatePostLike = (post: SignalizedPost, like: boolean, via?: ComAtprotoRepoStrongRef.Main) => {
-	let entry = mutations.get(post);
-	if (!entry) {
-		const ctx: MutationContext = {};
-		mutations.set(post, (entry = { mutate: createPostLikeMutation(post, ctx), ctx }));
+	let mutate = mutations.get(post);
+	if (!mutate) {
+		mutations.set(post, (mutate = createPostLikeMutation(post)));
 	}
 
-	entry.ctx.via = via;
-
-	const promise = entry.mutate(like);
+	const promise = mutate(like, via);
 	const likeUri = post.viewer.like;
 
 	if (!!likeUri.value !== like) {
