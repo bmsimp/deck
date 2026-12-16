@@ -2,14 +2,20 @@ import { remove as removeExif } from '@mary/exif-rm';
 
 import type { Signal } from './signals';
 
+interface EmbedImageLimits {
+	/** Largest accepted blob, in bytes. */
+	maxSize: number;
+	/** Longest accepted edge, in pixels. */
+	maxDimension: number;
+}
+
 // `app.bsky.embed.images#image` accepts up to 2 MB; Bluesky's announcement
-// pairs that with up to 4000px on the long edge.
-const POST_IMAGE_MAX_SIZE = 2_000_000;
-const POST_IMAGE_MAX_DIMENSION = 4_000;
+// (https://bsky.app/profile/bsky.app/post/3mk4lzkrnk22d) pairs that with up to
+// 4000px on the long edge.
+const POST_IMAGE_LIMITS: EmbedImageLimits = { maxSize: 2_000_000, maxDimension: 4_000 };
 
 // `app.bsky.embed.external#external` thumbnails are still capped at 1 MB.
-const LINK_THUMB_MAX_SIZE = 1_000_000;
-const LINK_THUMB_MAX_DIMENSION = 2_000;
+const LINK_THUMB_LIMITS: EmbedImageLimits = { maxSize: 1_000_000, maxDimension: 2_000 };
 
 // `app.bsky.actor.profile` avatars and banners are still capped at 1 MB.
 const PROFILE_IMAGE_MAX_SIZE = 1_000_000;
@@ -38,17 +44,20 @@ export interface CompressProfileImageOptions {
 }
 
 export const compressPostImage = (blob: Blob): Promise<CompressResult> => {
-	return compressEmbedImage(blob, POST_IMAGE_MAX_SIZE, POST_IMAGE_MAX_DIMENSION);
+	return compressEmbedImage(blob, POST_IMAGE_LIMITS);
 };
 
-export const compressLinkThumbImage = (blob: Blob): Promise<CompressResult> => {
-	return compressEmbedImage(blob, LINK_THUMB_MAX_SIZE, LINK_THUMB_MAX_DIMENSION);
+export const compressLinkThumb = (blob: Blob): Promise<CompressResult> => {
+	return compressEmbedImage(blob, LINK_THUMB_LIMITS);
 };
+
+// When even the lowest quality doesn't fit at the full dimension, fall back to
+// smaller ones; the last step matches the pre-2 MB 2000px post image size.
+const DIMENSION_STEPS = [1, 0.75, 0.5];
 
 const compressEmbedImage = async (
 	blob: Blob,
-	maxSize: number,
-	maxDimension: number,
+	{ maxSize, maxDimension }: EmbedImageLimits,
 ): Promise<CompressResult> => {
 	{
 		const exifRemoved = removeExif(new Uint8Array(await blob.arrayBuffer()));
@@ -67,18 +76,22 @@ const compressEmbedImage = async (
 		return { blob: blob, ratio: { width: image.naturalWidth, height: image.naturalHeight } };
 	}
 
-	const [canvas, width, height] = getResizedImage(image, maxDimension, maxDimension, Crop.CONTAIN);
 	const large = blob.size > maxSize * 1.5;
 
-	for (let q = large ? 90 : 100; q >= 70; q -= 10) {
-		const result = await canvas.convertToBlob({
-			// WEBP yields a smaller image size on average
-			type: 'image/webp',
-			quality: q / 100,
-		});
+	for (const step of DIMENSION_STEPS) {
+		const dimension = Math.floor(maxDimension * step);
+		const [canvas, width, height] = getResizedImage(image, dimension, dimension, Crop.CONTAIN);
 
-		if (result.size <= maxSize) {
-			return { blob: result, ratio: { width: width, height: height } };
+		for (let q = large ? 90 : 100; q >= 70; q -= 10) {
+			const result = await canvas.convertToBlob({
+				// WEBP yields a smaller image size on average
+				type: 'image/webp',
+				quality: q / 100,
+			});
+
+			if (result.size <= maxSize) {
+				return { blob: result, ratio: { width: width, height: height } };
+			}
 		}
 	}
 
@@ -109,7 +122,7 @@ export const compressProfileImage = async (
 	}
 
 	const [canvas, width, height] = getResizedImage(image, maxW, maxH, Crop.COVER);
-	const large = blob.size > 1_500_000;
+	const large = blob.size > PROFILE_IMAGE_MAX_SIZE * 1.5;
 
 	for (let q = large ? 90 : 100; q >= 70; q -= 10) {
 		const result = await canvas.convertToBlob({
