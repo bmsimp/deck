@@ -26,6 +26,7 @@ import PersonOffIcon from '../../icons/baseline-person-off';
 import RepeatIcon from '../../icons/baseline-repeat';
 import CircularProgress from '../CircularProgress';
 import { LINK_PROFILE, Link } from '../Link';
+import VerificationBadge from '../VerificationBadge';
 import { VirtualContainer } from '../VirtualContainer';
 import EmbedQuote from '../embeds/EmbedQuote';
 import GenericErrorView from '../views/GenericErrorView';
@@ -234,7 +235,7 @@ const renderAvatars = (items: GroupedNotificationSlice['items']) => {
 					}
 
 					return items.map((item) => {
-						const { did, avatar, displayName, handle } = item.author;
+						const { did, avatar, displayName, handle, verification } = item.author;
 
 						return (
 							<Link
@@ -253,6 +254,8 @@ const renderAvatars = (items: GroupedNotificationSlice['items']) => {
 									{displayName}
 								</span>
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap text-muted-fg">@{handle}</span>
+
+								<VerificationBadge verification={verification} class="ml-1" />
 							</Link>
 						);
 					});

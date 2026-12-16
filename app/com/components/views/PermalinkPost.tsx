@@ -30,6 +30,7 @@ import {
 	Link,
 } from '../Link';
 import RichTextRenderer from '../RichTextRenderer';
+import VerificationBadge from '../VerificationBadge';
 import Embed from '../embeds/Embed';
 import PostOverflowAction from '../items/posts/PostOverflowAction';
 import PostTag from '../items/posts/PostTag';
@@ -93,6 +94,12 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle.value}</span>
 					</span>
 				</Link>
+
+				<VerificationBadge
+					uid={uid}
+					verification={author.verification.value}
+					class="-ml-2 mt-0.5 self-start"
+				/>
 			</div>
 
 			{did === uid && (

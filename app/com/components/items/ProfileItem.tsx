@@ -11,6 +11,7 @@ import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
 import ProfileFollowButton from '../ProfileFollowButton';
+import VerificationBadge from '../VerificationBadge';
 
 export interface ProfileItemAccessory {
 	render: (item: SignalizedProfile) => JSX.Element;
@@ -70,9 +71,13 @@ export const ProfileItem = (props: ProfileItemProps) => {
 			<div class="flex min-w-0 grow flex-col gap-1">
 				<div class="my-auto flex items-center justify-between gap-3">
 					<div class="min-w-0 text-sm">
-						<p class="overflow-hidden text-ellipsis whitespace-nowrap font-bold">
-							{profile().displayName.value}
-						</p>
+						<div class="flex items-center gap-1">
+							<p class="overflow-hidden text-ellipsis whitespace-nowrap font-bold">
+								{profile().displayName.value}
+							</p>
+
+							<VerificationBadge uid={profile().uid} verification={profile().verification.value} />
+						</div>
 						<p class="overflow-hidden text-ellipsis whitespace-nowrap text-muted-fg">
 							{'@' + profile().handle.value}
 						</p>

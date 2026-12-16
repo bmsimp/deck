@@ -73,6 +73,13 @@ const AppearanceView = () => {
 							value={ui.threadedReplies}
 							onChange={(next) => (ui.threadedReplies = next)}
 						/>
+
+						<CheckItem
+							title="Show verification badges"
+							description="Show a badge next to the names of verified accounts and trusted verifiers"
+							value={!ui.hideVerificationBadges}
+							onChange={(next) => (ui.hideVerificationBadges = !next)}
+						/>
 					</div>
 				</div>
 

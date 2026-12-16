@@ -22,6 +22,12 @@ export let bustModeration: () => void;
 const [_moderationOptions, setModerationOptions] = createSignal<ModerationOptions>();
 const [_languagePreferences, setLanguagePreferences] = createSignal<LanguagePreferences>();
 const [_translationPreferences, setTranslationPreferences] = createSignal<TranslationPreferences>();
+const [_displayPreferences, setDisplayPreferences] = createSignal<DisplayPreferences>();
+
+export interface DisplayPreferences {
+	/** Hide verification badges next to names; missing means shown */
+	hideVerificationBadges?: boolean;
+}
 
 export const getModerationOptions = (): ModerationOptions => {
 	const $moderationOptions = _moderationOptions();
@@ -44,6 +50,13 @@ export const getTranslationPreferences = (): TranslationPreferences => {
 	return $translationPreferences;
 };
 
+export const getDisplayPreferences = (): DisplayPreferences => {
+	const $displayPreferences = _displayPreferences();
+	assert($displayPreferences != null);
+
+	return $displayPreferences;
+};
+
 export const getTimelineQueryMeta = () => {
 	return {
 		moderation: getModerationOptions(),
@@ -55,4 +68,4 @@ export const setBustModerationListener = (fn: () => void): void => {
 	bustModeration = fn;
 };
 
-export { setLanguagePreferences, setModerationOptions, setTranslationPreferences };
+export { setDisplayPreferences, setLanguagePreferences, setModerationOptions, setTranslationPreferences };
