@@ -41,6 +41,7 @@ export class SignalizedPost {
 		readonly repost: Signal<PostViewer['repost']>;
 		readonly replyDisabled: Signal<PostViewer['replyDisabled']>;
 		readonly threadMuted: Signal<PostViewer['threadMuted']>;
+		readonly pinned: Signal<PostViewer['pinned']>;
 	};
 
 	$truncated?: boolean;
@@ -66,6 +67,7 @@ export class SignalizedPost {
 			repost: signal(post.viewer?.repost),
 			replyDisabled: signal(post.viewer?.replyDisabled),
 			threadMuted: signal(post.viewer?.threadMuted),
+			pinned: signal(post.viewer?.pinned),
 		};
 	}
 }
@@ -122,6 +124,7 @@ export const mergePost = (uid: Did, post: Post, key?: number) => {
 		val.viewer.repost.value = post.viewer?.repost;
 		val.viewer.replyDisabled.value = post.viewer?.replyDisabled;
 		val.viewer.threadMuted.value = post.viewer?.threadMuted;
+		val.viewer.pinned.value = post.viewer?.pinned;
 	}
 
 	return val;
