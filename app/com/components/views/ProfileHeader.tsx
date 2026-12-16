@@ -12,6 +12,7 @@ import {
 import { moderateProfile } from '~/api/moderation/entities/profile';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
+import { getProfileLinkLabel } from '~/api/utils/profile';
 
 import { formatCompact } from '~/utils/intl/number';
 import { formatAbsDateTime } from '~/utils/intl/time';
@@ -20,6 +21,7 @@ import { clsx } from '~/utils/misc';
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { openModal } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
+import LinkIcon from '../../icons/baseline-link';
 import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import MailOutlinedIcon from '../../icons/outline-mail';
 import { BoxedIconButton } from '../../primitives/boxed-icon-button';
@@ -210,6 +212,13 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 						</ProfileHandleAction>
 
 						{(() => {
+							const pronouns = profile.pronouns.value;
+							if (pronouns) {
+								return <span class="ml-1 shrink-0">· {pronouns}</span>;
+							}
+						})()}
+
+						{(() => {
 							if (viewer.followedBy.value) {
 								return (
 									<span class="ml-2 mt-0.5 shrink-0 rounded bg-muted px-1 py-px text-xs font-medium text-primary">
@@ -224,6 +233,32 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 				<ModerationAlerts ui={ui()} />
 
 				<div class="whitespace-pre-wrap break-words text-sm empty:hidden">{profile.description.value}</div>
+
+				<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm empty:hidden">
+					{profile.links.value.map((link) => {
+						const label = getProfileLinkLabel(link);
+						if (label === null) {
+							return null;
+						}
+
+						return (
+							<a
+								href={link.url}
+								title={link.url}
+								target="_blank"
+								rel="noopener noreferrer nofollow"
+								class="flex min-w-0 max-w-full items-center gap-1 text-accent hover:underline"
+							>
+								{link.icon ? (
+									<img src={link.icon} class="h-4 w-4 shrink-0 rounded-sm" />
+								) : (
+									<LinkIcon class="shrink-0 text-base text-muted-fg" />
+								)}
+								<span class="overflow-hidden text-ellipsis whitespace-nowrap">{label}</span>
+							</a>
+						);
+					})}
+				</div>
 
 				<div class="flex flex-wrap gap-4 text-sm">
 					<Link to={{ type: LINK_PROFILE_FOLLOWS, actor: profile.did }} class="hover:underline">

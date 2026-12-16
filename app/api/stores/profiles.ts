@@ -35,6 +35,7 @@ export class SignalizedProfile {
 	readonly did: ProfileDetailed['did'];
 	readonly handle: Signal<ProfileDetailed['handle']>;
 	readonly displayName: Signal<ProfileDetailed['displayName']>;
+	readonly pronouns: Signal<ProfileDetailed['pronouns']>;
 	readonly description: Signal<ProfileDetailed['description']>;
 	readonly avatar: Signal<ProfileDetailed['avatar']>;
 	readonly banner: Signal<ProfileDetailed['banner'] | ''>;
@@ -44,6 +45,7 @@ export class SignalizedProfile {
 	readonly associated: Signal<ProfileAssociated>;
 	readonly labels: Signal<NonNullable<ProfileDetailed['labels']>>;
 	readonly verification: Signal<ProfileDetailed['verification']>;
+	readonly links: Signal<NonNullable<ProfileDetailed['links']>>;
 
 	readonly viewer: {
 		readonly muted: Signal<ProfileViewer['muted']>;
@@ -68,6 +70,7 @@ export class SignalizedProfile {
 		this.did = profile.did;
 		this.handle = signal(profile.handle);
 		this.displayName = signal(profile.displayName);
+		this.pronouns = signal(profile.pronouns);
 		this.description = signal(isProfile ? profile.description : '');
 		this.avatar = signal(profile.avatar);
 		this.banner = signal(isDetailed ? profile.banner : '');
@@ -77,6 +80,7 @@ export class SignalizedProfile {
 		this.associated = signal(getAssociated(profile.associated), EQUALS_DEQUAL);
 		this.labels = signal(profile.labels || [], EQUALS_DEQUAL);
 		this.verification = signal(profile.verification, EQUALS_DEQUAL);
+		this.links = signal((isDetailed && profile.links) || [], EQUALS_DEQUAL);
 
 		this.viewer = {
 			muted: signal(profile.viewer?.muted),
@@ -121,6 +125,7 @@ export const mergeProfile = (uid: Did, profile: Profile | ProfileBasic | Profile
 
 		val.handle.value = profile.handle;
 		val.displayName.value = profile.displayName;
+		val.pronouns.value = profile.pronouns;
 		val.avatar.value = profile.avatar;
 		val.labels.value = profile.labels || [];
 		val.verification.value = profile.verification;
@@ -142,6 +147,7 @@ export const mergeProfile = (uid: Did, profile: Profile | ProfileBasic | Profile
 			val.followersCount.value = profile.followersCount ?? 0;
 			val.followsCount.value = profile.followsCount ?? 0;
 			val.postsCount.value = profile.postsCount ?? 0;
+			val.links.value = profile.links || [];
 			val.associated.value = getAssociated(profile.associated);
 			val.viewer.knownFollowers.value = profile.viewer?.knownFollowers || null;
 		} else {
