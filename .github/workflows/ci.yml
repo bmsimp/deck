@@ -44,3 +44,8 @@ jobs:
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm -C app build
+
+      # Runs every workspace package's `test` script (app and solid-page-router).
+      - name: Test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm -r test

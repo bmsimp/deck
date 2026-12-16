@@ -7,7 +7,8 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"publish-prod": "tsc && ./scripts/publish-prod.sh",
-		"lint": "tsc"
+		"lint": "tsc",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@atcute/atproto": "^5.0.0",
@@ -54,6 +55,7 @@
 		"vite": "^7.2.2",
 		"vite-plugin-pwa": "1.1.0",
 		"vite-plugin-solid": "^2.11.10",
+		"vitest": "^5.1.2",
 		"wrangler": "^4.173.1"
 	}
 }
