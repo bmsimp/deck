@@ -7,6 +7,7 @@ import type { Blob as AtBlob, Did, Nsid } from '@atcute/lexicons';
 import { formatBytes } from '~/utils/intl/bytes';
 
 import type { AgentInstance } from '../classes/multiagent';
+import { formatQueryError } from '../utils/misc';
 
 const VIDEO_SERVICE = 'https://video.bsky.app';
 const VIDEO_SERVICE_DID = 'did:web:video.bsky.app';
@@ -16,7 +17,14 @@ const MAX_SINGLE_UPLOAD_SIZE = 10_000_000;
 
 const PART_CONCURRENCY = 4;
 const MAX_PART_ATTEMPTS = 5;
+const MAX_SINGLE_ATTEMPTS = 3;
 const MAX_FINISH_ATTEMPTS = 3;
+
+const FINISHING_INTERVAL = 1_000;
+const MAX_FINISHING_CHECKS = 120;
+
+/** How long to keep trying to release an upload that didn't work out */
+const ABORT_TIMEOUT = 60_000;
 
 /** How long an upload request can go without any progress */
 const STALL_TIMEOUT = 120_000;
@@ -135,6 +143,27 @@ const createTokenProvider = (options: UploadVideoOptions): UploadContext['getTok
 	};
 };
 
+/** Retries with a new token if the service rejects the one it got */
+const withToken = <T>(
+	{ signal, getToken }: Pick<UploadContext, 'signal' | 'getToken'>,
+	attempts: number,
+	fn: (token: string) => Promise<T>,
+): Promise<T> => {
+	let refresh = false;
+
+	return withRetry(signal, attempts, async () => {
+		const token = await getToken(refresh);
+		refresh = false;
+
+		try {
+			return await fn(token);
+		} catch (err) {
+			refresh = err instanceof ClientResponseError && err.status === 401;
+			throw err;
+		}
+	});
+};
+
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 // Uploading
@@ -159,25 +188,30 @@ const checkUploadLimits = async (ctx: UploadContext): Promise<void> => {
 	}
 };
 
-const uploadWhole = async ({ did, file, signal, getToken, onProgress }: UploadContext): Promise<string> => {
-	const response = await sendFile({
-		method: 'app.bsky.video.uploadVideo',
-		params: { did, name: createFileName(file) },
-		body: file,
-		type: file.type,
-		token: await getToken(),
-		signal,
-		onProgress: (sent) => onProgress({ stage: 'uploading', progress: sent / file.size }),
+const uploadWhole = async (ctx: UploadContext): Promise<string> => {
+	const { did, file, signal, onProgress } = ctx;
+	const name = createFileName(file);
+
+	return withToken(ctx, MAX_SINGLE_ATTEMPTS, async (token) => {
+		const response = await sendFile({
+			method: 'app.bsky.video.uploadVideo',
+			params: { did, name },
+			body: file,
+			type: file.type,
+			token,
+			signal,
+			onProgress: (sent) => onProgress({ stage: 'uploading', progress: sent / file.size }),
+		});
+
+		// The lexicon wraps the status, but the service has been replying without it.
+		// A video it already has is an error that still comes with a job.
+		const status: Partial<JobStatus> | undefined = response.data?.jobStatus ?? response.data;
+		if (!status?.jobId) {
+			throw createResponseError(response);
+		}
+
+		return status.jobId;
 	});
-
-	// The lexicon wraps the status, but the service has been replying without it.
-	// A video it already has is an error that still comes with a job.
-	const status: Partial<JobStatus> | undefined = response.data?.jobStatus ?? response.data;
-	if (!status?.jobId) {
-		throw createResponseError(response);
-	}
-
-	return status.jobId;
 };
 
 const uploadInParts = async (ctx: UploadContext): Promise<string> => {
@@ -220,13 +254,22 @@ const uploadInParts = async (ctx: UploadContext): Promise<string> => {
 		return await finishUpload(ctx, jobId, partCount, sendParts);
 	} catch (err) {
 		// Unfinished uploads count towards the account's limits until they expire.
-		// This has to go through even if we were canceled, so no signal here.
-		getToken()
-			.then((token) => video.post('app.bsky.video.abortUpload', { input: { jobId }, headers: bearer(token) }))
-			.catch(() => {});
+		releaseUpload(ctx, jobId).catch(() => {});
 
 		throw err;
 	}
+};
+
+/** Has its own signal, as this has to go through even if the upload was canceled. */
+const releaseUpload = async (ctx: UploadContext, jobId: string): Promise<void> => {
+	const signal = AbortSignal.timeout(ABORT_TIMEOUT);
+	const getToken = createTokenProvider({ ...ctx, signal });
+
+	await withToken({ signal, getToken }, 3, (token) => {
+		return ok(
+			ctx.video.post('app.bsky.video.abortUpload', { input: { jobId }, headers: bearer(token), signal }),
+		);
+	});
 };
 
 const sendMissingParts = async (
@@ -245,13 +288,9 @@ const sendMissingParts = async (
 	const sendNext = async (): Promise<void> => {
 		for (let part = queue.shift(); part !== undefined; part = queue.shift()) {
 			const body = file.slice((part - 1) * partSize, part * partSize);
-			let refresh = false;
 
-			await withRetry(partSignal, MAX_PART_ATTEMPTS, async () => {
+			await withToken({ signal: partSignal, getToken }, MAX_PART_ATTEMPTS, async (token) => {
 				setSent(part, 0);
-
-				const token = await getToken(refresh);
-				refresh = false;
 
 				const response = await sendFile({
 					method: 'app.bsky.video.uploadPart',
@@ -264,7 +303,6 @@ const sendMissingParts = async (
 				});
 
 				if (!response.ok) {
-					refresh = response.status === 401;
 					throw createResponseError(response);
 				}
 
@@ -290,6 +328,7 @@ const finishUpload = async (
 	// The service keeps this token for when it stores the video on the PDS, so
 	// hand it one that lasts.
 	let token = await getToken(true);
+	let finishingChecks = 0;
 
 	for (let attempt = 1; ; ) {
 		let error: unknown;
@@ -318,7 +357,11 @@ const finishUpload = async (
 		}
 
 		if (status.state === 'finishing') {
-			await sleep(1_000, signal);
+			if (++finishingChecks >= MAX_FINISHING_CHECKS) {
+				throw new VideoUploadError(`The upload is taking too long to finish, try again later`);
+			}
+
+			await sleep(FINISHING_INTERVAL, signal);
 			continue;
 		}
 
@@ -506,7 +549,12 @@ export const getVideoUploadErrorMessage = (err: unknown): string => {
 		return err.description || err.error;
 	}
 
-	return `Check your internet connection and try again`;
+	// This is what network errors are
+	if (err instanceof TypeError) {
+		return `Check your internet connection and try again`;
+	}
+
+	return formatQueryError(err);
 };
 
 // Retrying

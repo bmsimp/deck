@@ -2,8 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Client } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
+import { TokenRefreshError } from '@atcute/oauth-browser-client';
 
-import { type VideoUploadProgress, uploadVideo } from './upload-video';
+import {
+	VideoUploadError,
+	type VideoUploadProgress,
+	getVideoUploadErrorMessage,
+	uploadVideo,
+} from './upload-video';
 
 const ALICE: Did = 'did:plc:alicealicealicealicealic';
 const PART_SIZE = 10_000_000;
@@ -248,6 +254,16 @@ describe('a short clip', () => {
 		expect((await run(createVideo(1_000))).blob).toEqual(VIDEO_BLOB);
 	});
 
+	it('is sent again when the service is busy', async () => {
+		let attempts = 0;
+		service['app.bsky.video.uploadVideo'] = () => {
+			return ++attempts === 1 ? fail(503, 'ServiceOverloaded') : job('JOB_STATE_CREATED');
+		};
+
+		await run(createVideo(1_000));
+		expect(called('app.bsky.video.uploadVideo')).toHaveLength(2);
+	});
+
 	it('is not uploaded again for the same account', async () => {
 		const video = createVideo(1_000);
 
@@ -358,6 +374,13 @@ describe('a large video', () => {
 		expect(called('app.bsky.video.finishUpload')).toHaveLength(1);
 	});
 
+	it('gives up when the upload never finishes', async () => {
+		service['app.bsky.video.finishUpload'] = () => fail(409, 'UploadNotReady');
+		service['app.bsky.video.getUploadStatus'] = () => ({ state: 'finishing', receivedParts: [1, 2, 3] });
+
+		await expect(run(createVideo(25_000_000))).rejects.toThrow(/taking too long/);
+	});
+
 	it('releases the upload when it is canceled', async () => {
 		const controller = new AbortController();
 		service['app.bsky.video.uploadPart'] = () => {
@@ -369,6 +392,22 @@ describe('a large video', () => {
 
 		expect(called('app.bsky.video.abortUpload').map(({ body }) => body)).toEqual([{ jobId: 'upload' }]);
 		expect(called('app.bsky.video.finishUpload')).toHaveLength(0);
+	});
+
+	it('tries again to release the upload', async () => {
+		let attempts = 0;
+		service['app.bsky.video.uploadPart'] = () => fail(400, 'InvalidRequest');
+		service['app.bsky.video.abortUpload'] = () => {
+			return ++attempts === 1 ? fail(503, 'ServiceOverloaded') : { state: 'aborted' };
+		};
+
+		await expect(run(createVideo(25_000_000))).rejects.toThrow();
+		for (let i = 0; i < 20 && attempts < 2; i++) {
+			await vi.advanceTimersByTimeAsync(500);
+			await new Promise((resolve) => realSetTimeout(resolve, 0));
+		}
+
+		expect(attempts).toBe(2);
 	});
 
 	it('releases the upload when a part keeps failing', async () => {
@@ -419,5 +458,15 @@ describe('a video that is turned down', () => {
 
 		await expect(run(createVideo(1_000), { signal: controller.signal })).rejects.toThrow();
 		expect(called('app.bsky.video.getJobStatus')).toHaveLength(1);
+	});
+});
+
+describe('the message for a failed upload', () => {
+	it.each([
+		[new VideoUploadError('This video is too long'), 'This video is too long'],
+		[new TypeError('Failed to fetch'), 'Check your internet connection and try again'],
+		[new TokenRefreshError(ALICE, 'session deleted'), 'Account session has expired, please sign in again'],
+	])('tells problems apart: %s', (err, message) => {
+		expect(getVideoUploadErrorMessage(err)).toBe(message);
 	});
 });

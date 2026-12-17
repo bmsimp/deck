@@ -199,7 +199,15 @@ const ComposerPane = () => {
 
 	/** Set while a video is being uploaded or processed, which can be canceled */
 	const [videoUpload, setVideoUpload] = createSignal<AbortController>();
-	onCleanup(() => videoUpload()?.abort());
+
+	/** How many images and videos are still being added, across all the posts */
+	const [pendingMedia, setPendingMedia] = createSignal(0);
+
+	let disposed = false;
+	onCleanup(() => {
+		disposed = true;
+		videoUpload()?.abort();
+	});
 
 	const account = createMemo(() => {
 		const $author = state.author;
@@ -225,6 +233,10 @@ const ComposerPane = () => {
 
 	const isSubmitDisabled = createMemo(() => {
 		if (!state.author || log().t === LogType.PENDING || (state.reply && !replying.data)) {
+			return true;
+		}
+
+		if (pendingMedia() > 0) {
 			return true;
 		}
 
@@ -259,10 +271,14 @@ const ComposerPane = () => {
 
 		setLog(logPending(``));
 
+		// Replying to or quoting another post while this is being sent changes the
+		// state, which can be a while with videos. Hold on to what's there now.
 		const uid = state.author!;
-		const agent = await multiagent.connect(uid);
+		const replyPost = state.reply ? replying.data : undefined;
+		const gate = unwrap(state.gate);
+		const posts = unwrap(state.posts).map((draft) => ({ ...draft }));
 
-		const posts = unwrap(state.posts);
+		const agent = await multiagent.connect(uid);
 
 		// The account might have been switched after adding the video
 		if (posts.some((draft) => draft.video) && !agent.canUploadVideo()) {
@@ -382,6 +398,11 @@ const ComposerPane = () => {
 						const controller = new AbortController();
 						setVideoUpload(controller);
 
+						// The composer might be gone before the upload could start
+						if (disposed) {
+							controller.abort();
+						}
+
 						try {
 							const blob = await uploadVideo({
 								agent: agent,
@@ -455,8 +476,8 @@ const ComposerPane = () => {
 					let reply: AppBskyFeedPost.ReplyRef | undefined;
 
 					// Resolve the record
-					if (replying.data) {
-						const post = replying.data!;
+					if (replyPost) {
+						const post = replyPost;
 						const curr = post.record.value.reply;
 
 						const ref: StrongRef = {
@@ -593,7 +614,7 @@ const ComposerPane = () => {
 
 				// Create threadgate record
 				{
-					const rules = buildGateRules(state.gate);
+					const rules = buildGateRules(gate);
 					if (rules) {
 						const rkey = writes[0].rkey!;
 
@@ -643,9 +664,9 @@ const ComposerPane = () => {
 		// here we'll just invalidate/mutate timelines and threads.
 		{
 			// 1. If it's attached to a reply, let's insert it to the threads.
-			if (replying.data) {
+			if (replyPost) {
 				const rootUri = topReply!.root.uri;
-				const parentUri = replying.data.uri;
+				const parentUri = replyPost.uri;
 
 				const results = await Promise.allSettled([
 					// We don't really need the parent posts for anything else other than
@@ -931,6 +952,13 @@ const ComposerPane = () => {
 						const [mediaProcessing, setMediaProcessing] = createSignal(0);
 						const [videoProcessing, setVideoProcessing] = createSignal(false);
 
+						const trackMedia = (change: 1 | -1) => {
+							batch(() => {
+								setMediaProcessing(mediaProcessing() + change);
+								setPendingMedia(pendingMedia() + change);
+							});
+						};
+
 						const images = draft.images;
 						const tags = draft.tags;
 
@@ -966,7 +994,7 @@ const ComposerPane = () => {
 							}
 
 							setLog(logNone);
-							setMediaProcessing(mediaProcessing() + 1);
+							trackMedia(1);
 
 							try {
 								const agent = await multiagent.connect(author);
@@ -995,7 +1023,7 @@ const ComposerPane = () => {
 								console.error(`Failed to add video`, err);
 								setLog(logError(`This video can't be added. ${formatQueryError(err)}`));
 							} finally {
-								setMediaProcessing(mediaProcessing() - 1);
+								trackMedia(-1);
 							}
 						};
 
@@ -1029,7 +1057,7 @@ const ComposerPane = () => {
 							let invalid = false;
 
 							setLog(logNone);
-							setMediaProcessing(mediaProcessing() + 1);
+							trackMedia(1);
 
 							for (let idx = 0, len = files.length; idx < len; idx++) {
 								const file = files[idx];
@@ -1056,7 +1084,7 @@ const ComposerPane = () => {
 							}
 
 							batch(() => {
-								setMediaProcessing(mediaProcessing() - 1);
+								trackMedia(-1);
 
 								if (next.length > 0) {
 									addImagesRaw(next);
