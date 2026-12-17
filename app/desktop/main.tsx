@@ -5,6 +5,7 @@ import { render } from 'solid-js/web';
 import { QueryClientProvider } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
+import { startPreferencesSync } from '~/api/globals/preferences';
 import type { ModerationOptions } from '~/api/moderation';
 import { OAUTH_CALLBACK_PATH, isOAuthSupported, setupOAuth } from '~/api/oauth';
 
@@ -83,6 +84,9 @@ const App = () => {
 if (isOAuthSupported()) {
 	setupOAuth();
 }
+
+// Read account preferences, and keep them up to date.
+startPreferencesSync();
 
 // Set up the router
 configureRouter([

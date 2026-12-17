@@ -44,6 +44,8 @@ import { languageNames } from '~/utils/intl/display-names';
 import { clsx, getUniqueId } from '~/utils/misc';
 import { Signal, signal } from '~/utils/signals';
 
+import { MAX_POST_TAGS } from '~/desktop/lib/settings/tag-groups';
+
 import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
 import { Interactive } from '~/com/primitives/interactive';
@@ -79,6 +81,7 @@ import DummyPost from './DummyPost';
 import TagsInput from './TagInput';
 import ContentWarningAction from './actions/ContentWarningAction';
 import PostLanguageAction from './actions/PostLanguageAction';
+import TagGroupsAction from './actions/TagGroupsAction';
 import ThreadgateAction, { buildGateRules, renderGateAlt, renderGateIcon } from './actions/ThreadgateAction';
 import ImageAltDialog from './dialogs/ImageAltDialog';
 import ImageAltReminderDialog from './dialogs/ImageAltReminderDialog';
@@ -97,7 +100,6 @@ let cidPromise: Promise<typeof import('./utils/cid.ts')>;
 const GRAPHEME_LIMIT = 300;
 const MAX_THREAD_LIMIT = 25;
 const MAX_IMAGE_LIMIT = 4;
-const MAX_EXTERNAL_TAGS_LIMIT = 8;
 
 const toolbarIcon = IconButton({ size: 'lg', color: null, class: 'text-muted-fg' });
 
@@ -1030,8 +1032,9 @@ const ComposerPane = () => {
 									)}
 
 									{/* Tags */}
-									<div class="mb-2 mr-4">
-										<TagsInput tags={tags} limit={MAX_EXTERNAL_TAGS_LIMIT} />
+									<div class="mb-2 mr-4 flex items-start gap-1.5">
+										<TagsInput tags={tags} limit={MAX_POST_TAGS} />
+										<TagGroupsAction tags={tags} />
 									</div>
 
 									{/* Images */}

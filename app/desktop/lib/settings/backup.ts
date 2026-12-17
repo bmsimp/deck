@@ -49,6 +49,8 @@ import { mapDefined } from '~/utils/misc';
 
 import { createRegexMatcher } from '~/desktop/components/settings/settings-views/keyword-filters/KeywordFilterFormView';
 
+import { MAX_POST_TAGS, isValidTag } from './tag-groups';
+
 const ATURI_RE =
 	/^at:\/\/(did:[a-zA-Z0-9._:%-]+|[a-zA-Z0-9-.]+)\/([a-zA-Z0-9-.]+)\/((?!\.{1,2}$)[a-zA-Z0-9_~.:-]{1,512})(?:#(\/[a-zA-Z0-9._~:@!$&%')(*+,;=\-[\]/\\]*))?$/;
 const DID_RE = /^did:[a-z]+:[a-zA-Z0-9._:%-]*[a-zA-Z0-9._-]$/;
@@ -234,6 +236,13 @@ const tempMuteFilter = v.object({
 	expires: integer,
 });
 
+const tagGroup = v.object({
+	name: v.string().assert((str) => str.trim().length > 0, `expected name`),
+	tags: v
+		.array(v.string().assert(isValidTag, `expected valid tag`))
+		.assert((arr) => arr.length >= 1 && arr.length <= MAX_POST_TAGS, `expected 1 to ${MAX_POST_TAGS} tags`),
+});
+
 export const backupSchema = v.object({
 	$version: v.literal(1),
 	decks: v.array(deck).chain((arr) => {
@@ -282,6 +291,27 @@ export const backupSchema = v.object({
 	a11y: v.object({
 		warnNoMediaAlt: v.boolean(),
 	}),
+	/** Missing from backups made before hashtag groups existed */
+	composer: v
+		.object({
+			tagGroups: v.array(tagGroup).chain((arr) => {
+				for (let i = 0, len = arr.length; i < len; i++) {
+					const name = arr[i].name;
+
+					for (let j = 0; j < i; j++) {
+						if (name === arr[j].name) {
+							return v.err({
+								message: `duplicate hashtag group "${name}"`,
+								path: [i, 'name'],
+							});
+						}
+					}
+				}
+
+				return v.ok(arr);
+			}),
+		})
+		.optional(),
 	moderation: v.object({
 		global: v.object({
 			prefs: v.record(labelPref),
@@ -915,7 +945,7 @@ const toBackupWordFilter = (filter: KeywordFilter): WordFilter => {
 
 export const fromBackup = (data: Backup, isOnboarding: boolean): PreferencesSchema => {
 	return {
-		$version: 13,
+		$version: 14,
 		onboarding: isOnboarding,
 		decks: data.decks.map(fromBackupDeck),
 		ui: {
@@ -929,6 +959,9 @@ export const fromBackup = (data: Backup, isOnboarding: boolean): PreferencesSche
 		},
 		a11y: {
 			warnNoMediaAlt: data.a11y.warnNoMediaAlt,
+		},
+		composer: {
+			tagGroups: data.composer?.tagGroups ?? [],
 		},
 		moderation: {
 			updatedAt: 0,
@@ -966,6 +999,9 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 		},
 		a11y: {
 			warnNoMediaAlt: data.a11y.warnNoMediaAlt,
+		},
+		composer: {
+			tagGroups: data.composer.tagGroups,
 		},
 		moderation: {
 			hideReposts: data.moderation.hideReposts.map((did) => ({ did })),

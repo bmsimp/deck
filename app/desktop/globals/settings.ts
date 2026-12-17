@@ -14,8 +14,14 @@ export interface ModerationPreferences extends Omit<ModerationOptions, '_filters
 	updatedAt: number;
 }
 
+export interface TagGroup {
+	/** Unique among the groups */
+	name: string;
+	tags: string[];
+}
+
 export interface PreferencesSchema {
-	$version: 13;
+	$version: 14;
 	/** Onboarding mode */
 	onboarding: boolean;
 	/** Deck configuration */
@@ -42,6 +48,11 @@ export interface PreferencesSchema {
 		/** Warn if the media being posted contains no alt text */
 		warnNoMediaAlt: boolean;
 	};
+	/** Composer configuration */
+	composer: {
+		/** Sets of hidden tags that can be added to a post at once */
+		tagGroups: TagGroup[];
+	};
 	/** Content moderation */
 	moderation: ModerationPreferences;
 	/** Language configuration */
@@ -55,7 +66,7 @@ const PREF_KEY = 'rantai_prefs';
 export const preferences = createReactiveLocalStorage<PreferencesSchema>(PREF_KEY, (version, prev) => {
 	if (version === 0) {
 		const object: PreferencesSchema = {
-			$version: 13,
+			$version: 14,
 			onboarding: true,
 			decks: [],
 			ui: {
@@ -67,6 +78,9 @@ export const preferences = createReactiveLocalStorage<PreferencesSchema>(PREF_KE
 			},
 			a11y: {
 				warnNoMediaAlt: true,
+			},
+			composer: {
+				tagGroups: [],
 			},
 			moderation: {
 				updatedAt: 0,
@@ -152,8 +166,14 @@ export const preferences = createReactiveLocalStorage<PreferencesSchema>(PREF_KE
 				}
 			}
 		}
+	}
 
-		_next.$version = 13;
+	if (version < 14) {
+		const _next = prev as PreferencesSchema;
+
+		_next.composer = { tagGroups: [] };
+
+		_next.$version = 14;
 	}
 
 	return prev;

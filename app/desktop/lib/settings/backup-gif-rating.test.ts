@@ -28,6 +28,7 @@ const roundTrip = (gifRating: unknown) => {
 			gifRating,
 		},
 		a11y: { warnNoMediaAlt: true },
+		composer: { tagGroups: [] },
 		moderation: { updatedAt: 0, labels: {}, services: [], keywords: [], hideReposts: [], tempMutes: {} },
 		language: {
 			languages: [],
