@@ -35,7 +35,7 @@ A `PreToolUse` hook denies `worker_done --outcome succeeded` until your PR's `ci
 
 ### Worktree sweep
 
-A `Stop` hook removes Orca worktrees whose PRs have merged (at most every 10 minutes), deletes their local branches and fast-forwards the main checkout. It never removes your own worktree, a running worker's, or one with uncommitted work. After you merge a PR, run `python -I .claude/hooks/sweep-merged-worktrees.py --now` from the main checkout instead of waiting for the hook. See `docs/agents/sweep-merged-worktrees.md`.
+A `Stop` hook removes Orca worktrees whose PRs have merged (at most every 10 minutes), deletes their local branches and fast-forwards the main checkout. It also closes automation chats that have been finished and idle for 30 minutes. It never removes your own worktree, a running worker's, or one with uncommitted work. After you merge a PR, run `python -I .claude/hooks/sweep-merged-worktrees.py --now` from the main checkout instead of waiting for the hook. See `docs/agents/sweep-merged-worktrees.md`.
 
 ### Waiting on Brian
 

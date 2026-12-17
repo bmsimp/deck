@@ -12,9 +12,12 @@ It keeps:
   - detached-HEAD worktrees, and worktrees on dev or trunk;
   - worktrees with a live terminal, a working agent, or an Orca worker
     dispatch that has not settled. One unused PowerShell terminal doesn't
-    count: Orca can open one in every new worktree;
+    count: Orca can open one in every new worktree. Neither does a finished
+    automation chat (see finished_chat);
   - worktrees whose PR is open, closed unmerged, missing, or merged at a
-    different commit than the local HEAD (work added after the merge);
+    different commit than the local HEAD (work added after the merge). A
+    finished automation chat with no PR and no commits of its own, such as
+    triage, is removed;
   - worktrees with tracked changes, or untracked files other than install
     caches (node_modules/, .pnpm-store/, node-compile-cache/).
 
@@ -37,6 +40,7 @@ import time
 REPO = "bmsimp/deck"
 LONG_LIVED = ("dev", "trunk")
 THROTTLE_SECONDS = 10 * 60
+FINISHED_IDLE_SECONDS = 30 * 60
 CACHE_DIRS = {"node_modules", ".pnpm-store", "node-compile-cache"}
 # Dispatch states after which a worker is no longer running. Anything else
 # (ready, running, waiting, an unknown new state) counts as running.
@@ -140,18 +144,53 @@ def running_workspaces():
     return busy
 
 
+def list_activity():
+    return orca_json(["worktree", "ps", "--limit", "500"]).get("worktrees") or []
+
+
+def agents_idle(w):
+    return all((a.get("state") or "").lower() in IDLE_AGENT_STATES for a in w.get("agents") or [])
+
+
+def finished_chat(w, now=None):
+    """True if an Orca automation started this workspace and its agent is finished with it.
+
+    The agent marked it completed, has no turn running or question open, and neither it nor
+    its terminal has done anything for FINISHED_IDLE_SECONDS. Only the agent's own terminal
+    may be open. A missing field means no.
+    """
+    agents = w.get("agents") or []
+    if w.get("automationCreated") is not True or w.get("workspaceStatus") != "completed" or w.get("isPinned"):
+        return False
+    if not agents or not agents_idle(w):
+        return False
+    if (w.get("liveTerminalCount") or 0) > len(agents) or w.get("unverifiableTerminalCount"):
+        return False
+    times = [w.get("lastOutputAt")] + [a.get(key) for a in agents for key in ("stateStartedAt", "updatedAt")]
+    times = [t for t in times if t]
+    now = time.time() if now is None else now
+    return bool(times) and now - max(times) / 1000 >= FINISHED_IDLE_SECONDS
+
+
+def still_finished(path):
+    """Ask Orca again just before a removal, in case someone went back to the chat."""
+    return any(norm(w["path"]) == norm(path) and finished_chat(w) for w in list_activity() if w.get("path"))
+
+
 def activity():
-    """Map normalized path -> reason it is busy, from `orca worktree ps`."""
-    busy = {}
-    for w in orca_json(["worktree", "ps", "--limit", "500"]).get("worktrees") or []:
+    """Return ({normalized path: reason it is busy}, {normalized paths of finished automation chats})."""
+    busy, finished = {}, set()
+    for w in list_activity():
         path = w.get("path")
         if not path:
             continue
-        if any((a.get("state") or "").lower() not in IDLE_AGENT_STATES for a in w.get("agents") or []):
+        if not agents_idle(w):
             busy[norm(path)] = "agent working"
+        elif finished_chat(w):
+            finished.add(norm(path))
         elif (w.get("liveTerminalCount") or 0) > 0 and not only_unused_terminal(path):
             busy[norm(path)] = "live terminal"
-    return busy
+    return busy, finished
 
 
 def only_unused_terminal(path):
@@ -194,6 +233,11 @@ def merged_pr(branch, head):
     return None, f"HEAD moved on after PR #{merged[0]['number']} merged"
 
 
+def own_commits(path):
+    """Count commits that are on neither long-lived branch. A stale ref only counts more."""
+    return int(run(["git", "rev-list", "--count", "HEAD", "--not", *(f"origin/{b}" for b in LONG_LIVED)], path))
+
+
 def branch_exists(main, branch):
     try:
         run(["git", "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], main)
@@ -229,7 +273,7 @@ def sweep(cwd, dry_run=False, now=False):
         return None
     removed, skipped, notes = [], [], []
     worktrees = orca_json(["worktree", "list", "--repo", f"path:{main}"]).get("worktrees") or []
-    busy = activity()
+    busy, finished = activity()
     running = running_workspaces()
 
     for w in worktrees:
@@ -261,28 +305,35 @@ def sweep(cwd, dry_run=False, now=False):
             continue
         head = run(["git", "rev-parse", "HEAD"], path).strip()
         number, why = merged_pr(branch, head)
+        label = f"PR #{number}"
+        if why == "no PR" and norm(path) in finished:
+            commits = own_commits(path)
+            label, why = "finished, no PR", f"no PR, {commits} commits of its own" if commits else None
         if why:
             skipped.append((name, why, why.startswith("HEAD moved on")))
             continue
         why = dirt(path)
         if why:
-            skipped.append((name, f"PR #{number} merged, but {why}", True))
+            skipped.append((name, f"PR #{number} merged, but {why}" if number else f"finished, but {why}", True))
             continue
         if dry_run:
-            removed.append(f"{name} (PR #{number}, dry run)")
+            removed.append(f"{name} ({label}, dry run)")
+            continue
+        if norm(path) in finished and not still_finished(path):
+            skipped.append((name, "in use again", False))
             continue
         result = orca_json(["worktree", "rm", "--worktree", f"path:{path}", "--force", "--delete-branch"],
                            timeout=120)
         outcome = result.get("branchDeleteOutcome") or ("deleted" if result.get("branchDeleted") else None)
         if outcome != "deleted":
-            # The PR merged at exactly this commit and GitHub deleted the remote
-            # branch, so the local branch holds nothing that isn't merged.
+            # The PR merged at exactly this commit, or the branch has no commits
+            # of its own, so it holds nothing that isn't on dev or trunk.
             try:
                 if branch_exists(main, branch):
                     run(["git", "branch", "-D", branch], main)
             except ToolError as e:
                 notes.append(f"kept branch {branch}: {e}")
-        removed.append(f"{name} (PR #{number})")
+        removed.append(f"{name} ({label})")
 
     if removed and not dry_run:
         notes.extend(fast_forward(main))
