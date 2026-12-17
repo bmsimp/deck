@@ -160,7 +160,7 @@ cd app && ./scripts/publish-prod.sh
 
 - Read `CLAUDE.md` and `docs/agents/`. Issues go on **`bmsimp/deck`**, never on `mary-ext/skeetdeck` (the `mary-ext` remote). Never push to `mary-ext`.
 - Use Conventional Commits (`type(scope): subject`) with the Co-Authored-By trailer.
-- Default branch is `trunk`.
+- Default branch is `dev`; `trunk` is what is live. See `docs/agents/release.md`.
 
 ## Known risks (not part of this task)
 

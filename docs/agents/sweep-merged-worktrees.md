@@ -1,6 +1,6 @@
 # Sweep merged worktrees at the end of a turn
 
-When a PR merges, its Orca worktree and local branch should go, and the main checkout's `trunk` should be fast-forwarded (the standard agreed on #34). GitHub deletes the remote branch itself (`delete_branch_on_merge`). Nothing in a Claude session fires when a PR merges on GitHub, so a Claude Code hook sweeps up whatever has already merged each time a session finishes a turn.
+When a PR merges, its Orca worktree and local branch should go, and the main checkout should be fast-forwarded (the standard agreed on #34). GitHub deletes the remote branch itself (`delete_branch_on_merge`). Nothing in a Claude session fires when a PR merges on GitHub, so a Claude Code hook sweeps up whatever has already merged each time a session finishes a turn.
 
 ## What it does
 
@@ -11,14 +11,14 @@ When a PR merges, its Orca worktree and local branch should go, and the main che
 3. Reads what is running from `orca orchestration worker-list --environment local --json` (every page) and `orca worktree ps --json`.
 4. For each worktree, **keeps** it if it is:
    - the main worktree, or the worktree the session is in (the hook's `cwd`);
-   - on a detached HEAD;
+   - on a detached HEAD, or on `dev` or `trunk`;
    - the workspace of a worker dispatch that hasn't settled. Settled means `succeeded`, `failed`, `canceled`, `abandoned`, `stopped` or `blocked`; any other state counts as running. A finished worker keeps its terminal open (`terminalState: retained`), so terminal accounting alone isn't used;
    - showing a live terminal (`liveTerminalCount > 0`) or an agent that isn't `done` in `orca worktree ps`;
    - on a branch with no PR on `bmsimp/deck`, an open PR, or a PR closed unmerged (`gh pr list --head <branch> --state all`);
    - on a branch whose PR merged at a different commit than the local `HEAD`, so work was added after the merge;
    - dirty: `git status --porcelain` shows tracked changes, or untracked files other than install caches (`node_modules/`, `.pnpm-store/`, `node-compile-cache/`).
 5. **Removes** what's left with `orca worktree rm --worktree path:<path> --force --delete-branch --json`. `--force` is there only to discard those caches and stop the retained worker terminals. If Orca keeps the local branch because it can't prove it merged, the hook deletes it with `git branch -D`. That's safe: the PR merged at exactly that commit.
-6. If it removed anything, and the main checkout is on `trunk` with no tracked changes, it runs `git pull --ff-only` there.
+6. If it removed anything, and the main checkout is on `dev` or `trunk` with no tracked changes, it runs `git pull --ff-only` there.
 
 ## After you merge a PR
 
@@ -30,7 +30,7 @@ python -I .claude/hooks/sweep-merged-worktrees.py --now
 
 The Stop hook alone can miss the last merge of a session: if a sweep ran less than 10 minutes earlier, the Stop after the merge is throttled, and the worktree stays until another session finishes a turn. `--now` ignores the throttle and doesn't use up its slot. It keeps everything the hook would keep, prints the full line (including routine keeps), and exits 1 with the error if `gh`, `git` or `orca` fails.
 
-It fast-forwards `trunk` only when it removed a worktree. Otherwise, run `git pull --ff-only` yourself.
+It fast-forwards the main checkout only when it removed a worktree. Otherwise, run `git pull --ff-only` yourself.
 
 ## What you see
 

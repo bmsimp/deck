@@ -1,0 +1,40 @@
+# Releasing `dev` to `trunk`
+
+Merging a release into `trunk` deploys it to `deck.rhinoautomator.com`. An agent can prepare a release; Brian decides when it merges (`docs/agents/merge-policy.md`).
+
+## 1. Open the release PR
+
+```sh
+git fetch origin
+git log --first-parent --oneline origin/trunk..origin/dev   # what would ship
+gh pr create --repo bmsimp/deck --base trunk --head dev --title "release: YYYY-MM-DD"
+```
+
+In the body, list each merged PR in plain words, and call out anything Brian should try by hand: sign-in, stored data, anything visual. Later merges to `dev` join an open release PR, so update the list, or hold merges until it ships.
+
+## 2. Check it
+
+- `ci` is green on the release PR.
+- The `dev` preview loads. Its link is in Cloudflare's comment on the PR. Sign-in with Bluesky doesn't work on previews, because the OAuth client is tied to the production domain.
+
+## 3. Merge it
+
+Use a merge commit. Never squash or rebase a release: `trunk` and `dev` would stop sharing history, and later releases would show old changes as new or conflict.
+
+```sh
+gh pr merge <n> --repo bmsimp/deck --merge --match-head-commit <sha>
+```
+
+`dev` is protected against deletion, so it survives the merge even though GitHub deletes other merged branches.
+
+## 4. Confirm it's live
+
+Check that CI on `trunk` and the Cloudflare production build succeeded, then load the site. Installed copies show the update button once the new version is ready.
+
+## If a release is bad
+
+Roll back to the previous version in the Cloudflare dashboard (Workers > `deck` > Deployments). That is quickest, but the next push to `trunk` deploys over it. Then fix `dev` and release again, or revert the release on `trunk` with a PR. After reverting on `trunk`, revert that revert on `dev` before the next release, or the reverted changes won't ship again.
+
+## Hotfixes
+
+For something broken in production that can't wait for what's on `dev`: branch from `trunk`, open a PR to `trunk`, and Brian merges it. Then bring it back with a PR from `trunk` to `dev`.

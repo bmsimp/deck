@@ -5,11 +5,11 @@ a turn this hook sweeps up whatever has already merged (the cleanup standard
 from bmsimp/deck#34). At most once every 10 minutes, it lists the deck repo's
 Orca worktrees and removes each one whose branch's PR on bmsimp/deck is
 MERGED at exactly the worktree's local HEAD. Then it fast-forwards the main
-checkout's trunk.
+checkout if it is on dev or trunk.
 
 It keeps:
   - the main worktree and the caller's own worktree (the hook's cwd);
-  - detached-HEAD worktrees;
+  - detached-HEAD worktrees, and worktrees on dev or trunk;
   - worktrees with a live terminal, a working agent, or an Orca worker
     dispatch that has not settled;
   - worktrees whose PR is open, closed unmerged, missing, or merged at a
@@ -34,7 +34,7 @@ import tempfile
 import time
 
 REPO = "bmsimp/deck"
-MAIN_BRANCH = "trunk"
+LONG_LIVED = ("dev", "trunk")
 THROTTLE_SECONDS = 10 * 60
 CACHE_DIRS = {"node_modules", ".pnpm-store", "node-compile-cache"}
 # Dispatch states after which a worker is no longer running. Anything else
@@ -225,6 +225,9 @@ def sweep(cwd, dry_run=False, now=False):
         if not branch:
             skipped.append((name, "detached HEAD", False))
             continue
+        if branch in LONG_LIVED:  # a release PR merges `dev` itself
+            skipped.append((name, f"on {branch}", False))
+            continue
         if norm(path) in running:
             skipped.append((name, "worker running", False))
             continue
@@ -251,7 +254,7 @@ def sweep(cwd, dry_run=False, now=False):
         outcome = result.get("branchDeleteOutcome") or ("deleted" if result.get("branchDeleted") else None)
         if outcome != "deleted":
             # The PR merged at exactly this commit and GitHub deleted the remote
-            # branch, so the local branch holds nothing that isn't on trunk.
+            # branch, so the local branch holds nothing that isn't merged.
             try:
                 if branch_exists(main, branch):
                     run(["git", "branch", "-D", branch], main)
@@ -266,13 +269,13 @@ def sweep(cwd, dry_run=False, now=False):
 
 def fast_forward(main):
     branch = run(["git", "branch", "--show-current"], main).strip()
-    if branch != MAIN_BRANCH:
-        return [f"main checkout is on {branch or 'a detached HEAD'}, not {MAIN_BRANCH}; did not pull"]
+    if branch not in LONG_LIVED:
+        return [f"main checkout is on {branch or 'a detached HEAD'}, not dev or trunk; did not pull"]
     if any(line and not line.startswith("??")
            for line in run(["git", "status", "--porcelain"], main).splitlines()):
-        return [f"main checkout has tracked changes; did not pull {MAIN_BRANCH}"]
+        return [f"main checkout has tracked changes; did not pull {branch}"]
     run(["git", "pull", "--ff-only", "--quiet"], main, timeout=60)
-    return [f"fast-forwarded {MAIN_BRANCH}"]
+    return [f"fast-forwarded {branch}"]
 
 
 def summary(removed, kept, notes, notable_only=False):
