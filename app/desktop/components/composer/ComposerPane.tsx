@@ -1406,6 +1406,7 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 								createdAt: record.value.createdAt,
 								text: record.value.text,
 							},
+							editedAt: data.editedAt.value,
 						}}
 						mod={null}
 					/>

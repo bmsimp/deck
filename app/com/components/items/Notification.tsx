@@ -361,6 +361,7 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 										cid: null,
 										// @ts-expect-error
 										indexedAt: null,
+										editedAt: data.editedAt.value,
 										author: {
 											did: author.did,
 											avatar: author.avatar.value,

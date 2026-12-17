@@ -28,6 +28,7 @@ import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
+import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking, useLinking } from '../Link';
 import RichTextRenderer from '../RichTextRenderer';
 import TimeAgo from '../TimeAgo';
@@ -244,6 +245,8 @@ const Post = (props: PostProps) => {
 									</Link>
 								)}
 							</TimeAgo>
+
+							<EditedMarker editedAt={post.editedAt.value} />
 						</div>
 					</div>
 

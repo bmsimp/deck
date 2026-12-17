@@ -22,6 +22,7 @@ import { clsx } from '~/utils/misc';
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
+import EditedMarker from '../EditedMarker';
 import { LINK_POST, Link } from '../Link';
 import TimeAgo from '../TimeAgo';
 import VerificationBadge from '../VerificationBadge';
@@ -92,6 +93,8 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 							{(relative, _absolute) => relative as unknown as JSX.Element}
 						</TimeAgo>
 					</span>
+
+					<EditedMarker editedAt={/* @once */ post.editedAt} />
 				</div>
 
 				{text ? (

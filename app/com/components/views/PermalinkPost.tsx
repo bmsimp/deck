@@ -21,6 +21,7 @@ import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
+import EditedMarker from '../EditedMarker';
 import {
 	LINK_LIST,
 	LINK_POST_LIKED_BY,
@@ -143,8 +144,9 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				))}
 			</div>
 
-			<div class="mb-3">
-				<span class="text-sm text-muted-fg">{formatAbsDateTime(record.value.createdAt)}</span>
+			<div class="mb-3 text-sm text-muted-fg">
+				<span>{formatAbsDateTime(record.value.createdAt)}</span>
+				<EditedMarker editedAt={post.editedAt.value} />
 			</div>
 
 			<hr class="border-divider" />
