@@ -17,7 +17,14 @@ import {
 } from '@atcute/password-session';
 
 import { DEFAULT_MODERATION_LABELER } from '../globals/defaults';
-import { hasChatScope, hasVideoScope, isOAuthSupported, resolveActor, setupOAuth } from '../oauth';
+import {
+	hasChatScope,
+	hasFeedFeedbackScope,
+	hasVideoScope,
+	isOAuthSupported,
+	resolveActor,
+	setupOAuth,
+} from '../oauth';
 import { decodeJwt } from '../utils/jwt';
 import { attachLabelerHeaders } from '../utils/labeler-header';
 
@@ -77,6 +84,8 @@ export interface AgentInstance {
 	getPds: () => string;
 	/** Whether the account granted what uploading videos needs. */
 	canUploadVideo: () => boolean;
+	/** Whether the account granted what sending feedback to feeds needs. */
+	canSendFeedFeedback: () => boolean;
 }
 
 interface StoredAgent {
@@ -398,6 +407,7 @@ export class Multiagent {
 			rpc: this.#createOAuthClient(agent),
 			getPds: () => agent.session.info.aud,
 			canUploadVideo: () => hasVideoScope(agent.session.token.scope),
+			canSendFeedFeedback: () => hasFeedFeedbackScope(agent.session.token.scope),
 		};
 	}
 
@@ -501,6 +511,7 @@ export class Multiagent {
 			rpc: rpc,
 			getPds: () => auth.dispatchUrl,
 			canUploadVideo: () => true,
+			canSendFeedFeedback: () => true,
 		};
 
 		return {

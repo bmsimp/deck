@@ -51,7 +51,7 @@ const buildOnBranch = async (branch: string | undefined) => {
 	return { file: String(asset.source), app };
 };
 
-/** What `deck.rhinoautomator.com` served on 2026-12-17, plus the video upload scopes. */
+/** What `deck.rhinoautomator.com` served on 2026-12-17, plus the video upload and feed feedback scopes. */
 const PRODUCTION_FILE = `{
 	"client_id": "https://deck.rhinoautomator.com/oauth-client-metadata.json",
 	"client_name": "Skeetdeck",
@@ -59,7 +59,7 @@ const PRODUCTION_FILE = `{
 	"redirect_uris": [
 		"https://deck.rhinoautomator.com/oauth/callback"
 	],
-	"scope": "atproto include:app.bsky.authFullApp?aud=did:web:api.bsky.app%23bsky_appview include:chat.bsky.authFullChatClient?aud=did:web:api.bsky.chat%23bsky_chat blob:image/* rpc:app.bsky.actor.getPreferences?aud=* rpc:app.bsky.actor.putPreferences?aud=* rpc:com.atproto.moderation.createReport?aud=* rpc:app.bsky.video.getUploadLimits?aud=* rpc:com.atproto.repo.uploadBlob?aud=* blob:text/vtt transition:generic transition:chat.bsky",
+	"scope": "atproto include:app.bsky.authFullApp?aud=did:web:api.bsky.app%23bsky_appview include:chat.bsky.authFullChatClient?aud=did:web:api.bsky.chat%23bsky_chat blob:image/* rpc:app.bsky.actor.getPreferences?aud=* rpc:app.bsky.actor.putPreferences?aud=* rpc:com.atproto.moderation.createReport?aud=* rpc:app.bsky.video.getUploadLimits?aud=* rpc:com.atproto.repo.uploadBlob?aud=* blob:text/vtt rpc:app.bsky.feed.sendInteractions?aud=* transition:generic transition:chat.bsky",
 	"grant_types": [
 		"authorization_code",
 		"refresh_token"

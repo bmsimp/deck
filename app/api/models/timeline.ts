@@ -28,6 +28,10 @@ export interface EnsuredTimelineItem {
 	post: Post;
 	reply?: EnsuredReplyRef;
 	reason: TimelineItem['reason'];
+	/** What the feed says about the post, to be sent back with feedback */
+	feedContext?: string;
+	/** The request that the feed answered with this post, to be sent back with feedback */
+	reqId?: string;
 }
 
 export const ensureTimelineItem = (item: TimelineItem): EnsuredTimelineItem => {
@@ -35,6 +39,8 @@ export const ensureTimelineItem = (item: TimelineItem): EnsuredTimelineItem => {
 		post: item.post,
 		reply: ensureReplyRef(item.reply),
 		reason: item.reason,
+		feedContext: item.feedContext,
+		reqId: item.reqId,
 	};
 };
 
@@ -46,6 +52,10 @@ export interface SignalizedTimelineItem {
 		parent: SignalizedPost;
 	};
 	reason: TimelineItem['reason'];
+	/** What the feed says about the post, to be sent back with feedback */
+	feedContext?: string;
+	/** The request that the feed answered with this post, to be sent back with feedback */
+	reqId?: string;
 }
 
 export const mergeSignalizedTimelineItem = (
@@ -62,6 +72,8 @@ export const mergeSignalizedTimelineItem = (
 			parent: mergePost(uid, reply.parent, key),
 		},
 		reason: item.reason,
+		feedContext: item.feedContext,
+		reqId: item.reqId,
 	};
 };
 

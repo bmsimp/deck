@@ -46,6 +46,9 @@ export const OAUTH_SCOPE = [
 	'rpc:com.atproto.repo.uploadBlob?aud=*',
 	// Video captions
 	'blob:text/vtt',
+	// Feedback goes to the service that runs the feed, which can be any. The
+	// permission set above only covers sending it to the AppView.
+	'rpc:app.bsky.feed.sendInteractions?aud=*',
 ].join(' ');
 
 /** Transitional scopes, requested once if the server rejects {@link OAUTH_SCOPE} with `invalid_scope`. */

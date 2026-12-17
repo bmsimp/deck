@@ -5,6 +5,11 @@ import { type QueryClient, useQueryClient } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent.ts';
 import { isProfileTempMuted } from '~/api/moderation';
+import {
+	type FeedFeedbackKind,
+	type FeedFeedbackTarget,
+	sendFeedFeedback,
+} from '~/api/mutations/feed-feedback';
 import { isThreadMuted, updateThreadMute } from '~/api/mutations/mute-thread';
 import { updatePostPin } from '~/api/mutations/pin-post';
 import { getProfileKey } from '~/api/queries/get-profile';
@@ -23,6 +28,8 @@ import LaunchIcon from '../../../icons/baseline-launch';
 import LinkIcon from '../../../icons/baseline-link';
 import LockIcon from '../../../icons/baseline-lock';
 import PushPinIcon from '../../../icons/baseline-push-pin';
+import ThumbDownIcon from '../../../icons/baseline-thumb-down';
+import ThumbUpIcon from '../../../icons/baseline-thumb-up';
 import TranslateIcon from '../../../icons/baseline-translate';
 import DeleteOutlinedIcon from '../../../icons/outline-delete';
 import ReportProblemOutlinedIcon from '../../../icons/outline-report-problem';
@@ -35,6 +42,7 @@ import { Flyout } from '../../Flyout';
 
 const DeletePostConfirmDialog = lazy(() => import('../../dialogs/DeletePostConfirmDialog'));
 const DetachQuoteDialog = lazy(() => import('../../dialogs/DetachQuoteDialog'));
+const FeedFeedbackReauthDialog = lazy(() => import('../../dialogs/FeedFeedbackReauthDialog'));
 const HideReplyDialog = lazy(() => import('../../dialogs/HideReplyDialog'));
 const InteractionSettingsDialog = lazy(() => import('../../dialogs/InteractionSettingsDialog'));
 const MuteConfirmDialog = lazy(() => import('../../dialogs/MuteConfirmDialog'));
@@ -43,6 +51,8 @@ const SilenceConfirmDialog = lazy(() => import('../../dialogs/SilenceConfirmDial
 
 export interface PostOverflowActionProps {
 	post: SignalizedPost;
+	/** Where to send feedback about the post, if it's shown by a feed that accepts it */
+	feedback?: FeedFeedbackTarget;
 	onTranslate?: () => void;
 	children: JSX.Element;
 }
@@ -63,6 +73,14 @@ const refreshPinnedPost = async (queryClient: QueryClient, did: Did) => {
 			},
 		}),
 	]);
+};
+
+const sendFeedback = async (target: FeedFeedbackTarget, kind: FeedFeedbackKind) => {
+	const result = await sendFeedFeedback(target, kind);
+
+	if (result === 'not-permitted') {
+		openModal(() => <FeedFeedbackReauthDialog uid={target.uid} />);
+	}
 };
 
 const PostOverflowAction = (props: PostOverflowActionProps) => {
@@ -146,6 +164,40 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 								<span>Translate post</span>
 							</button>
 						)}
+
+						{(() => {
+							const feedback = props.feedback;
+
+							if (feedback) {
+								return (
+									<>
+										<hr class="mx-2 my-1 border-divider" />
+
+										<button
+											onClick={() => {
+												close();
+												sendFeedback(feedback, 'more');
+											}}
+											class={/* @once */ MenuItem()}
+										>
+											<ThumbUpIcon class={/* @once */ MenuItemIcon()} />
+											<span>Show more like this</span>
+										</button>
+
+										<button
+											onClick={() => {
+												close();
+												sendFeedback(feedback, 'less');
+											}}
+											class={/* @once */ MenuItem()}
+										>
+											<ThumbDownIcon class={/* @once */ MenuItemIcon()} />
+											<span>Show less like this</span>
+										</button>
+									</>
+								);
+							}
+						})()}
 
 						<hr class="mx-2 my-1 border-divider" />
 
