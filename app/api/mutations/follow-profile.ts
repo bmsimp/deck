@@ -4,6 +4,7 @@ import type { ResourceUri } from '@atcute/lexicons';
 
 import { multiagent } from '../globals/agent';
 import type { SignalizedProfile } from '../stores/profiles';
+import { forgetFollow } from '../stores/recent-follows';
 import { getCurrentDate, getRecordId } from '../utils/misc';
 import { createToggleMutation } from '../utils/toggle-mutation';
 
@@ -59,6 +60,10 @@ const createProfileFollowMutation = (profile: SignalizedProfile) => {
 const mutations = new WeakMap<SignalizedProfile, ReturnType<typeof createProfileFollowMutation>>();
 
 export const updateProfileFollow = (profile: SignalizedProfile, follow: boolean) => {
+	if (!follow) {
+		forgetFollow(profile.uid, profile.did);
+	}
+
 	let mutate = mutations.get(profile);
 	if (!mutate) {
 		mutations.set(profile, (mutate = createProfileFollowMutation(profile)));

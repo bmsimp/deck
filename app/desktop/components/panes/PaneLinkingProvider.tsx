@@ -23,8 +23,10 @@ import {
 	LINK_PROFILE_KNOWN_FOLLOWERS,
 	LINK_PROFILE_LISTS,
 	LINK_PROFILE_MESSAGE,
+	LINK_PROFILE_STARTER_PACKS,
 	LINK_QUOTE,
 	LINK_REPLY,
+	LINK_STARTER_PACK,
 	LINK_TAG,
 	LinkingContext,
 	type LinkingContextObject,
@@ -56,6 +58,8 @@ const PaneDialogs = {
 	[LINK_PROFILE_FOLLOWS]: lazy(() => import('./dialogs/ProfileFollowsPaneDialog')),
 	[LINK_PROFILE_KNOWN_FOLLOWERS]: lazy(() => import('./dialogs/ProfileKnownFollowersPaneDialog')),
 	[LINK_PROFILE_LISTS]: lazy(() => import('./dialogs/ProfileListsPaneDialog')),
+	[LINK_PROFILE_STARTER_PACKS]: lazy(() => import('./dialogs/ProfileStarterPacksPaneDialog')),
+	[LINK_STARTER_PACK]: lazy(() => import('./dialogs/StarterPackPaneDialog')),
 	[LINK_TAG]: lazy(() => import('./dialogs/HashtagPaneDialog')),
 };
 

@@ -10,6 +10,7 @@ import type {
 	SubjectNotificationSlice,
 } from '~/api/models/notifications';
 import { getInitialPost, getPost, getPostKey } from '~/api/queries/get-post';
+import { getRecordId, getRepoId } from '~/api/utils/misc';
 
 import { Interactive } from '~/com/primitives/interactive';
 
@@ -22,7 +23,7 @@ import PersonAddIcon from '../../icons/baseline-person-add';
 import PersonOffIcon from '../../icons/baseline-person-off';
 import RepeatIcon from '../../icons/baseline-repeat';
 import CircularProgress from '../CircularProgress';
-import { LINK_PROFILE, Link } from '../Link';
+import { LINK_PROFILE, LINK_STARTER_PACK, Link } from '../Link';
 import LiveRing from '../LiveRing';
 import ProfileAvatar from '../ProfileAvatar';
 import VerificationBadge from '../VerificationBadge';
@@ -314,7 +315,15 @@ const renderText = (data: GroupedNotificationSlice) => {
 	} else if (type === 'repost-via-repost') {
 		nodes.push(` reposted your repost`);
 	} else if (type === 'starterpack-joined') {
-		nodes.push(` joined via your starter pack`);
+		nodes.push(
+			` joined via your `,
+			<Link
+				to={{ type: LINK_STARTER_PACK, actor: getRepoId(data.key) as Did, rkey: getRecordId(data.key) }}
+				class="font-bold hover:underline"
+			>
+				starter pack
+			</Link>,
+		);
 	} else if (type === 'verified') {
 		nodes.push(` verified your account`);
 	} else if (type === 'unverified') {

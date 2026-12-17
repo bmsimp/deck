@@ -14,6 +14,12 @@ _Avoid_: Server settings, synced settings, global preferences
 The settings kept only in this browser and shared by every signed-in account.
 _Avoid_: Local preferences, global settings
 
+### People
+
+**Starter pack**:
+A named set of people, with up to three feeds, that its creator shares so others can follow them all at once.
+_Avoid_: Starter list, follow pack
+
 ### Composing
 
 **Hidden tag**:

@@ -8,6 +8,7 @@ import { openModal } from '../../../globals/modals';
 import { getModerationOptions } from '../../../globals/shared';
 import BlockIcon from '../../../icons/baseline-block';
 import LaunchIcon from '../../../icons/baseline-launch';
+import PeopleIcon from '../../../icons/baseline-people';
 import PlaylistAddIcon from '../../../icons/baseline-playlist-add';
 import PoundIcon from '../../../icons/baseline-pound';
 import RepeatIcon from '../../../icons/baseline-repeat';
@@ -20,7 +21,7 @@ import VolumeOffOutlinedIcon from '../../../icons/outline-volume-off';
 import VolumeUpOutlinedIcon from '../../../icons/outline-volume-up';
 import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout } from '../../Flyout';
-import { LINK_PROFILE_FEEDS, LINK_PROFILE_LISTS, useLinking } from '../../Link';
+import { LINK_PROFILE_FEEDS, LINK_PROFILE_LISTS, LINK_PROFILE_STARTER_PACKS, useLinking } from '../../Link';
 
 const AddProfileInListDialog = lazy(() => import('../../dialogs/lists/AddProfileInListDialog'));
 const BlockConfirmDialog = lazy(() => import('../../dialogs/BlockConfirmDialog'));
@@ -95,6 +96,19 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 							>
 								<PoundIcon class={/* @once */ MenuItemIcon()} />
 								<span>View feeds</span>
+							</button>
+						)}
+
+						{associated.value.starterPacks > 0 && (
+							<button
+								onClick={() => {
+									close();
+									linking.navigate({ type: LINK_PROFILE_STARTER_PACKS, actor: did });
+								}}
+								class={/* @once */ MenuItem()}
+							>
+								<PeopleIcon class={/* @once */ MenuItemIcon()} />
+								<span>View starter packs</span>
 							</button>
 						)}
 
