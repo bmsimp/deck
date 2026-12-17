@@ -105,7 +105,8 @@ const GifPicker = (props: GifPickerProps) => {
 						)}
 					</Match>
 
-					<Match when={listing.isFetching || listing.hasNextPage}>
+					{/* Pending but not fetching while offline */}
+					<Match when={listing.isPending || listing.isFetching || listing.hasNextPage}>
 						<div
 							ref={ifIntersect(
 								() => !listing.isFetching && listing.hasNextPage,
