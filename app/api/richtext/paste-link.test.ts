@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { parseRt } from './composer';
+import { getRtText, parseRt } from './composer';
 import { linkSelection } from './paste-link';
 
 // The composer module loads the signed-in accounts from `localStorage` on import.
@@ -71,6 +71,43 @@ describe('linkSelection', () => {
 
 	it('links escaped text as it would be posted', () => {
 		expect(paste('«\\#foo»', 'https://example.com')).toBe('[#foo](https://example.com)');
+	});
+
+	it('does not turn the rest of a word into a mention', () => {
+		const markdown = paste('«user»@example.com', 'https://example.org');
+
+		expect(markdown).toBe('[user](https://example.org)\\@example.com');
+		expect(getRtText(parseRt(markdown!))).toBe('user@example.com');
+		expect(parseRt(markdown!).segments.map((segment) => segment.type)).not.toContain('mention');
+	});
+
+	it('does not turn the rest of a word into a hashtag', () => {
+		const markdown = paste('Learn «C»#now', 'https://example.org');
+
+		expect(markdown).toBe('Learn [C](https://example.org)\\#now');
+		expect(getRtText(parseRt(markdown!))).toBe('Learn C#now');
+		expect(parseRt(markdown!).segments.map((segment) => segment.type)).not.toContain('tag');
+	});
+
+	it('pastes as usual when linking the end of a handle would mention a different one', () => {
+		expect(paste('@alice.example.x«yz»', 'https://example.org')).toBeUndefined();
+	});
+
+	it.each([
+		['«hi» @alice.example #foo', '[hi](https://example.org) @alice.example #foo'],
+		['@alice.example #foo «hi»', '@alice.example #foo [hi](https://example.org)'],
+		['#foo «hi »@alice.example', '#foo [hi](https://example.org) @alice.example'],
+		['@alice.example «hi»\n#foo', '@alice.example [hi](https://example.org)\n#foo'],
+		['«@alice.example» #foo', '[@alice.example](https://example.org) #foo'],
+		// Already a hashtag before linking, so it stays one
+		['«\\\\»#foo', '[\\\\](https://example.org)#foo'],
+	])('links whole words next to mentions and hashtags in %j', (marked, expected) => {
+		expect(paste(marked, 'https://example.org')).toBe(expected);
+	});
+
+	it('links part of a word without escaping when the rest is plain text', () => {
+		expect(paste('«user»@example', 'https://example.org')).toBe('[user](https://example.org)@example');
+		expect(paste('«C»# now', 'https://example.org')).toBe('[C](https://example.org)# now');
 	});
 
 	it('keeps whitespace around the selection out of the link', () => {
