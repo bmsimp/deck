@@ -4,31 +4,70 @@ import type { ChannelMessage } from '~/desktop/lib/messages/channel';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
+import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import TimeAgo from '~/com/components/TimeAgo';
 
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
 
+import { useChannel } from '../contexts/channel';
+import { findMember, getChatName } from '../utils/chat';
 import { formatChatReltime } from '../utils/intl';
 
+import JoinLinkCard from './JoinLinkCard';
 import MessageOverflowAction from './MessageOverflowAction';
 
 /** All props are expected to be static */
 export interface MessageItemProps {
 	convo: SignalizedConvo;
 	item: ChannelMessage;
+	/** First of a run of messages from the same sender */
+	head?: boolean;
+	/** More messages of the same run follow */
 	tail?: boolean;
 }
 
-const MessageItem = ({ convo, item, tail }: MessageItemProps) => {
+const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
+	const { channel } = useChannel();
+
 	const isSender = convo.self.did == item.sender.did;
+
+	// It's clear who the other person is if there's only one
+	const isAttributed = convo.isGroup && !isSender;
+	const sender = () => channel.getProfile(item.sender.did) ?? findMember(convo, item.sender.did);
+
+	const embed = item.embed;
+	const joinLink = embed?.$type === 'chat.bsky.embed.joinLink#view' ? embed : undefined;
 
 	const isDraft = isSender && item.rev === '';
 	const failure = isDraft && item.$failure;
 
 	return (
 		<div class={`px-3` + (tail ? ` mb-1.5` : ` mb-6`)}>
+			{isAttributed && head && (
+				<p class="mb-1 overflow-hidden text-ellipsis whitespace-nowrap pl-10 text-xs font-medium text-muted-fg">
+					{(() => {
+						const profile = sender();
+						return profile ? getChatName(profile) : `Unknown member`;
+					})()}
+				</p>
+			)}
+
 			<div class={`group flex items-center`}>
+				{isAttributed && (
+					<div class="mr-2 h-8 w-8 shrink-0 self-end">
+						{!tail && (
+							<ProfileAvatar
+								uid={convo.uid}
+								did={/* @once */ item.sender.did}
+								src={sender()?.avatar.value}
+								labels={sender()?.labels.value}
+								class="h-8 w-8 rounded-full"
+							/>
+						)}
+					</div>
+				)}
+
 				{isSender && (
 					<>
 						<div class="grow"></div>
@@ -38,15 +77,23 @@ const MessageItem = ({ convo, item, tail }: MessageItemProps) => {
 
 				<div
 					class={
-						`rounded-lg px-3 py-2 text-sm` +
+						`min-w-0 rounded-lg px-3 py-2 text-sm` +
 						(isSender ? ` bg-accent text-white` : ` bg-secondary/30`) +
 						(!tail ? (isSender ? ` rounded-br-none` : ` rounded-bl-none`) : ``) +
 						(isDraft ? ` opacity-60` : ``)
 					}
 				>
-					<div class="whitespace-pre-wrap break-words text-sm">
-						<RichTextRenderer text={/* @once */ item.text} facets={/* @once */ item.facets} />
+					<div class="whitespace-pre-wrap break-words text-sm empty:hidden">
+						{(item.text || !joinLink) && (
+							<RichTextRenderer text={/* @once */ item.text} facets={/* @once */ item.facets} />
+						)}
 					</div>
+
+					{joinLink && (
+						<div class={item.text && `mt-2`}>
+							<JoinLinkCard embed={joinLink} />
+						</div>
+					)}
 				</div>
 
 				{!isSender && (
@@ -72,7 +119,13 @@ const MessageItem = ({ convo, item, tail }: MessageItemProps) => {
 			) : !tail ? (
 				<TimeAgo value={/* @once */ item.sentAt} relative={formatChatReltime}>
 					{(relative) => (
-						<div class={`mt-1.5 text-xs text-muted-fg` + (isSender ? ` text-right` : ` text-left`)}>
+						<div
+							class={
+								`mt-1.5 text-xs text-muted-fg` +
+								(isSender ? ` text-right` : ` text-left`) +
+								(isAttributed ? ` pl-10` : ``)
+							}
+						>
 							{relative()}
 						</div>
 					)}

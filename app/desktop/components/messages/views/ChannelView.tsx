@@ -2,14 +2,16 @@ import { Match, type ResourceOptions, Show, Switch, createResource, onCleanup } 
 
 import { ok } from '@atcute/client';
 
-import { SignalizedConvo, getCachedConvo, mergeConvo } from '~/api/stores/convo';
+import { type SignalizedConvo, getCachedConvo, mergeConvo } from '~/api/stores/convo';
 
 import ChannelHeader from '../components/ChannelHeader';
 import ChannelMessages, { type ChannelMessagesRef } from '../components/ChannelMessages';
 import Composition from '../components/Composition';
 import CompositionBlocked from '../components/CompositionBlocked';
 import CompositionDisabled from '../components/CompositionDisabled';
+import CompositionLocked from '../components/CompositionLocked';
 import FirehoseIndicator from '../components/FirehoseStatus';
+import RequestActions from '../components/RequestActions';
 import { ChannelContext } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
 import type { ViewKind, ViewParams } from '../contexts/router';
@@ -46,7 +48,21 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 					}),
 				);
 
+				onCleanup(
+					firehose.emitter.on('left', (convoId) => {
+						if (convoId === convo.id) {
+							router.back();
+							channels.delete(convoId);
+						}
+					}),
+				);
+
 				const isBlocking = () => {
+					// You can still talk to everyone else in a group
+					if (convo.isGroup) {
+						return false;
+					}
+
 					return convo.recipients.value.every((recipient) => {
 						const viewer = recipient.viewer;
 						return viewer.blocking.value !== undefined || viewer.blockingByList.value !== undefined;
@@ -83,7 +99,14 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 									<Match when={isBlocking()}>
 										<CompositionBlocked />
 									</Match>
+									<Match when={convo.lockStatus !== 'unlocked'}>
+										<CompositionLocked permanent={convo.lockStatus === 'locked-permanently'} />
+									</Match>
 								</Switch>
+
+								<Show when={convo.isRequest}>
+									<RequestActions />
+								</Show>
 
 								<ChannelMessages ref={(ref) => (messagesRef = ref)} />
 							</div>

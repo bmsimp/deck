@@ -1,24 +1,48 @@
 import { batch, createRoot, createSignal, getOwner, onCleanup, runWithOwner } from 'solid-js';
 
+import type { ChatBskyConvoDefs } from '@atcute/bluesky';
 import { type Client, ok } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
 
-import { SignalizedConvo, mergeConvo } from '~/api/stores/convo';
+import { type SignalizedConvo, getCachedConvo, mergeConvo, mergeConvoMember } from '~/api/stores/convo';
 
 import { makeAbortable } from '~/utils/hooks';
 
+import type { ConvoRefresher } from './convo-refresher';
 import type { ChatFirehose, ConvoEvent } from './firehose';
 
-type ChannelEvent = ConvoEvent | MarkReadEvent;
+type ChannelEvent = ConvoEvent | MarkReadEvent | AcceptedEvent | LeftEvent;
+
+/** Conversations the viewer has accepted, or ones still waiting for an answer */
+export type ChannelListingSource = 'inbox' | 'requests';
+
+interface Page {
+	convos: ChatBskyConvoDefs.ConvoView[];
+	/** `null` if we've reached the end */
+	cursor: string | null;
+}
 
 export interface ChannelListingOptions {
 	did: Did;
 	rpc: Client;
 	firehose: ChatFirehose;
+	refresher: ConvoRefresher;
+	source: ChannelListingSource;
 	fetchLimit?: number;
 }
 
-export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: ChannelListingOptions) => {
+export type ChannelListing = ReturnType<typeof createChannelListing>;
+
+export const createChannelListing = ({
+	did,
+	rpc,
+	firehose,
+	refresher,
+	source,
+	fetchLimit = 20,
+}: ChannelListingOptions) => {
+	const isRequests = source === 'requests';
+
 	return createRoot((destroy) => {
 		let init = false;
 
@@ -42,86 +66,210 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 		/** Firehose events we haven't processed because we're currently fetching */
 		let pendingEvents: ChannelEvent[] | undefined;
 
+		/** Conversations we're looking up, to see if they belong in this list */
+		const lookups = new Map<string, symbol>();
+
+		/** Adds a conversation that isn't in this list yet, if it belongs here */
+		const lookUp = (channelId: string, belongs?: (convo: SignalizedConvo) => boolean) => {
+			const token = Symbol();
+			lookups.set(channelId, token);
+
+			refresher.refresh(channelId).then((convo) => {
+				// It has been looked up again, or left in the meantime
+				if (lookups.get(channelId) !== token) {
+					return;
+				}
+
+				lookups.delete(channelId);
+
+				if (convo === undefined) {
+					// We can't tell, let the user try with a refresh
+					setHasNew(true);
+				} else if (convo.isRequest === isRequests && (!belongs || belongs(convo))) {
+					setChannels((channels) => (channels.includes(convo) ? channels : [convo, ...channels]));
+				}
+			});
+		};
+
 		const processFirehoseEvents = (channels: SignalizedConvo[], events: ChannelEvent[]) => {
 			const removedChannels = new Map<string, SignalizedConvo>();
-			const addedChannels: string[] = [];
 
-			let last: { convo: SignalizedConvo; index: number } | undefined;
+			const remove = (channelId: string) => {
+				const convo = channels.find((c) => c.id === channelId);
+
+				lookups.delete(channelId);
+
+				if (convo) {
+					channels = channels.filter((c) => c !== convo);
+				}
+
+				return convo;
+			};
+
+			const moveToTop = (convo: SignalizedConvo) => {
+				if (channels[0] !== convo) {
+					channels = [convo, ...channels.filter((c) => c !== convo)];
+				}
+			};
 
 			for (let idx = 0, len = events.length; idx < len; idx++) {
 				const event = events[idx];
-
-				const type = event.$type;
 				const channelId = event.convoId;
 
-				let convo: SignalizedConvo | undefined;
+				switch (event.$type) {
+					case 'mark-read': {
+						const convo = channels.find((c) => c.id === channelId);
 
-				if (last === undefined || last.convo.id !== channelId) {
-					const index = channels.findIndex((c) => c.id === channelId);
-
-					if (index !== -1) {
-						convo = channels[index];
-						last = { convo, index };
-					} else {
-						// check if it's in the `removedChannels` array
-						const removed = removedChannels.get(channelId);
-
-						if (removed) {
-							convo = removed;
-							last = { convo, index: -1 };
-						}
-					}
-				} else {
-					convo = last.convo;
-				}
-
-				if (type === 'mark-read') {
-					if (convo) {
-						if (convo.lastMessage.peek()?.id === event.messageId) {
+						if (convo && convo.lastMessage.peek()?.id === event.messageId) {
 							convo.unread.value = false;
 						}
+
+						break;
 					}
-				} else if (type === 'chat.bsky.convo.defs#logLeaveConvo') {
-					if (convo) {
-						channels = channels.toSpliced(last!.index, 1);
-						last!.index = -1;
 
-						removedChannels.set(convo.id, convo);
-					}
-				} else if (type === 'chat.bsky.convo.defs#logCreateMessage') {
-					if (convo) {
-						convo.lastMessage.value = event.message;
-						convo.unread.value = true;
+					case 'left':
+					case 'chat.bsky.convo.defs#logLeaveConvo': {
+						const convo = remove(channelId);
 
-						if (last!.index === -1) {
-							removedChannels.delete(convo.id);
-
-							channels = [convo, ...channels];
-							last!.index = 0;
-						} else if (last!.index !== 0) {
-							channels = [convo, ...channels.toSpliced(last!.index, 1)];
-							last!.index = 0;
+						if (convo) {
+							removedChannels.set(channelId, convo);
 						}
-					} else {
-						addedChannels.push(channelId);
+
+						break;
 					}
-				} else if (type === 'chat.bsky.convo.defs#logDeleteMessage') {
-					if (convo) {
-						const convo = last!.convo;
-						if (convo.lastMessage.peek()?.id === event.message.id) {
+
+					case 'accepted':
+					case 'chat.bsky.convo.defs#logAcceptConvo': {
+						if (isRequests) {
+							remove(channelId);
+						} else if (!channels.some((c) => c.id === channelId)) {
+							const convo = getCachedConvo(did, channelId);
+
+							if (convo) {
+								moveToTop(convo);
+							} else {
+								lookUp(channelId);
+							}
+						}
+
+						break;
+					}
+
+					case 'chat.bsky.convo.defs#logBeginConvo': {
+						if (!channels.some((c) => c.id === channelId)) {
+							// Direct conversations only go in the inbox once there's a message
+							lookUp(channelId, (convo) => isRequests || convo.isGroup);
+						}
+
+						break;
+					}
+
+					case 'chat.bsky.convo.defs#logCreateMessage': {
+						const convo = channels.find((c) => c.id === channelId) ?? removedChannels.get(channelId);
+
+						if (convo) {
+							addSender(convo, event);
+
+							convo.lastMessage.value = event.message;
+							convo.unread.value = true;
+
+							removedChannels.delete(channelId);
+							moveToTop(convo);
+						} else {
+							lookUp(channelId);
+						}
+
+						break;
+					}
+
+					case 'chat.bsky.convo.defs#logDeleteMessage': {
+						const convo = channels.find((c) => c.id === channelId) ?? removedChannels.get(channelId);
+
+						if (convo && convo.lastMessage.peek()?.id === event.message.id) {
 							convo.lastMessage.value = event.message;
 						}
-					}
-				} else if (type === 'chat.bsky.convo.defs#logBeginConvo') {
-					// do nothing for this one
-				}
-			}
 
-			if (addedChannels.length !== 0) {
-				setHasNew(true);
+						break;
+					}
+
+					// The refresher updates the conversation for these
+					case 'chat.bsky.convo.defs#logAddMember':
+					case 'chat.bsky.convo.defs#logRemoveMember':
+					case 'chat.bsky.convo.defs#logMemberJoin':
+					case 'chat.bsky.convo.defs#logMemberLeave':
+					case 'chat.bsky.convo.defs#logEditGroup':
+					case 'chat.bsky.convo.defs#logLockConvo':
+					case 'chat.bsky.convo.defs#logLockConvoPermanently':
+					case 'chat.bsky.convo.defs#logUnlockConvo':
+						break;
+
+					// Nothing here shows these
+					case 'chat.bsky.convo.defs#logMuteConvo':
+					case 'chat.bsky.convo.defs#logUnmuteConvo':
+					case 'chat.bsky.convo.defs#logReadConvo':
+					case 'chat.bsky.convo.defs#logReadMessage':
+					case 'chat.bsky.convo.defs#logAddReaction':
+					case 'chat.bsky.convo.defs#logRemoveReaction':
+					case 'chat.bsky.convo.defs#logCreateJoinLink':
+					case 'chat.bsky.convo.defs#logEditJoinLink':
+					case 'chat.bsky.convo.defs#logEnableJoinLink':
+					case 'chat.bsky.convo.defs#logDisableJoinLink':
+					case 'chat.bsky.convo.defs#logIncomingJoinRequest':
+					case 'chat.bsky.convo.defs#logOutgoingJoinRequest':
+					case 'chat.bsky.convo.defs#logApproveJoinRequest':
+					case 'chat.bsky.convo.defs#logRejectJoinRequest':
+					case 'chat.bsky.convo.defs#logWithdrawIncomingJoinRequest':
+					case 'chat.bsky.convo.defs#logWithdrawOutgoingJoinRequest':
+					case 'chat.bsky.convo.defs#logReadJoinRequests':
+						break;
+				}
 			}
 
 			return channels;
+		};
+
+		/** A group only lists some of its members, make sure we know who sent this */
+		const addSender = (
+			convo: SignalizedConvo,
+			{ message, relatedProfiles }: ChatBskyConvoDefs.LogCreateMessage,
+		) => {
+			const sender = message.sender.did;
+			const recipients = convo.recipients.peek();
+
+			if (sender === did || recipients.some((r) => r.did === sender)) {
+				return;
+			}
+
+			const profile = relatedProfiles?.find((p) => p.did === sender);
+			if (profile) {
+				convo.recipients.value = [...recipients, mergeConvoMember(did, profile)];
+			}
+		};
+
+		const fetchPage = async (signal: AbortSignal, cursor?: string): Promise<Page> => {
+			if (isRequests) {
+				const data = await ok(
+					rpc.get('chat.bsky.convo.listConvoRequests', {
+						signal: signal,
+						params: { limit: fetchLimit, cursor },
+					}),
+				);
+
+				// The rest are the viewer's own requests to join a group
+				const convos = data.requests.filter((r) => r.$type === 'chat.bsky.convo.defs#convoView');
+
+				return { convos, cursor: (data.requests.length >= fetchLimit && data.cursor) || null };
+			}
+
+			const data = await ok(
+				rpc.get('chat.bsky.convo.listConvos', {
+					signal: signal,
+					params: { limit: fetchLimit, cursor, status: 'accepted' },
+				}),
+			);
+
+			// If we returned less than the limit, then we reached the end
+			return { convos: data.convos, cursor: (data.convos.length >= fetchLimit && data.cursor) || null };
 		};
 
 		const doInitialLoad = async (refresh = false) => {
@@ -129,21 +277,13 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 
 			// Set fetching state
 			setFetching(!refresh ? FetchState.INITIAL : FetchState.REFRESH);
+			setFailed();
 
 			// Start deferring events from firehose
 			pendingEvents = [];
 
 			try {
-				const data = await ok(
-					rpc.get('chat.bsky.convo.listConvos', {
-						signal: signal,
-						params: {
-							limit: fetchLimit,
-						},
-					}),
-				);
-
-				const convos = data.convos;
+				const { convos, cursor } = await fetchPage(signal);
 
 				// Stop deferring firehose events
 				const events = pendingEvents!;
@@ -155,8 +295,7 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 					// This is a fresh load, so set this to false
 					setHasNew(false);
 
-					// If we returned less than the limit, then we reached the end
-					setCursor((convos.length >= fetchLimit && data.cursor) || null);
+					setCursor(cursor);
 
 					// Process pending firehose events to completion
 					const channels = convos.map((convo) => mergeConvo(did, convo, key));
@@ -191,6 +330,11 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 		const doLoadDownwards = async () => {
 			const curs = cursor();
 
+			// We've never managed to load this list, start over
+			if (curs === undefined && fetching() === undefined) {
+				return doInitialLoad();
+			}
+
 			// Don't fetch if:
 			// - We don't have a cursor (`null` if we've reached the end)
 			// - We're currently fetching something else
@@ -202,22 +346,13 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 
 			// Set fetching state
 			setFetching(FetchState.DOWNWARDS);
+			setFailed();
 
 			// Defer firehose events, in case anything happens to these.
 			pendingEvents = [];
 
 			try {
-				const data = await ok(
-					rpc.get('chat.bsky.convo.listConvos', {
-						signal: signal,
-						params: {
-							limit: fetchLimit,
-							cursor: curs,
-						},
-					}),
-				);
-
-				const convos = data.convos;
+				const { convos, cursor } = await fetchPage(signal, curs);
 
 				// Stop deferring firehose events
 				const events = pendingEvents!;
@@ -226,13 +361,16 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 				batch(() => {
 					const key = Date.now();
 
-					// If we returned less than the limit, then we reached the end
-					setCursor((convos.length >= fetchLimit && data.cursor) || null);
+					setCursor(cursor);
 
 					// Concatenate to existing list, and process deferred events
 					const channels = convos.map((convo) => mergeConvo(did, convo, key));
 
-					setChannels((existing) => processFirehoseEvents([...existing, ...channels], events));
+					setChannels((existing) => {
+						// Some might already be here because something happened in them
+						const added = channels.filter((convo) => !existing.includes(convo));
+						return processFirehoseEvents([...existing, ...added], events);
+					});
 
 					// Reset fetching state
 					setFetching();
@@ -278,31 +416,23 @@ export const createChannelListing = ({ did, rpc, firehose, fetchLimit = 20 }: Ch
 					doInitialLoad();
 
 					runWithOwner(owner, () => {
+						const { emitter } = firehose;
+
+						const handle = (event: ChannelEvent) => {
+							if (pendingEvents) {
+								pendingEvents.push(event);
+								return;
+							}
+
+							setChannels((channels) => processFirehoseEvents(channels, [event]));
+						};
+
+						onCleanup(emitter.on('event', handle));
+						onCleanup(emitter.on('accepted', (convoId) => handle({ $type: 'accepted', convoId })));
+						onCleanup(emitter.on('left', (convoId) => handle({ $type: 'left', convoId })));
 						onCleanup(
-							firehose.emitter.on('event', (event) => {
-								if (pendingEvents) {
-									pendingEvents.push(event);
-									return;
-								}
-
-								setChannels((channels) => processFirehoseEvents(channels, [event]));
-							}),
-						);
-
-						onCleanup(
-							firehose.emitter.on('read', (channelId, messageId) => {
-								const event: MarkReadEvent = {
-									$type: 'mark-read',
-									convoId: channelId,
-									messageId: messageId,
-								};
-
-								if (pendingEvents) {
-									pendingEvents.push(event);
-									return;
-								}
-
-								setChannels((channels) => processFirehoseEvents(channels, [event]));
+							emitter.on('read', (convoId, messageId) => {
+								handle({ $type: 'mark-read', convoId, messageId });
 							}),
 						);
 					});
@@ -318,6 +448,18 @@ export interface MarkReadEvent {
 	$type: 'mark-read';
 	convoId: string;
 	messageId: string;
+}
+
+/** The viewer accepted a conversation from here */
+export interface AcceptedEvent {
+	$type: 'accepted';
+	convoId: string;
+}
+
+/** The viewer left a conversation from here */
+export interface LeftEvent {
+	$type: 'left';
+	convoId: string;
 }
 
 export const enum FetchState {

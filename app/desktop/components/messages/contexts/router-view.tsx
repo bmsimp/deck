@@ -8,6 +8,7 @@ export interface ChatRouterViewProps {
 
 const views: Record<ViewKind, Component<any> | undefined> = {
 	[ViewKind.CHANNEL_LISTING]: lazy(() => import('../views/ChannelListingView')),
+	[ViewKind.REQUESTS]: lazy(() => import('../views/RequestsView')),
 	[ViewKind.CHANNEL]: lazy(() => import('../views/ChannelView')),
 	[ViewKind.NEW_CHANNEL]: lazy(() => import('../views/NewChannelView')),
 	[ViewKind.RESOLVE_CHANNEL]: lazy(() => import('../views/ResolveChannelView')),

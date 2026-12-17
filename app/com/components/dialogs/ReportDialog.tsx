@@ -1,14 +1,15 @@
 import { For, Show, batch, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
-import type { ComAtprotoAdminDefs, ComAtprotoModerationDefs, ComAtprotoRepoStrongRef } from '@atcute/atproto';
+import type { ComAtprotoModerationDefs } from '@atcute/atproto';
 import { ok } from '@atcute/client';
-import type { $type, Did, ResourceUri } from '@atcute/lexicons';
+import type { Did } from '@atcute/lexicons';
 import type { AtprotoAudience } from '@atcute/lexicons/syntax';
 import { createMutation } from '@mary/solid-query';
 
 import { getAccountHandle, multiagent } from '~/api/globals/agent';
 import type { ModerationService } from '~/api/moderation';
+import { type ReportTarget, createReportSubject, getReportServices } from '~/api/moderation/report';
 import { EOF_WS_RE } from '~/api/richtext/composer';
 import { graphemeLen } from '~/api/richtext/intl';
 
@@ -33,6 +34,7 @@ import {
 	ListGroupHeader,
 } from '../../primitives/list-box';
 import { Textarea } from '../../primitives/textarea';
+import CircularProgress from '../CircularProgress';
 
 import DialogOverlay from './DialogOverlay';
 
@@ -41,15 +43,11 @@ const enum ReportType {
 	POST = 1 << 1,
 	LIST = 1 << 2,
 	FEED = 1 << 3,
+	CONVO = 1 << 4,
 }
 
-export type ReportTarget =
-	| { type: 'feed'; uri: ResourceUri; cid: string }
-	| { type: 'list'; uri: ResourceUri; cid: string }
-	| { type: 'post'; uri: ResourceUri; cid: string }
-	| { type: 'profile'; did: Did };
-
 const REPORT_MAPPING: Record<ReportTarget['type'], ReportType> = {
+	convo: ReportType.CONVO,
 	feed: ReportType.FEED,
 	list: ReportType.LIST,
 	post: ReportType.POST,
@@ -65,14 +63,14 @@ interface ReportOption {
 
 const REPORT_OPTIONS: ReportOption[] = [
 	{
-		flags: ReportType.PROFILE,
+		flags: ReportType.PROFILE | ReportType.CONVO,
 		value: 'com.atproto.moderation.defs#reasonMisleading',
 		name: 'Misleading account',
 		desc: 'False claims about identity or affiliation',
 	},
 
 	{
-		flags: ReportType.POST | ReportType.LIST | ReportType.FEED,
+		flags: ReportType.POST | ReportType.LIST | ReportType.FEED | ReportType.CONVO,
 		value: 'com.atproto.moderation.defs#reasonRude',
 		name: 'Anti-social behavior',
 		desc: 'Harassment, trolling or intolerance',
@@ -91,9 +89,15 @@ const REPORT_OPTIONS: ReportOption[] = [
 		name: 'Unwanted sexual content',
 		desc: 'Nudity or adult content not labeled as such',
 	},
+	{
+		flags: ReportType.CONVO,
+		value: 'com.atproto.moderation.defs#reasonSexual',
+		name: 'Unwanted sexual content',
+		desc: 'Sexual messages you didn’t ask for',
+	},
 
 	{
-		flags: ReportType.POST | ReportType.FEED,
+		flags: ReportType.POST | ReportType.FEED | ReportType.CONVO,
 		value: 'com.atproto.moderation.defs#reasonViolation',
 		name: 'Illegal and urgent',
 		desc: 'Glaring violations of law or terms of service',
@@ -105,20 +109,36 @@ const REPORT_OPTIONS: ReportOption[] = [
 		name: 'Spam',
 		desc: 'Excessive mentions or replies',
 	},
+	{
+		flags: ReportType.CONVO,
+		value: 'com.atproto.moderation.defs#reasonSpam',
+		name: 'Spam',
+		desc: 'Unwanted ads, scams or repeated messages',
+	},
 
 	{
-		flags: ReportType.POST | ReportType.PROFILE | ReportType.LIST | ReportType.FEED,
+		flags: ReportType.POST | ReportType.PROFILE | ReportType.LIST | ReportType.FEED | ReportType.CONVO,
 		value: 'com.atproto.moderation.defs#reasonOther',
 		name: 'Other issues',
 		desc: 'Issues not covered by the options above',
 	},
 ];
 
+export interface ReportFollowUp {
+	text: string;
+	failed?: boolean;
+}
+
 export interface ReportDialogProps {
 	/** Expected to be static */
 	uid: Did;
 	/** Expected to be static */
 	report: ReportTarget;
+	/**
+	 * Runs once the report has been sent, and returns what to tell the user about
+	 * it. Expected to be static, and to never fail.
+	 */
+	onSent?: () => Promise<ReportFollowUp[]>;
 }
 
 const DMCA_LINK = 'https://bsky.social/about/support/copyright';
@@ -135,19 +155,28 @@ const enum ReportStep {
 const ReportDialog = (props: ReportDialogProps) => {
 	const uid = props.uid;
 	const report = props.report;
+	const onSent = props.onSent;
 
 	const mask = REPORT_MAPPING[report.type];
 
 	const { disableBackdropClose } = useModalState();
 
-	const [step, setStep] = createSignal(ReportStep.CHOOSE_LABELER);
+	const getServices = () => getReportServices(report, getModerationOptions(uid).services);
+
+	// There's nothing to choose from if only Bluesky can receive this
+	const onlyService = report.type === 'convo' ? getServices()[0] : undefined;
+
+	const [step, setStep] = createSignal(onlyService ? ReportStep.CHOOSE_TYPE : ReportStep.CHOOSE_LABELER);
 
 	const [reason, setReason] = createSignal<ReportOption>();
 	const [explain, setExplain] = createSignal('');
-	const [service, setService] = createSignal<ModerationService>();
+	const [service, setService] = createSignal<ModerationService | undefined>(onlyService);
 
 	const actualExplain = createMemo(() => explain().replace(EOF_WS_RE, ''));
 	const length = createMemo(() => graphemeLen(actualExplain()));
+
+	const [followUps, setFollowUps] = createSignal<ReportFollowUp[]>([]);
+	const [isFollowingUp, setIsFollowingUp] = createSignal(false);
 
 	const formId = getUniqueId();
 
@@ -159,47 +188,38 @@ const ReportDialog = (props: ReportDialogProps) => {
 
 			const { rpc } = await multiagent.connect(uid);
 
-			let subject: $type.enforce<ComAtprotoAdminDefs.RepoRef | ComAtprotoRepoStrongRef.Main>;
-
-			if (report.type === 'profile') {
-				subject = {
-					$type: 'com.atproto.admin.defs#repoRef',
-					did: report.did,
-				};
-			} else {
-				subject = {
-					$type: 'com.atproto.repo.strongRef',
-					uri: report.uri,
-					cid: report.cid,
-				};
-			}
-
 			const proxied = rpc.clone({ proxy: `${$service.did}#atproto_labeler` as AtprotoAudience });
 
 			await ok(
 				proxied.post('com.atproto.moderation.createReport', {
 					input: {
-						subject: subject,
+						subject: createReportSubject(report),
 						reasonType: $type!.value,
 						reason: $explain,
 					},
 				}),
 			);
 		},
-		onSuccess: () => {
+		onSuccess: async () => {
 			setStep(ReportStep.FINISHED);
+
+			if (onSent) {
+				setIsFollowingUp(true);
+				setFollowUps(await onSent());
+				setIsFollowingUp(false);
+			}
 		},
 	}));
 
 	const canGoBack = createMemo(() => {
 		const $step = step();
-		return $step === ReportStep.CHOOSE_TYPE || $step === ReportStep.EXPLAIN;
+		return ($step === ReportStep.CHOOSE_TYPE && !onlyService) || $step === ReportStep.EXPLAIN;
 	});
 
 	return (
 		<DialogOverlay>
 			<fieldset
-				disabled={(disableBackdropClose.value = mutation.isPending)}
+				disabled={(disableBackdropClose.value = mutation.isPending || isFollowingUp())}
 				class={/* @once */ DialogRoot({ size: 'sm', maxHeight: 'sm', fullHeight: true })}
 			>
 				<div class={/* @once */ DialogHeader({ divider: true })}>
@@ -267,7 +287,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 
 								<div class={ListBox}>
 									<For
-										each={getModerationOptions(uid).services}
+										each={getServices()}
 										fallback={
 											<div class={ListBoxItem}>
 												<i class="text-muted-fg">No labelers</i>
@@ -491,6 +511,12 @@ const ReportDialog = (props: ReportDialogProps) => {
 											Your report has been successfully forwarded to <b>{renderServiceName()}</b>.
 										</p>
 									</div>
+
+									{isFollowingUp() && <CircularProgress />}
+
+									<For each={followUps()}>
+										{({ text, failed }) => <p class={`text-sm` + (failed ? ` text-red-500` : ``)}>{text}</p>}
+									</For>
 								</div>
 
 								<div class={/* @once */ DialogActions()}>
