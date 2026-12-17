@@ -42,7 +42,7 @@ def fake_run(pr_json=None, gh_error=None, head=HEAD, branch="chore/x", ahead="2"
         if args[:2] == ["git", "rev-list"]:
             if git_error:
                 raise hook.ToolError(git_error)
-            assert args[2:] == ["--count", "origin/trunk..HEAD"], args
+            assert args[2:] == ["--count", "HEAD", "--not", "origin/trunk", "origin/dev"], args
             return ahead + "\n"
         if args[:2] == ["git", "rev-parse"]:
             return head + "\n"

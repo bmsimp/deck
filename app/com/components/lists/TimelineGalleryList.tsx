@@ -1,16 +1,15 @@
 import { For, Match, Switch, createRenderEffect, untrack } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
-import { type InfiniteData, createInfiniteQuery, createQuery, useQueryClient } from '@mary/solid-query';
+import { createInfiniteQuery, createQuery, useQueryClient } from '@mary/solid-query';
 
 import {
-	type TimelineLatestResult,
-	type TimelinePage,
 	type TimelineParams,
 	getTimeline,
 	getTimelineKey,
 	getTimelineLatest,
 	getTimelineLatestKey,
+	isTimelineStale,
 } from '~/api/queries/get-timeline';
 import { getQueryErrorInfo, resetInfiniteData } from '~/api/utils/query';
 
@@ -24,13 +23,6 @@ export interface TimelineGalleryListProps {
 	uid: Did;
 	params: TimelineParams;
 }
-
-const isTimelineStale = (
-	timelineData: InfiniteData<TimelinePage> | undefined,
-	latestData: TimelineLatestResult | undefined,
-) => {
-	return latestData?.cid && timelineData ? latestData.cid !== timelineData?.pages[0].cid : false;
-};
 
 const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 	const queryClient = useQueryClient();
@@ -77,7 +69,7 @@ const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 			if (length === 1) {
 				queryClient.setQueryData(
 					getTimelineLatestKey(props.uid, props.params),
-					{ cid: pages[0].cid },
+					{ topUri: pages[0].topUri },
 					{ updatedAt: untrack(() => timeline.dataUpdatedAt) },
 				);
 			}
