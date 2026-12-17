@@ -1,21 +1,22 @@
 // https://github.com/bluesky-social/social-app/blob/019aae5f01cb7b503d242917ae0092c2818f3b71/src/lib/hooks/useToggleMutationQueue.ts
 
-interface Task<TState, TArg> {
-	on: boolean;
+interface Task<TState, TArg, TOn> {
+	on: TOn;
 	arg: TArg;
 	res: (state: TState) => void;
 	rej: (e: unknown) => void;
 }
 
-interface TaskQueue<TState, TArg> {
-	curr: Task<TState, TArg> | null;
-	next: Task<TState, TArg> | null;
+interface TaskQueue<TState, TArg, TOn> {
+	curr: Task<TState, TArg, TOn> | null;
+	next: Task<TState, TArg, TOn> | null;
 }
 
-export interface ToggleMutationOptions<TState, TArg = void> {
+/** `TOn` is what can be chosen, for toggles that are more than on or off */
+export interface ToggleMutationOptions<TState, TArg = void, TOn = boolean> {
 	initialState: () => TState;
 	/** `arg` is the value passed alongside the toggle that queued this task */
-	mutate: (prevState: TState, nextIsOn: boolean, arg: TArg) => Promise<TState>;
+	mutate: (prevState: TState, nextIsOn: TOn, arg: TArg) => Promise<TState>;
 	finalize: (finalState: TState) => void;
 }
 
@@ -23,12 +24,12 @@ export class AbortError extends Error {
 	name = 'AbortError';
 }
 
-export const createToggleMutation = <TState, TArg = void>({
+export const createToggleMutation = <TState, TArg = void, TOn = boolean>({
 	initialState,
 	mutate,
 	finalize,
-}: ToggleMutationOptions<TState, TArg>) => {
-	const queue: TaskQueue<TState, TArg> = {
+}: ToggleMutationOptions<TState, TArg, TOn>) => {
+	const queue: TaskQueue<TState, TArg, TOn> = {
 		curr: null,
 		next: null,
 	};
@@ -72,7 +73,7 @@ export const createToggleMutation = <TState, TArg = void>({
 		}
 	};
 
-	const queueToggle = (isOn: boolean, arg: TArg): Promise<TState> => {
+	const queueToggle = (isOn: TOn, arg: TArg): Promise<TState> => {
 		return new Promise((resolve, reject) => {
 			// This is a toggle, so the next queued value can safely replace the queued one.
 			if (queue.next) {

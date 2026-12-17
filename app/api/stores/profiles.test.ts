@@ -38,3 +38,35 @@ describe('mergeProfile pronouns and links', () => {
 		expect(profile.links.value).toEqual([]);
 	});
 });
+
+describe('mergeProfile activity subscriptions', () => {
+	const uid = 'did:plc:subscribersubscribersub1';
+	const subscribed = { activitySubscription: { post: true, reply: false } };
+
+	it('only lets views that can tell remove the subscription', () => {
+		const profile = mergeProfile(uid, detailed({ viewer: subscribed }));
+		expect(profile.viewer.activitySubscription.value).toEqual({ post: true, reply: false });
+
+		// Bluesky leaves it out of these, even when there is a subscription
+		mergeProfile(uid, basic({ viewer: { muted: false } }));
+		expect(profile.viewer.activitySubscription.value).toEqual({ post: true, reply: false });
+
+		mergeProfile(uid, detailed({ viewer: { muted: false } }));
+		expect(profile.viewer.activitySubscription.value).toBeUndefined();
+
+		// The list of subscriptions does include it
+		mergeProfile(uid, basic({ viewer: { activitySubscription: { post: true, reply: true } } }));
+		expect(profile.viewer.activitySubscription.value).toEqual({ post: true, reply: true });
+	});
+
+	it('keeps who the account lets subscribe, which is its followers unless it says otherwise', () => {
+		const profile = mergeProfile(uid, detailed());
+		expect(profile.associated.value.activitySubscription.allowSubscriptions).toBe('followers');
+
+		mergeProfile(uid, basic({ associated: { activitySubscription: { allowSubscriptions: 'mutuals' } } }));
+		expect(profile.associated.value.activitySubscription.allowSubscriptions).toBe('mutuals');
+
+		mergeProfile(uid, basic());
+		expect(profile.associated.value.activitySubscription.allowSubscriptions).toBe('mutuals');
+	});
+});
