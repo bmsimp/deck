@@ -1254,7 +1254,11 @@ const ComposerPane = () => {
 													});
 												}}
 											>
-												<button title="Add GIF..." disabled={images.length > 0} class={toolbarIcon}>
+												<button
+													title="Add GIF..."
+													disabled={images.length > 0 || imageProcessing() > 0}
+													class={toolbarIcon}
+												>
 													<GifBoxOutlinedIcon />
 												</button>
 											</GifFlyout>

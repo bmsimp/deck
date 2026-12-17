@@ -89,7 +89,7 @@ const GifPicker = (props: GifPickerProps) => {
 				</div>
 
 				<Switch>
-					<Match when={listing.error}>
+					<Match when={!listing.isFetching && listing.error}>
 						{(err) => (
 							<GenericErrorView
 								padded
@@ -105,10 +105,10 @@ const GifPicker = (props: GifPickerProps) => {
 						)}
 					</Match>
 
-					<Match when={listing.isPending || listing.isFetchingNextPage || listing.hasNextPage}>
+					<Match when={listing.isFetching || listing.hasNextPage}>
 						<div
 							ref={ifIntersect(
-								() => !listing.isPending && !listing.isFetchingNextPage && listing.hasNextPage,
+								() => !listing.isFetching && listing.hasNextPage,
 								() => listing.fetchNextPage(),
 							)}
 							class="grid h-13 place-items-center"
