@@ -43,6 +43,7 @@ import {
 	PANE_TYPE_USER_SEARCH,
 	type PaneConfig,
 	PaneSize,
+	type PostTypePaneConfig,
 	ProfilePaneTab,
 	SpecificPaneSize,
 } from '~/desktop/globals/panes';
@@ -85,11 +86,31 @@ const basePane = v.object({
 
 type BasePane = v.Infer<typeof basePane>;
 
+/** Missing from backups made before columns had them, and while they're off */
+const gridView = {
+	grid: v.boolean().optional(),
+};
+const postTypeView = {
+	...gridView,
+	postTypes: v
+		.array(v.union(v.literal('photo'), v.literal('video'), v.literal('link'), v.literal('quote')))
+		.optional(),
+};
+
+/** Kept only when they're on, so columns without them back up as they did before */
+const copyColumnView = (pane: PostTypePaneConfig): PostTypePaneConfig => {
+	return {
+		...(pane.postTypes?.length ? { postTypes: [...pane.postTypes] } : {}),
+		...(pane.grid ? { grid: true } : {}),
+	};
+};
+
 const homePane = basePane.extend({
 	type: v.literal('home'),
 	showQuotes: v.boolean(),
 	showReplies: v.union(v.boolean(), v.literal('follows')),
 	showReposts: v.boolean(),
+	...postTypeView,
 });
 
 const notificationPane = basePane.extend({
@@ -158,9 +179,10 @@ const feedPane = basePane.extend({
 		name: v.string(),
 	}),
 	showQuotes: v.boolean(),
-	showReplies: v.boolean(),
+	showReplies: v.union(v.boolean(), v.literal('follows')),
 	showReposts: v.boolean(),
 	infoVisible: v.boolean(),
+	...postTypeView,
 });
 
 const listPane = basePane.extend({
@@ -170,8 +192,9 @@ const listPane = basePane.extend({
 		name: v.string(),
 	}),
 	showQuotes: v.boolean(),
-	showReplies: v.boolean(),
+	showReplies: v.union(v.boolean(), v.literal('follows')),
 	infoVisible: v.boolean(),
+	...postTypeView,
 });
 
 const actorString = v
@@ -197,6 +220,7 @@ const searchPane = basePane.extend({
 			following: v.boolean().optional(),
 		})
 		.optional(),
+	...gridView,
 });
 
 const threadPane = basePane.extend({
@@ -209,6 +233,7 @@ const threadPane = basePane.extend({
 
 const bookmarksPane = basePane.extend({
 	type: v.literal('bookmarks'),
+	...gridView,
 });
 
 const userSearchPane = basePane.extend({
@@ -530,6 +555,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				showReplies: pane.showReplies,
 				showReposts: pane.showReposts,
 				showQuotes: pane.showQuotes,
+				...copyColumnView(pane),
 			};
 		}
 		case 'notifications': {
@@ -621,6 +647,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				showReposts: pane.showReposts,
 				showQuotes: pane.showQuotes,
 				infoVisible: pane.infoVisible,
+				...copyColumnView(pane),
 			};
 		}
 		case 'list': {
@@ -639,6 +666,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				showReplies: pane.showReplies,
 				showQuotes: pane.showQuotes,
 				infoVisible: pane.infoVisible,
+				...copyColumnView(pane),
 			};
 		}
 		case 'search': {
@@ -653,6 +681,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				query: pane.query,
 				sort: pane.sort,
 				filters: getActiveSearchFilters(pane.filters),
+				...copyColumnView(pane),
 			};
 		}
 		case 'thread': {
@@ -678,6 +707,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				title: pane.title,
 				size: fromBackupSpecificPaneSize(pane.size),
 				uid: pane.uid,
+				...copyColumnView(pane),
 			};
 		}
 		case 'user-search': {
@@ -719,6 +749,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				showReplies: pane.showReplies,
 				showReposts: pane.showReposts,
 				showQuotes: pane.showQuotes,
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_NOTIFICATIONS: {
@@ -812,6 +843,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				showReposts: pane.showReposts,
 				showQuotes: pane.showQuotes,
 				infoVisible: pane.infoVisible,
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_LIST: {
@@ -830,6 +862,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				showReplies: pane.showReplies,
 				showQuotes: pane.showQuotes,
 				infoVisible: pane.infoVisible,
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_SEARCH: {
@@ -844,6 +877,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				query: pane.query,
 				sort: pane.sort,
 				filters: getActiveSearchFilters(pane.filters),
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_THREAD: {
@@ -869,6 +903,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				title: pane.title,
 				size: toBackupSpecificPaneSize(pane.size),
 				uid: pane.uid,
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_USER_SEARCH: {

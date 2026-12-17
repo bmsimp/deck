@@ -12,6 +12,7 @@ import {
 	getTimelineKey,
 	getTimelineLatest,
 	getTimelineLatestKey,
+	isFilteredTimeline,
 	isTimelineStale,
 } from '~/api/queries/get-timeline';
 import { resetInfiniteData } from '~/api/utils/query';
@@ -153,6 +154,7 @@ const TimelineList = (props: TimelineListProps) => {
 			hasNewData={isTimelineStale(timeline.data, latest.data)}
 			hasNextPage={timeline.hasNextPage}
 			isFetchingNextPage={timeline.isFetchingNextPage || timeline.isLoading}
+			pages={isFilteredTimeline(props.params) ? (timeline.data?.pages.length ?? 0) : undefined}
 			isRefreshing={timeline.isRefetching}
 			onEndReached={() => timeline.fetchNextPage()}
 			onRefresh={() => {

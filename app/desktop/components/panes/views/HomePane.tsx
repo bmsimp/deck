@@ -2,17 +2,17 @@ import { type JSX, createSignal, lazy } from 'solid-js';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
-import TimelineList from '~/com/components/lists/TimelineList';
-
 import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
-import type { HomePaneConfig } from '../../../globals/panes';
+import { type HomePaneConfig, getColumnViewParams } from '../../../globals/panes';
 import Pane from '../Pane';
 import PaneAside from '../PaneAside';
 import PaneBody from '../PaneBody';
 import { usePaneContext } from '../PaneContext';
+import ColumnTimeline from '../partials/ColumnTimeline';
 
 const GenericPaneSettings = lazy(() => import('../settings/GenericPaneSettings'));
+const ColumnViewSettings = lazy(() => import('../settings/ColumnViewSettings'));
 const HomePaneSettings = lazy(() => import('../settings/HomePaneSettings'));
 
 const HomePane = () => {
@@ -36,7 +36,7 @@ const HomePane = () => {
 			}
 		>
 			<PaneBody>
-				<TimelineList
+				<ColumnTimeline
 					uid={pane.uid}
 					params={{
 						type: 'home',
@@ -44,6 +44,7 @@ const HomePane = () => {
 						showReplies: pane.showReplies,
 						showReposts: pane.showReposts,
 						showQuotes: pane.showQuotes,
+						...getColumnViewParams(pane),
 					}}
 				/>
 			</PaneBody>
@@ -53,6 +54,7 @@ const HomePane = () => {
 				return (
 					<PaneAside onClose={() => setIsSettingsOpen(false)}>
 						<HomePaneSettings />
+						<ColumnViewSettings postTypes />
 						<GenericPaneSettings />
 					</PaneAside>
 				);

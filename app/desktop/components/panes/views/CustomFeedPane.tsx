@@ -8,18 +8,19 @@ import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/g
 import { IconButton } from '~/com/primitives/icon-button';
 
 import { VirtualContainer } from '~/com/components/VirtualContainer';
-import TimelineList from '~/com/components/lists/TimelineList';
 
 import InfoOutlinedIcon from '~/com/icons/outline-info';
 import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
-import type { CustomFeedPaneConfig } from '../../../globals/panes';
+import { type CustomFeedPaneConfig, getColumnViewParams } from '../../../globals/panes';
 import Pane from '../Pane';
 import PaneAside from '../PaneAside';
 import PaneBody from '../PaneBody';
 import { usePaneContext } from '../PaneContext';
+import ColumnTimeline from '../partials/ColumnTimeline';
 import FeedHeader from '../partials/FeedHeader';
 
+const ColumnViewSettings = lazy(() => import('../settings/ColumnViewSettings'));
 const CustomFeedPaneSettings = lazy(() => import('../settings/CustomFeedPaneSettings'));
 const GenericPaneSettings = lazy(() => import('../settings/GenericPaneSettings'));
 
@@ -59,7 +60,7 @@ const CustomFeedPane = () => {
 					}
 				})()}
 
-				<TimelineList
+				<ColumnTimeline
 					uid={pane.uid}
 					params={{
 						type: 'feed',
@@ -67,6 +68,7 @@ const CustomFeedPane = () => {
 						showReplies: pane.showReplies,
 						showReposts: pane.showReposts,
 						showQuotes: pane.showQuotes,
+						...getColumnViewParams(pane),
 					}}
 				/>
 			</PaneBody>
@@ -76,6 +78,7 @@ const CustomFeedPane = () => {
 				return (
 					<PaneAside onClose={() => setIsSettingsOpen(false)}>
 						<CustomFeedPaneSettings />
+						<ColumnViewSettings postTypes />
 						<GenericPaneSettings />
 					</PaneAside>
 				);

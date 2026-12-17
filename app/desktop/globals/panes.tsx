@@ -1,5 +1,7 @@
 import type { Did } from '@atcute/lexicons';
 
+import { type PostType, resolvePostTypes } from '~/api/post-types';
+import type { PostTypeParams } from '~/api/queries/get-timeline';
 import type { SearchFilters } from '~/api/search-filters';
 
 export const PANE_TYPE_HOME = 'home';
@@ -78,7 +80,19 @@ export interface BasePaneConfig {
 	uid: Did;
 }
 
-export interface HomePaneConfig extends BasePaneConfig {
+/** Optional so existing columns need no migration: missing means off */
+export interface GridPaneConfig {
+	/** Shown as a grid view of its photos and videos */
+	grid?: boolean;
+}
+
+/** Optional so existing columns need no migration: missing means off */
+export interface PostTypePaneConfig extends GridPaneConfig {
+	/** The post type filter. Empty shows every kind of post. */
+	postTypes?: PostType[];
+}
+
+export interface HomePaneConfig extends BasePaneConfig, PostTypePaneConfig {
 	readonly type: typeof PANE_TYPE_HOME;
 	showReplies: 'follows' | boolean;
 	showReposts: boolean;
@@ -101,30 +115,30 @@ export interface ProfilePaneConfig extends BasePaneConfig {
 	tabVisible: boolean;
 }
 
-export interface CustomFeedPaneConfig extends BasePaneConfig {
+export interface CustomFeedPaneConfig extends BasePaneConfig, PostTypePaneConfig {
 	readonly type: typeof PANE_TYPE_FEED;
 	feed: {
 		uri: string;
 		name: string;
 	};
-	showReplies: boolean;
+	showReplies: 'follows' | boolean;
 	showReposts: boolean;
 	showQuotes: boolean;
 	infoVisible: boolean;
 }
 
-export interface CustomListPaneConfig extends BasePaneConfig {
+export interface CustomListPaneConfig extends BasePaneConfig, PostTypePaneConfig {
 	readonly type: typeof PANE_TYPE_LIST;
 	list: {
 		uri: string;
 		name: string;
 	};
-	showReplies: boolean;
+	showReplies: 'follows' | boolean;
 	showQuotes: boolean;
 	infoVisible: boolean;
 }
 
-export interface SearchPaneConfig extends BasePaneConfig {
+export interface SearchPaneConfig extends BasePaneConfig, GridPaneConfig {
 	readonly type: typeof PANE_TYPE_SEARCH;
 	query: string;
 	sort: 'top' | 'latest';
@@ -140,7 +154,7 @@ export interface ThreadPaneConfig extends BasePaneConfig {
 	};
 }
 
-export interface BookmarksPaneConfig extends BasePaneConfig {
+export interface BookmarksPaneConfig extends BasePaneConfig, GridPaneConfig {
 	readonly type: typeof PANE_TYPE_BOOKMARKS;
 }
 
@@ -187,4 +201,12 @@ export const getPaneSizeWidth = (size: PaneSize): number => {
 	}
 
 	return 336;
+};
+
+/** What a column's post type filter and grid view add to its timeline, leaving out what's off */
+export const getColumnViewParams = (pane: PostTypePaneConfig & { showQuotes?: boolean }): PostTypeParams => {
+	const grid = !!pane.grid;
+	const postTypes = resolvePostTypes(pane.postTypes, { grid, showQuotes: pane.showQuotes !== false });
+
+	return { ...(postTypes && { postTypes }), ...(grid && { grid: true }) };
 };

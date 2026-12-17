@@ -33,6 +33,7 @@ import {
 	getModerationUI,
 } from '../moderation';
 import { decideMutedWordModeration } from '../moderation/muted-words';
+import { type PostType, hasGridMedia, matchesPostTypes } from '../post-types';
 import type { SearchFilters } from '../search-filters';
 import type { LanguagePreferences } from '../types';
 import { unwrapPostEmbedText } from '../utils/post';
@@ -41,7 +42,18 @@ import { wrapInfiniteQuery } from '../utils/query';
 import _getDid from './_did';
 import { searchPosts } from './search-posts';
 
-export interface HomeTimelineParams {
+/** What a column shows of what it loads. Each is left out while it's off. */
+export interface GridParams {
+	/** Only posts with a photo, video or GIF, as a grid view shows */
+	grid?: true;
+}
+
+export interface PostTypeParams extends GridParams {
+	/** The column's post type filter, as `resolvePostTypes` gives it */
+	postTypes?: PostType[];
+}
+
+export interface HomeTimelineParams extends PostTypeParams {
 	type: 'home';
 	algorithm: 'reverse-chronological' | (string & {});
 	showReplies: 'follows' | boolean;
@@ -49,10 +61,10 @@ export interface HomeTimelineParams {
 	showQuotes: boolean;
 }
 
-export interface FeedTimelineParams {
+export interface FeedTimelineParams extends PostTypeParams {
 	type: 'feed';
 	uri: string;
-	showReplies: boolean;
+	showReplies: 'follows' | boolean;
 	showReposts: boolean;
 	showQuotes: boolean;
 }
@@ -62,10 +74,10 @@ export interface QuoteTimelineParams {
 	uri: string;
 }
 
-export interface ListTimelineParams {
+export interface ListTimelineParams extends PostTypeParams {
 	type: 'list';
 	uri: string;
-	showReplies: boolean;
+	showReplies: 'follows' | boolean;
 	showQuotes: boolean;
 }
 
@@ -76,7 +88,7 @@ export interface ProfileTimelineParams {
 	includePins?: boolean;
 }
 
-export interface SearchTimelineParams {
+export interface SearchTimelineParams extends GridParams {
 	type: 'search';
 	query: string;
 	sort: 'top' | 'latest';
@@ -84,7 +96,7 @@ export interface SearchTimelineParams {
 }
 
 /** The account's bookmarks, newest first */
-export interface BookmarksTimelineParams {
+export interface BookmarksTimelineParams extends GridParams {
 	type: 'bookmarks';
 }
 
@@ -106,6 +118,11 @@ export interface TimelinePage {
 
 export interface TimelineLatestResult {
 	topUri: string | undefined;
+	/**
+	 * For a filtered timeline, the page that was checked: each post's URI in
+	 * order, and whether the column's filters let it through.
+	 */
+	page?: { uri: string; shown: boolean }[];
 }
 
 type PostRecord = AppBskyFeedPost.Main;
@@ -120,70 +137,13 @@ export const getTimeline = wrapInfiniteQuery(
 	async (ctx: QC<ReturnType<typeof getTimelineKey>, string | undefined>) => {
 		const [, uid, params, limit] = ctx.queryKey;
 
-		const { language, moderation } = ctx.meta || {};
-
-		const type = params.type;
-
 		const agent = await multiagent.connect(uid);
-
-		let sliceFilter: SliceFilter | undefined | null;
-		let postFilter: PostFilter | undefined;
-
-		if (type === 'home') {
-			sliceFilter = createHomeSliceFilter(uid, params.showReplies === 'follows');
-
-			postFilter = combine([
-				createHiddenRepostFilter(moderation),
-				createDuplicatePostFilter(),
-
-				!params.showReplies && createHideRepliesFilter(),
-				!params.showQuotes && createHideQuotesFilter(),
-				!params.showReposts && createHideRepostsFilter(),
-
-				createInvalidReplyFilter(),
-				createLabelPostFilter(moderation),
-				createTempMutePostFilter(uid, moderation),
-			]);
-		} else if (type === 'feed' || type === 'list') {
-			sliceFilter = createFeedSliceFilter();
-			postFilter = combine([
-				type === 'feed' && createHiddenRepostFilter(moderation),
-				createDuplicatePostFilter(),
-
-				!params.showReplies && createHideRepliesFilter(),
-				!params.showQuotes && createHideQuotesFilter(),
-				type === 'feed' && !params.showReposts && createHideRepostsFilter(),
-
-				createLanguagePostFilter(language),
-				createLabelPostFilter(moderation),
-				createTempMutePostFilter(uid, moderation),
-			]);
-		} else if (type === 'profile') {
-			const labelFilter = createLabelPostFilter(moderation, params.actor);
-			postFilter = labelFilter;
-
-			if (params.tab === 'posts') {
-				const did = await _getDid(agent.rpc, params.actor);
-				sliceFilter = createProfileSliceFilter(did);
-				postFilter = combine([createInvalidReplyFilter(), labelFilter]);
-			} else if (params.tab === 'likes' || params.tab === 'media') {
-				sliceFilter = null;
-			}
-		} else if (type === 'bookmarks') {
-			// Joining replies to their parents would move them out of the order they were saved in
-			sliceFilter = null;
-			postFilter = combine([createLabelPostFilter(moderation), createTempMutePostFilter(uid, moderation)]);
-		} else {
-			postFilter = createLabelPostFilter(moderation);
-		}
+		const filters = await createTimelineFilters(agent, uid, params, ctx.meta);
 
 		const timeline = await fetchPage(agent, params, limit, ctx.pageParam, ctx);
 
 		const feed = timeline.feed;
-		const result =
-			sliceFilter !== null
-				? createTimelineSlices(uid, feed, sliceFilter, postFilter)
-				: createUnjoinedSlices(uid, feed, postFilter);
+		const result = createSlices(uid, feed, filters);
 
 		const page: TimelinePage = {
 			cursor: timeline.cursor,
@@ -199,15 +159,41 @@ export const getTimeline = wrapInfiniteQuery(
 export const getTimelineLatestKey = (uid: Did, params: TimelineParams) => {
 	return ['getTimelineLatest', uid, params] as const;
 };
-export const getTimelineLatest = async (ctx: QC<ReturnType<typeof getTimelineLatestKey>>) => {
+export const getTimelineLatest = async (
+	ctx: QC<ReturnType<typeof getTimelineLatestKey>>,
+): Promise<TimelineLatestResult> => {
 	const [, uid, params] = ctx.queryKey;
 
 	const agent = await multiagent.connect(uid);
 
-	const timeline = await fetchPage(agent, params, 1, undefined, ctx);
+	if (!isFilteredTimeline(params)) {
+		const timeline = await fetchPage(agent, params, 1, undefined, ctx);
+		const feed = timeline.feed;
+
+		return { topUri: feed.length > 0 ? feed[0].post.uri : undefined };
+	}
+
+	// One post may well be one the column hides, so check a whole page against its filters
+	const filters = await createTimelineFilters(agent, uid, params, ctx.meta);
+	const timeline = await fetchPage(agent, params, MAX_POSTS, undefined, ctx);
 	const feed = timeline.feed;
 
-	return { topUri: feed.length > 0 ? feed[0].post.uri : undefined };
+	const shown = new Set<string>();
+	for (const slice of createSlices(uid, feed, filters)) {
+		for (const item of slice.items) {
+			shown.add(item.post.uri);
+		}
+	}
+
+	return {
+		topUri: feed.length > 0 ? feed[0].post.uri : undefined,
+		page: feed.map((item) => ({ uri: item.post.uri, shown: shown.has(item.post.uri) })),
+	};
+};
+
+/** Whether the column only shows some of what it loads, so few posts may show */
+export const isFilteredTimeline = (params: TimelineParams): boolean => {
+	return ('grid' in params && !!params.grid) || ('postTypes' in params && !!params.postTypes?.length);
 };
 
 /// Whether there are posts newer than the ones the timeline is showing
@@ -215,7 +201,31 @@ export const isTimelineStale = (
 	timelineData: InfiniteData<TimelinePage> | undefined,
 	latestData: TimelineLatestResult | undefined,
 ) => {
-	return latestData?.topUri && timelineData ? latestData.topUri !== timelineData.pages[0].topUri : false;
+	if (!latestData?.topUri || !timelineData) {
+		return false;
+	}
+
+	const knownTop = timelineData.pages[0].topUri;
+	const page = latestData.page;
+
+	if (!page) {
+		return latestData.topUri !== knownTop;
+	}
+
+	const loaded = new Set<string>();
+	for (const { slices } of timelineData.pages) {
+		for (const slice of slices) {
+			for (const item of slice.items) {
+				loaded.add(item.post.uri);
+			}
+		}
+	}
+
+	// Posts below the known top one are older, unless it's no longer there to tell
+	const knownIdx = page.findIndex((entry) => entry.uri === knownTop);
+	const newer = knownIdx === -1 ? page : page.slice(0, knownIdx);
+
+	return newer.some((entry) => entry.shown && !loaded.has(entry.uri));
 };
 
 //// Raw fetch
@@ -364,6 +374,93 @@ const fetchPage = async (
 };
 
 /// Timeline filters
+interface TimelineFilters {
+	/** `null` keeps posts apart instead of joining replies to their parents */
+	slice: SliceFilter | undefined | null;
+	post: PostFilter | undefined;
+}
+
+const createTimelineFilters = async (
+	agent: AgentInstance,
+	uid: Did,
+	params: TimelineParams,
+	meta: QC['meta'],
+): Promise<TimelineFilters> => {
+	const { language, moderation } = meta || {};
+
+	const type = params.type;
+
+	let sliceFilter: SliceFilter | undefined | null;
+	let postFilter: PostFilter | undefined;
+
+	if (type === 'home') {
+		sliceFilter = createHomeSliceFilter(uid, params.showReplies === 'follows');
+
+		postFilter = combine([
+			createHiddenRepostFilter(moderation),
+			createDuplicatePostFilter(),
+
+			!params.showReplies && createHideRepliesFilter(),
+			!params.showQuotes && createHideQuotesFilter(),
+			!params.showReposts && createHideRepostsFilter(),
+			createPostTypeFilter(params),
+
+			createInvalidReplyFilter(),
+			createLabelPostFilter(moderation),
+			createTempMutePostFilter(uid, moderation),
+		]);
+	} else if (type === 'feed' || type === 'list') {
+		const followsOnly = params.showReplies === 'follows';
+
+		sliceFilter = createFeedSliceFilter(uid, followsOnly);
+		postFilter = combine([
+			type === 'feed' && createHiddenRepostFilter(moderation),
+			createDuplicatePostFilter(),
+
+			!params.showReplies && createHideRepliesFilter(),
+			!params.showQuotes && createHideQuotesFilter(),
+			type === 'feed' && !params.showReposts && createHideRepostsFilter(),
+			createPostTypeFilter(params),
+
+			followsOnly && createInvalidReplyFilter(),
+			createLanguagePostFilter(language),
+			createLabelPostFilter(moderation),
+			createTempMutePostFilter(uid, moderation),
+		]);
+	} else if (type === 'profile') {
+		const labelFilter = createLabelPostFilter(moderation, params.actor);
+		postFilter = labelFilter;
+
+		if (params.tab === 'posts') {
+			const did = await _getDid(agent.rpc, params.actor);
+			sliceFilter = createProfileSliceFilter(did);
+			postFilter = combine([createInvalidReplyFilter(), labelFilter]);
+		} else if (params.tab === 'likes' || params.tab === 'media') {
+			sliceFilter = null;
+		}
+	} else if (type === 'bookmarks') {
+		// Joining replies to their parents would move them out of the order they were saved in
+		sliceFilter = null;
+		postFilter = combine([
+			createPostTypeFilter(params),
+			createLabelPostFilter(moderation),
+			createTempMutePostFilter(uid, moderation),
+		]);
+	} else if (type === 'search') {
+		postFilter = combine([createPostTypeFilter(params), createLabelPostFilter(moderation)]);
+	} else {
+		postFilter = createLabelPostFilter(moderation);
+	}
+
+	return { slice: sliceFilter, post: postFilter };
+};
+
+const createSlices = (uid: Did, feed: AppBskyFeedDefs.FeedViewPost[], filters: TimelineFilters) => {
+	return filters.slice !== null
+		? createTimelineSlices(uid, feed, filters.slice, filters.post)
+		: createUnjoinedSlices(uid, feed, filters.post);
+};
+
 type FilterFn<T> = (data: T) => boolean;
 
 const combine = <T>(filters: Array<undefined | false | FilterFn<T>>): FilterFn<T> | undefined => {
@@ -551,6 +648,21 @@ const createTempMutePostFilter = (uid: Did, prefs: ModerationOptions | undefined
 	};
 };
 
+/** Each post is judged on its own, and a repost by the post that was reposted */
+const createPostTypeFilter = (params: PostTypeParams): PostFilter | undefined => {
+	const types = params.postTypes ?? [];
+	const grid = !!params.grid;
+
+	if (types.length === 0 && !grid) {
+		return;
+	}
+
+	return (item) => {
+		const embed = item.post.embed;
+		return matchesPostTypes(embed, types) && (!grid || hasGridMedia(embed));
+	};
+};
+
 const createHideRepliesFilter = (): PostFilter => {
 	return (item) => {
 		const reason = item.reason;
@@ -588,7 +700,11 @@ const createHideQuotesFilter = (): PostFilter => {
 };
 
 //// Slice filters
-const createFeedSliceFilter = (): SliceFilter | undefined => {
+const createFeedSliceFilter = (uid: Did, followsOnly: boolean): SliceFilter | undefined => {
+	const isUnfollowed = (author: SignalizedTimelineItem['post']['author']) => {
+		return author.did !== uid && !author.viewer.following.peek();
+	};
+
 	return (slice) => {
 		const items = slice.items;
 		const first = items[0];
@@ -605,6 +721,12 @@ const createFeedSliceFilter = (): SliceFilter | undefined => {
 			const pViewer = pAuthor.viewer;
 
 			if (rViewer.muted.peek() || pViewer.muted.peek()) {
+				return yankReposts(items);
+			}
+
+			// The same as on Home, where a reposted reply is left alone
+			const isRepost = first.reason?.$type === 'app.bsky.feed.defs#reasonRepost';
+			if (followsOnly && !isRepost && (isUnfollowed(rAuthor) || isUnfollowed(pAuthor))) {
 				return yankReposts(items);
 			}
 		}

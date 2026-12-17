@@ -46,8 +46,13 @@ vi.mock('../globals/platform', () => ({ systemLanguages: ['en'] }));
 const bookmarks: TimelineParams = { type: 'bookmarks' };
 
 let count = 0;
-const createPost = (uid: Did = UID, viewer?: AppBskyFeedDefs.ViewerState) => {
+const createPost = (
+	uid: Did = UID,
+	viewer?: AppBskyFeedDefs.ViewerState,
+	embed?: AppBskyFeedDefs.PostView['embed'],
+) => {
 	return mergePost(uid, {
+		embed,
 		uri: `at://${DID}/app.bsky.feed.post/post${count++}`,
 		cid: CID,
 		author: { did: DID, handle: 'alice.test' },
@@ -239,5 +244,40 @@ describe('an open Bookmarks column', () => {
 
 		expect(getColumn(OTHER_UID, bookmarks).uris).toEqual([theirs.uri]);
 		expect(getColumn(UID, search).uris).toEqual([searched.uri]);
+	});
+});
+
+describe('an open Bookmarks column shown as a grid', () => {
+	const grid: TimelineParams = { type: 'bookmarks', grid: true };
+	const images = {
+		$type: 'app.bsky.embed.images#view' as const,
+		images: [{ thumb: 'https://cdn.test/t.jpg', fullsize: 'https://cdn.test/f.jpg', alt: '' }],
+	} as AppBskyFeedDefs.PostView['embed'];
+
+	it('gets a new bookmark with a photo at the top right away', async () => {
+		const [first, post] = [createPost(UID, undefined, images), createPost(UID, undefined, images)];
+		openColumn(UID, grid, [[first]]);
+
+		await updatePostBookmark(client, post, true);
+
+		expect(getColumn(UID, grid)).toEqual({ uris: [post.uri, first.uri], hasNewData: false });
+	});
+
+	it("doesn't get a bookmark that it wouldn't show", async () => {
+		const first = createPost(UID, undefined, images);
+		openColumn(UID, grid, [[first]]);
+
+		await updatePostBookmark(client, createPost(), true);
+
+		expect(getColumn(UID, grid)).toEqual({ uris: [first.uri], hasNewData: false });
+	});
+
+	it('loses a removed bookmark right away', async () => {
+		const [kept, removed] = [0, 1].map(() => createPost(UID, { bookmarked: true }, images));
+		openColumn(UID, grid, [[removed, kept]]);
+
+		await updatePostBookmark(client, removed, false);
+
+		expect(getColumn(UID, grid)).toEqual({ uris: [kept.uri], hasNewData: false });
 	});
 });

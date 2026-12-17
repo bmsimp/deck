@@ -14,6 +14,16 @@ _Avoid_: Server settings, synced settings, global preferences
 The settings kept only in this browser and shared by every signed-in account.
 _Avoid_: Local preferences, global settings
 
+### Columns
+
+**Post type filter**:
+A column's choice to show only posts with photos, videos, links or quotes. It belongs to one column.
+_Avoid_: Content filter, media filter
+
+**Grid view**:
+A column shown as thumbnails of its photos and videos instead of full posts.
+_Avoid_: Gallery mode (a gallery is a post with many images)
+
 ### People
 
 **Starter pack**:

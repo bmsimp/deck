@@ -4,16 +4,16 @@ import { getActiveSearchFilters } from '~/api/search-filters';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
-import TimelineList from '~/com/components/lists/TimelineList';
-
 import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
-import type { SearchPaneConfig } from '../../../globals/panes';
+import { type SearchPaneConfig, getColumnViewParams } from '../../../globals/panes';
 import Pane from '../Pane';
 import PaneAside from '../PaneAside';
 import PaneBody from '../PaneBody';
 import { usePaneContext } from '../PaneContext';
+import ColumnTimeline from '../partials/ColumnTimeline';
 
+const ColumnViewSettings = lazy(() => import('../settings/ColumnViewSettings'));
 const GenericPaneSettings = lazy(() => import('../settings/GenericPaneSettings'));
 const SearchPaneSettings = lazy(() => import('../settings/SearchPaneSettings'));
 
@@ -39,13 +39,14 @@ const SearchPane = () => {
 			}
 		>
 			<PaneBody>
-				<TimelineList
+				<ColumnTimeline
 					uid={pane.uid}
 					params={{
 						type: 'search',
 						query: transformSearchQuery(pane.query),
 						sort: pane.sort,
 						filters: getActiveSearchFilters(pane.filters),
+						...getColumnViewParams(pane),
 					}}
 				/>
 			</PaneBody>
@@ -56,6 +57,7 @@ const SearchPane = () => {
 				return (
 					<PaneAside onClose={() => setIsSettingsOpen(false)}>
 						<SearchPaneSettings />
+						<ColumnViewSettings />
 						<GenericPaneSettings />
 					</PaneAside>
 				);

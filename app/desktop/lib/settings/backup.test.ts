@@ -155,6 +155,48 @@ describe('columns in a settings backup', () => {
 	});
 
 	it.each([
+		{
+			type: 'home',
+			showReplies: true,
+			showReposts: true,
+			showQuotes: true,
+			postTypes: ['photo', 'quote'],
+			grid: true,
+		},
+		{
+			type: 'feed',
+			feed: { uri: 'at://did:plc:alice/app.bsky.feed.generator/cats', name: 'Cats' },
+			showReplies: 'follows',
+			showReposts: true,
+			showQuotes: false,
+			infoVisible: false,
+			postTypes: ['video'],
+		},
+		{
+			type: 'list',
+			list: { uri: 'at://did:plc:alice/app.bsky.graph.list/friends', name: 'Friends' },
+			showReplies: 'follows',
+			showQuotes: true,
+			infoVisible: true,
+			grid: true,
+		},
+		{ type: 'search', query: 'cats', sort: 'top', grid: true },
+		{ type: 'bookmarks', grid: true },
+	])('keep the post type filter and grid view of a $type column', (extra) => {
+		const pane = { ...base, ...extra };
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
+	it('leave the new column settings out while they are off', () => {
+		const pane = { ...base, type: 'bookmarks' };
+		const file = exportPane(pane);
+
+		expect(file.decks[0].panes[0]).not.toHaveProperty('grid');
+		expect(importFile(file).decks[0].panes).toEqual([pane]);
+	});
+
+	it.each([
 		['an author who is not a handle or DID', { authors: ['alice'] }],
 		['a date that is not a day', { since: 'yesterday' }],
 		['a date that does not exist', { until: '2026-02-31' }],

@@ -22,21 +22,29 @@ const DID = 'did:plc:alicealicealicealicealic';
 const ORIGINAL_CID = 'bafyreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const EDITED_CID = 'bafyreibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 
-const server = vi.hoisted(() => ({ feed: [] as object[], bookmarks: [] as object[] }));
+const server = vi.hoisted(() => ({
+	feed: [] as object[],
+	bookmarks: [] as object[],
+	requests: [] as [name: string, params: object][],
+}));
 
 vi.mock('../globals/agent', () => ({
 	multiagent: {
 		connect: async () => ({
 			rpc: {
-				get: async () => ({
-					ok: true,
-					status: 200,
-					data: {
-						feed: server.feed,
-						posts: server.feed.map((item: any) => item.post),
-						bookmarks: server.bookmarks,
-					},
-				}),
+				get: async (name: string, { params }: { params: object }) => {
+					server.requests.push([name, params]);
+
+					return {
+						ok: true,
+						status: 200,
+						data: {
+							feed: server.feed,
+							posts: server.feed.map((item: any) => item.post),
+							bookmarks: server.bookmarks,
+						},
+					};
+				},
 			},
 		}),
 	},
@@ -84,6 +92,7 @@ const fetchLatest = () => {
 
 afterEach(() => {
 	server.feed = [];
+	server.requests = [];
 });
 
 describe('isTimelineStale', () => {
@@ -353,5 +362,271 @@ describe('bookmarks', () => {
 		server.bookmarks = [bookmark(view('silenced'))];
 
 		expect(await load({ [DID]: Date.now() + 60_000 })).toEqual([]);
+	});
+});
+
+describe('post type filter and grid view', () => {
+	const images = { $type: 'app.bsky.embed.images#view', images: [{ thumb: 't', fullsize: 'f', alt: '' }] };
+	const video = { $type: 'app.bsky.embed.video#view', cid: 'c', playlist: 'p' };
+	const link = {
+		$type: 'app.bsky.embed.external#view',
+		external: { uri: 'https://example.com/article', title: 'Article', description: '' },
+	};
+	const quote = {
+		$type: 'app.bsky.embed.record#view',
+		record: { $type: 'app.bsky.embed.record#viewNotFound', uri: `at://${DID}/app.bsky.feed.post/gone` },
+	};
+	const quoteWithImages = { $type: 'app.bsky.embed.recordWithMedia#view', record: quote, media: images };
+
+	const post = (rkey: string, embed?: object, record?: object) => {
+		const x = item(rkey, ORIGINAL_CID);
+		x.post.embed = embed as any;
+		// The record has the embed too, as the view is made from it
+		const recordEmbed = embed && { $type: (embed as { $type: string }).$type.replace('#view', '') };
+		x.post.record = { ...x.post.record, embed: recordEmbed, ...record };
+		return x;
+	};
+
+	const repost = (x: AppBskyFeedDefs.FeedViewPost): AppBskyFeedDefs.FeedViewPost => ({
+		...x,
+		reason: {
+			$type: 'app.bsky.feed.defs#reasonRepost',
+			by: { did: 'did:plc:bobbobbobbobbobbobbobbob', handle: 'bob.test' },
+			indexedAt: '2026-12-16T11:00:00.000Z',
+		},
+	});
+
+	const feed = (extra: object = {}) =>
+		({
+			type: 'feed',
+			uri: `at://${DID}/app.bsky.feed.generator/cats`,
+			showReplies: true,
+			showReposts: true,
+			showQuotes: true,
+			...extra,
+		}) as TimelineParams;
+
+	const load = async (timeline: TimelineParams) => {
+		const page = await getTimeline({
+			queryKey: getTimelineKey(UID, timeline),
+			signal: new AbortController().signal,
+			pageParam: undefined,
+			direction: 'forward',
+			meta: undefined,
+		} as any);
+
+		return page.slices.flatMap((slice) => slice.items.map((x) => x.post.record.value.text));
+	};
+
+	const everything = () => [
+		post('text'),
+		post('photo', images),
+		post('video', video),
+		post('link', link),
+		post('quote', quote),
+		post('quote+photo', quoteWithImages),
+	];
+
+	it.each<[string, object, string[]]>([
+		['nothing ticked', {}, ['text', 'photo', 'video', 'link', 'quote', 'quote+photo']],
+		['photos', { postTypes: ['photo'] }, ['photo', 'quote+photo']],
+		['videos and links', { postTypes: ['video', 'link'] }, ['video', 'link']],
+		['quotes', { postTypes: ['quote'] }, ['quote', 'quote+photo']],
+		['a grid', { grid: true }, ['photo', 'video', 'quote+photo']],
+		['a grid of quotes', { grid: true, postTypes: ['quote'] }, ['quote+photo']],
+	])('shows only what is asked for: %s', async (_, extra, expected) => {
+		server.feed = everything();
+		expect(await load(feed(extra))).toEqual(expected);
+	});
+
+	it('shows no quote while quotes are hidden, whatever is ticked', async () => {
+		server.feed = everything();
+		expect(await load(feed({ showQuotes: false, postTypes: ['photo', 'quote'] }))).toEqual(['photo']);
+	});
+
+	it('judges a repost by the post that was reposted', async () => {
+		server.feed = [repost(post('reposted video', video)), repost(post('reposted text'))];
+		expect(await load(feed({ postTypes: ['video'] }))).toEqual(['reposted video']);
+	});
+
+	it.each<TimelineParams>([
+		{
+			type: 'home',
+			algorithm: 'reverse-chronological',
+			showReplies: true,
+			showReposts: true,
+			showQuotes: true,
+		},
+		{ type: 'list', uri: `at://${DID}/app.bsky.graph.list/x`, showReplies: true, showQuotes: true },
+		{ type: 'search', query: 'x', sort: 'top' },
+		{ type: 'bookmarks' },
+	])('can show a $type column as a grid', async (timeline) => {
+		server.feed = everything();
+		server.bookmarks = everything().map((x) => ({
+			subject: {},
+			createdAt: '2026-12-17T10:00:00.000Z',
+			item: { $type: 'app.bsky.feed.defs#postView', ...x.post },
+		}));
+
+		expect(await load({ ...timeline, grid: true } as TimelineParams)).toEqual([
+			'photo',
+			'video',
+			'quote+photo',
+		]);
+	});
+
+	it('sends the same requests as before while the new settings are off', async () => {
+		server.feed = everything();
+		await load(feed());
+		await getTimelineLatest({
+			queryKey: getTimelineLatestKey(UID, feed()),
+			signal: new AbortController().signal,
+			meta: undefined,
+		} as any);
+
+		expect(server.requests).toEqual([
+			[
+				'app.bsky.feed.getFeed',
+				{ feed: `at://${DID}/app.bsky.feed.generator/cats`, cursor: undefined, limit: 50 },
+			],
+			[
+				'app.bsky.feed.getFeed',
+				{ feed: `at://${DID}/app.bsky.feed.generator/cats`, cursor: undefined, limit: 1 },
+			],
+		]);
+	});
+
+	describe('checking for new posts', () => {
+		const videos = feed({ postTypes: ['video'] });
+
+		const open = async (timeline: TimelineParams, posts: AppBskyFeedDefs.FeedViewPost[]) => {
+			server.feed = posts;
+			const page = await getTimeline({
+				queryKey: getTimelineKey(UID, timeline),
+				signal: new AbortController().signal,
+				pageParam: undefined,
+				direction: 'forward',
+				meta: undefined,
+			} as any);
+
+			return { pages: [page], pageParams: [undefined] };
+		};
+
+		const check = async (timeline: TimelineParams, posts: AppBskyFeedDefs.FeedViewPost[]) => {
+			server.feed = posts;
+			return getTimelineLatest({
+				queryKey: getTimelineLatestKey(UID, timeline),
+				signal: new AbortController().signal,
+				meta: undefined,
+			} as any);
+		};
+
+		it('fetches a whole page', async () => {
+			await check(videos, [post('top', video)]);
+			expect(server.requests).toEqual([
+				[
+					'app.bsky.feed.getFeed',
+					{ feed: `at://${DID}/app.bsky.feed.generator/cats`, cursor: undefined, limit: 50 },
+				],
+			]);
+		});
+
+		it("doesn't offer new posts that the filter hides", async () => {
+			const timeline = await open(videos, [post('top', video)]);
+			const latest = await check(videos, [post('new text'), post('top', video)]);
+
+			expect(isTimelineStale(timeline, latest)).toBe(false);
+		});
+
+		it('offers a matching new post, even below one the filter hides', async () => {
+			const timeline = await open(videos, [post('top', video)]);
+			const latest = await check(videos, [post('new text'), post('new video', video), post('top', video)]);
+
+			expect(isTimelineStale(timeline, latest)).toBe(true);
+		});
+
+		it('only counts posts above the known top post', async () => {
+			const timeline = await open(videos, [post('top text'), post('old video', video)]);
+			const latest = await check(videos, [post('new text'), post('top text'), post('older video', video)]);
+
+			expect(isTimelineStale(timeline, latest)).toBe(false);
+		});
+
+		it("counts any matching post that isn't loaded when the known top post is gone", async () => {
+			const timeline = await open(videos, [post('top', video), post('second', video)]);
+
+			expect(isTimelineStale(timeline, await check(videos, [post('second', video)]))).toBe(false);
+			expect(
+				isTimelineStale(timeline, await check(videos, [post('second', video), post('other', video)])),
+			).toBe(true);
+		});
+	});
+});
+
+describe('followed replies only', () => {
+	const FOLLOWED = 'did:plc:followedfollowedfollowedf';
+	const STRANGER = 'did:plc:strangerstrangerstrangers';
+
+	const view = (rkey: string, did: string) => ({
+		$type: 'app.bsky.feed.defs#postView' as const,
+		uri: `at://${did}/app.bsky.feed.post/${rkey}`,
+		cid: ORIGINAL_CID,
+		author: {
+			did: did as any,
+			handle: 'someone.test',
+			viewer: did === FOLLOWED ? { following: `at://${UID}/app.bsky.graph.follow/1` } : {},
+		},
+		record: { $type: 'app.bsky.feed.post', text: rkey, createdAt: '2026-12-16T10:00:00.000Z' },
+		indexedAt: '2026-12-16T10:00:00.000Z',
+	});
+
+	const reply = (text: string, to: ReturnType<typeof view> | undefined, parentRef = to) => {
+		const x = item(text, ORIGINAL_CID);
+		const ref = { uri: parentRef!.uri, cid: ORIGINAL_CID };
+		x.post.record = { ...x.post.record, reply: { root: ref, parent: ref } } as any;
+		if (to) {
+			x.reply = { root: to, parent: to } as any;
+		}
+		return x;
+	};
+
+	const load = async (timeline: TimelineParams) => {
+		server.feed = [
+			item('not a reply', ORIGINAL_CID),
+			reply('to followed', view('a', FOLLOWED)),
+			reply('to stranger', view('b', STRANGER)),
+			reply('to self', view('c', UID)),
+			reply('to a missing parent', undefined, view('d', FOLLOWED)),
+		];
+
+		const page = await getTimeline({
+			queryKey: getTimelineKey(UID, timeline),
+			signal: new AbortController().signal,
+			pageParam: undefined,
+			direction: 'forward',
+			meta: undefined,
+		} as any);
+
+		return page.slices.flatMap((slice) => slice.items.map((x) => x.post.record.value.text));
+	};
+
+	it.each<TimelineParams>([
+		{
+			type: 'home',
+			algorithm: 'reverse-chronological',
+			showReplies: 'follows',
+			showReposts: true,
+			showQuotes: true,
+		},
+		{
+			type: 'feed',
+			uri: 'at://x/app.bsky.feed.generator/y',
+			showReplies: 'follows',
+			showReposts: true,
+			showQuotes: true,
+		},
+		{ type: 'list', uri: 'at://x/app.bsky.graph.list/y', showReplies: 'follows', showQuotes: true },
+	])('hide the same replies in $type columns', async (timeline) => {
+		expect(await load(timeline)).toEqual(['not a reply', 'to followed', 'to self']);
 	});
 });
