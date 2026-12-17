@@ -165,7 +165,7 @@ Since #43 the live site is a confidential OAuth client, so accounts stay signed 
 **How it works.** `app/worker/index.ts` is the Worker's script. `assets.run_worker_first` in `app/wrangler.jsonc` sends it only two paths; every other request is served from the static files as before, including the single-page fallback.
 
 - `GET /oauth/jwks.json`: the public half of the key, which the client metadata names as its `jwks_uri`.
-- `POST /oauth/client-assertion`: signs a client assertion for a page on `deck.rhinoautomator.com` that sends a valid DPoP proof. It stores and logs nothing.
+- `POST /oauth/client-assertion`: signs a client assertion for a request with a valid DPoP proof and `deck.rhinoautomator.com` as its `Origin`. The origin check stops other web pages, not other programs (see the ADR). It stores and logs nothing.
 
 The key is one Worker secret, **`OAUTH_PRIVATE_KEY`**: an ES256 (P-256) private key as a JWK. `secrets.required` in `app/wrangler.jsonc` makes a deploy without it fail, which leaves the old version live. Previews don't need it: `secrets` isn't inherited by the `previews` block, and previews aren't confidential clients.
 

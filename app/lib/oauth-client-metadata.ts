@@ -11,7 +11,8 @@ import {
 } from '../worker/oauth-client';
 
 /**
- * Single source of truth for the atproto OAuth client.
+ * Single source of truth for the atproto OAuth client's metadata. The clients
+ * themselves are defined in `worker/oauth-client.ts`, which the Worker shares.
  *
  * The plugin below emits `oauth-client-metadata.json` into the build output and
  * exposes the same values to the app as `import.meta.env.VITE_OAUTH_*`, so the
@@ -59,8 +60,13 @@ export const OAUTH_DECLARED_SCOPE = [
 export const OAUTH_DEV_HOST = '127.0.0.1';
 
 /** @param branch the branch Cloudflare is building, if any */
+const getClient = (branch: string | undefined) => {
+	return branch === 'dev' ? DEV_PREVIEW_CLIENT : PRODUCTION_CLIENT;
+};
+
+/** @param branch the branch Cloudflare is building, if any */
 const createClientMetadata = (branch: string | undefined) => {
-	const { origin, name, confidential } = branch === 'dev' ? DEV_PREVIEW_CLIENT : PRODUCTION_CLIENT;
+	const { origin, name, confidential } = getClient(branch);
 
 	const auth = confidential
 		? {
@@ -101,7 +107,7 @@ export const createLoopbackClientId = (redirectUri: string) => {
 export const oauthClientMetadata = (): Plugin => {
 	const branch = process.env.WORKERS_CI_BRANCH;
 	const metadata = createClientMetadata(branch);
-	const client = branch === 'dev' ? DEV_PREVIEW_CLIENT : PRODUCTION_CLIENT;
+	const client = getClient(branch);
 
 	return {
 		name: 'oauth-client-metadata',

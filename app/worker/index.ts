@@ -14,6 +14,7 @@ import {
 	verifySignature,
 } from './jwt';
 import {
+	CLIENT_ASSERTION_TYPE,
 	OAUTH_CLIENT_ASSERTION_PATH,
 	OAUTH_JWKS_PATH,
 	OAUTH_METADATA_PATH,
@@ -30,8 +31,6 @@ const APP_ORIGIN = PRODUCTION_CLIENT.origin;
 const CLIENT_ID = APP_ORIGIN + OAUTH_METADATA_PATH;
 const CLIENT_ASSERTION_URL = APP_ORIGIN + OAUTH_CLIENT_ASSERTION_PATH;
 
-const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
-
 /** How long an assertion is valid for. */
 const ASSERTION_LIFETIME = 60;
 /** How far a DPoP proof's `iat` may be from now, either way. */
@@ -41,8 +40,8 @@ const json = (body: unknown, status: number, headers?: Record<string, string>): 
 	return Response.json(body, { status, headers });
 };
 
-/** Never says why: the reason may be about the secret. */
-const serverError = (headers?: Record<string, string>): Response => {
+/** The signing key is missing or unusable. Never says why: the reason may be about the secret. */
+const keyUnavailable = (headers?: Record<string, string>): Response => {
 	console.error(`OAuth signing key missing or unusable`);
 	return json({ error: 'server_error' }, 500, headers);
 };
@@ -64,7 +63,7 @@ const handleKeySet = async (request: Request, env: Env): Promise<Response> => {
 
 	const key = await loadKey(env);
 	if (key === undefined) {
-		return serverError(headers);
+		return keyUnavailable(headers);
 	}
 
 	return json(
@@ -93,7 +92,8 @@ const checkProof = async (proof: string | null): Promise<string | undefined> => 
 
 	if (
 		header.typ !== 'dpop+jwt' ||
-		header.alg !== 'ES256' ||
+		// Proofs are checked with the same algorithm the Worker signs with.
+		header.alg !== OAUTH_SIGNING_ALG ||
 		jwk === undefined ||
 		// A public key only
 		(typeof header.jwk === 'object' && header.jwk !== null && 'd' in header.jwk)
@@ -144,6 +144,8 @@ const handleClientAssertion = async (request: Request, env: Env): Promise<Respon
 		return json({ error: 'method_not_allowed' }, 405, { ...headers, allow: 'POST' });
 	}
 
+	// Stops other web pages from using the endpoint. It isn't access control:
+	// any program can send this header. See ADR 0003.
 	if (request.headers.get('origin') !== APP_ORIGIN) {
 		return json({ error: 'forbidden' }, 403, headers);
 	}
@@ -166,7 +168,7 @@ const handleClientAssertion = async (request: Request, env: Env): Promise<Respon
 
 	const key = await loadKey(env);
 	if (key === undefined) {
-		return serverError(headers);
+		return keyUnavailable(headers);
 	}
 
 	const iat = Math.floor(Date.now() / 1_000);

@@ -15,6 +15,8 @@ import {
 	createAuthorizationUrl,
 } from '@atcute/oauth-browser-client';
 
+import { CLIENT_ASSERTION_TYPE } from '../worker/oauth-client';
+
 // These come from `lib/oauth-client-metadata.ts`, the same source as the
 // generated `oauth-client-metadata.json`.
 export const OAUTH_SCOPE = import.meta.env.VITE_OAUTH_SCOPE;
@@ -57,8 +59,6 @@ export const resolveActor = (actor: ActorIdentifier): Promise<ResolvedActor> => 
  * client (the live site). Empty for public clients.
  */
 const CLIENT_ASSERTION_URL = import.meta.env.VITE_OAUTH_CLIENT_ASSERTION_URL;
-
-const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 
 /**
  * Asks the Worker to sign a client assertion for the authorization server

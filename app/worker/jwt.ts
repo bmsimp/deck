@@ -1,8 +1,10 @@
 // The little JWT and JWK handling the Worker needs, with Web Crypto only.
 // Only ES256 (ECDSA on P-256 with SHA-256) is supported.
 
-export const ES256 = { name: 'ECDSA', namedCurve: 'P-256' } as const;
-const SIGN = { name: 'ECDSA', hash: 'SHA-256' } as const;
+/** Web Crypto parameters to import a P-256 key. */
+const P256_KEY = { name: 'ECDSA', namedCurve: 'P-256' } as const;
+/** Web Crypto parameters to sign or verify with ES256. */
+const ES256_SIGNATURE = { name: 'ECDSA', hash: 'SHA-256' } as const;
 
 /** A P-256 coordinate or private scalar: 32 bytes in base64url. */
 const KEY_PART = /^[A-Za-z0-9_-]{43}$/;
@@ -91,7 +93,7 @@ export const readSigningKey = async (secret: string | undefined): Promise<Signin
 
 	let privateKey: CryptoKey;
 	try {
-		privateKey = await crypto.subtle.importKey('jwk', { ...publicJwk, d }, ES256, false, ['sign']);
+		privateKey = await crypto.subtle.importKey('jwk', { ...publicJwk, d }, P256_KEY, false, ['sign']);
 	} catch {
 		throw new Error(`the signing key can't be imported`);
 	}
@@ -107,7 +109,7 @@ export const signJwt = async (
 	const encode = (part: object) => toBase64Url(encoder.encode(JSON.stringify(part)));
 
 	const input = `${encode(header)}.${encode(payload)}`;
-	const signature = await crypto.subtle.sign(SIGN, key, encoder.encode(input));
+	const signature = await crypto.subtle.sign(ES256_SIGNATURE, key, encoder.encode(input));
 
 	return `${input}.${toBase64Url(new Uint8Array(signature))}`;
 };
@@ -149,8 +151,8 @@ export const decodeJwt = (jwt: string): DecodedJwt | undefined => {
 /** Checks an ES256 signature made by `jwk`. */
 export const verifySignature = async (jwt: DecodedJwt, jwk: PublicJwk): Promise<boolean> => {
 	try {
-		const key = await crypto.subtle.importKey('jwk', jwk, ES256, false, ['verify']);
-		return await crypto.subtle.verify(SIGN, key, jwt.signature, jwt.input);
+		const key = await crypto.subtle.importKey('jwk', jwk, P256_KEY, false, ['verify']);
+		return await crypto.subtle.verify(ES256_SIGNATURE, key, jwt.signature, jwt.input);
 	} catch {
 		return false;
 	}

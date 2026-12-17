@@ -37,3 +37,5 @@ export const OAUTH_CLIENT_ASSERTION_PATH = '/oauth/client-assertion';
 
 /** The algorithm of the signing key. */
 export const OAUTH_SIGNING_ALG = 'ES256';
+
+export const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';

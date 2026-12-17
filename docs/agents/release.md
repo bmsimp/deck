@@ -33,9 +33,9 @@ Check that CI on `trunk` and the Cloudflare production build succeeded, then loa
 
 ## If a release is bad
 
-Roll back to the previous version in the Cloudflare dashboard (Workers > `deck` > Deployments). That is quickest, but the next push to `trunk` deploys over it.
+Roll back to the previous version in the Cloudflare dashboard (Workers > `deck` > Deployments). That is quickest, but the next push to `trunk` deploys over it. Then fix `dev` and release again, or revert the release on `trunk` with a PR. After reverting on `trunk`, revert that revert on `dev` before the next release, or the reverted changes won't ship again.
 
-**Never roll back past the release that made the live site a confidential OAuth client (bmsimp/deck#43).** Older builds are public clients, and every account that has refreshed its session since would be signed out on its next refresh. Rolling back over a later release is fine. See `docs/adr/0003-confidential-oauth-client.md`. Then fix `dev` and release again, or revert the release on `trunk` with a PR. After reverting on `trunk`, revert that revert on `dev` before the next release, or the reverted changes won't ship again.
+**Never roll back past the first release that made the live site a confidential OAuth client** (the release that includes bmsimp/deck#43). Older builds are public clients, and every account that has refreshed its session since would be signed out on its next refresh. Rolling back to a later release is fine. See `docs/adr/0003-confidential-oauth-client.md`.
 
 ## Hotfixes
 
