@@ -2,7 +2,7 @@ import { For } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
-import type { ThreadData } from '~/api/models/threads';
+import type { HiddenThreadItem, ThreadData, ThreadItem } from '~/api/models/threads';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
 import { LINK_POST, Link } from '../../Link';
@@ -10,18 +10,22 @@ import { VirtualContainer } from '../../VirtualContainer';
 import EmbedRecordBlocked from '../../embeds/EmbedRecordBlocked';
 import Post from '../../items/Post';
 
+import { createThreadItems } from './thread-items';
+
 export interface FlattenedThreadProps {
 	data: ThreadData;
 }
 
 const FlattenedThread = (props: FlattenedThreadProps) => {
+	const { items, reveal } = createThreadItems(() => props.data);
+
 	return (
 		<For
 			each={(() => {
-				const descendants = props.data.descendants;
+				const descendants = items();
 
 				const seen = new Set<string>();
-				const array: ThreadData['descendants'] = [];
+				const array: (ThreadItem | HiddenThreadItem)[] = [];
 
 				for (let i = 0, il = descendants.length; i < il; i++) {
 					const x = descendants[i];
@@ -49,6 +53,17 @@ const FlattenedThread = (props: FlattenedThreadProps) => {
 						<VirtualContainer estimateHeight={98.8}>
 							<Post interactive post={post} prev next={hasNext} />
 						</VirtualContainer>
+					);
+				}
+
+				if (type === 'hidden') {
+					return (
+						<div class="flex items-center justify-between gap-4 border-b border-divider px-4 py-3 text-sm">
+							<span class="text-muted-fg">Reply hidden by the thread's author</span>
+							<button onClick={() => reveal(x.item.uri)} class="shrink-0 text-accent hover:underline">
+								Show
+							</button>
+						</div>
 					);
 				}
 

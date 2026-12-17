@@ -4,6 +4,16 @@ import * as TID from '@atcute/tid';
 
 import { dequal } from '~/utils/dequal';
 
+import {
+	type EmbeddingRule,
+	type InteractionSettings,
+	type ReplyRule,
+	areQuotesDisabled,
+	buildEmbeddingRules,
+	buildGateRules,
+	parseGateRules,
+} from './interaction-settings';
+
 /**
  * Reading and editing the raw list of account preferences.
  *
@@ -37,6 +47,8 @@ export interface AccountPreferences {
 	mutedWords: MutedWord[];
 	/** Hide verification badges next to names. */
 	hideVerificationBadges: boolean;
+	/** Who can interact with new posts. Missing means that the account never chose. */
+	interactionDefaults: InteractionSettings | undefined;
 }
 
 /**
@@ -48,6 +60,7 @@ export type PreferencesEdit = (prefs: RawPreference[]) => RawPreference[];
 
 const TYPE_ADULT_CONTENT = 'app.bsky.actor.defs#adultContentPref';
 const TYPE_CONTENT_LABEL = 'app.bsky.actor.defs#contentLabelPref';
+const TYPE_INTERACTION = 'app.bsky.actor.defs#postInteractionSettingsPref';
 const TYPE_LABELERS = 'app.bsky.actor.defs#labelersPref';
 const TYPE_MUTED_WORDS = 'app.bsky.actor.defs#mutedWordsPref';
 const TYPE_VERIFICATION = 'app.bsky.actor.defs#verificationPrefs';
@@ -55,6 +68,7 @@ const TYPE_VERIFICATION = 'app.bsky.actor.defs#verificationPrefs';
 const USED_TYPES = new Set([
 	TYPE_ADULT_CONTENT,
 	TYPE_CONTENT_LABEL,
+	TYPE_INTERACTION,
 	TYPE_LABELERS,
 	TYPE_MUTED_WORDS,
 	TYPE_VERIFICATION,
@@ -93,6 +107,16 @@ const isContentLabel: Predicate = (pref) => {
 		typeof pref.label === 'string' &&
 		typeof pref.visibility === 'string' &&
 		(pref.labelerDid === undefined || typeof pref.labelerDid === 'string')
+	);
+};
+
+const isInteraction: Predicate = (pref) => {
+	const isRules = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(isObject));
+
+	return (
+		pref.$type === TYPE_INTERACTION &&
+		isRules(pref.threadgateAllowRules) &&
+		isRules(pref.postgateEmbeddingRules)
 	);
 };
 
@@ -174,7 +198,19 @@ export const parsePreferences = (prefs: RawPreference[]): AccountPreferences => 
 		adultContentEnabled: prefs.findLast(isAdultContent)?.enabled === true,
 		mutedWords: getMutedWordItems(prefs).filter(isMutedWord),
 		hideVerificationBadges: prefs.findLast(isVerification)?.hideBadges === true,
+		interactionDefaults: parseInteractionDefaults(prefs),
 	};
+};
+
+const parseInteractionDefaults = (prefs: RawPreference[]): InteractionSettings | undefined => {
+	const pref = prefs.findLast(isInteraction);
+
+	return (
+		pref && {
+			gate: parseGateRules(pref.threadgateAllowRules as ReplyRule[] | undefined),
+			quotesDisabled: areQuotesDisabled(pref.postgateEmbeddingRules as EmbeddingRule[] | undefined),
+		}
+	);
 };
 
 // #endregion
@@ -210,6 +246,29 @@ export const setHideVerificationBadges = (hide: boolean): PreferencesEdit => {
 		}
 
 		return replaceSingle(prefs, TYPE_VERIFICATION, isVerification, { hideBadges: hide });
+	};
+};
+
+export const setInteractionDefaults = ({ gate, quotesDisabled }: InteractionSettings): PreferencesEdit => {
+	const allow = buildGateRules(gate);
+	const next: InteractionSettings = { gate: parseGateRules(allow), quotesDisabled };
+
+	return (prefs) => {
+		if (dequal(parseInteractionDefaults(prefs), next)) {
+			return prefs;
+		}
+
+		const replaced = replaceSingle(prefs, TYPE_INTERACTION, isInteraction, {
+			threadgateAllowRules: allow,
+			postgateEmbeddingRules: buildEmbeddingRules(quotesDisabled),
+		});
+
+		// Leaving the rules out is what lets everyone reply
+		if (!allow) {
+			delete replaced[replaced.length - 1].threadgateAllowRules;
+		}
+
+		return replaced;
 	};
 };
 

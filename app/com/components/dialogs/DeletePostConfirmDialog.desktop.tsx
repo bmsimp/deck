@@ -1,12 +1,13 @@
 import { createEffect, createSignal } from 'solid-js';
 
-import type { AppBskyEmbedExternal, AppBskyEmbedImages, AppBskyFeedThreadgate } from '@atcute/bluesky';
+import type { AppBskyEmbedExternal, AppBskyEmbedImages } from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 import type { Blob as AtBlob, ResourceUri } from '@atcute/lexicons';
 import { type InfiniteData, createMutation } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
 import type { ThreadData } from '~/api/models/threads';
+import { canLimitReplies, getInteractionSettings } from '~/api/mutations/update-gates';
 import { getGifUserAlt } from '~/api/queries/get-gifs';
 import { getPost, getPostKey } from '~/api/queries/get-post';
 import type { getPostThreadKey } from '~/api/queries/get-post-thread';
@@ -18,11 +19,10 @@ import { getRecordId } from '~/api/utils/misc';
 
 import { type ComposedImage, getImageFromBlob } from '~/utils/image';
 import { modelChecked } from '~/utils/input';
-import { mapDefined } from '~/utils/misc';
 import { signal } from '~/utils/signals';
 
 import { useComposer } from '~/desktop/components/composer/ComposerContext';
-import type { ComposedGif, GateState } from '~/desktop/components/composer/utils/state';
+import type { ComposedGif } from '~/desktop/components/composer/utils/state';
 
 import { closeModal, useModalState } from '../../globals/modals';
 import { SnippetType, detectSnippet } from '../../lib/snippet';
@@ -134,10 +134,10 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 			mutationFn: async () => {
 				const post = props.post;
 				const record = post.record.value;
-				const threadgate = post.threadgate.value?.record as AppBskyFeedThreadgate.Main | undefined;
 
 				const uid = post.uid;
 				const agent = await multiagent.connect(uid);
+				const settings = await getInteractionSettings(post);
 
 				let externalEmbed: AppBskyEmbedExternal.External | undefined;
 				let recordEmbedUri: ResourceUri | undefined;
@@ -231,7 +231,8 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 							_parsed: null,
 						},
 					],
-					gate: parseGateRules(threadgate?.allow),
+					gate: canLimitReplies(post) ? settings.gate : undefined,
+					quotesDisabled: settings.quotesDisabled,
 				});
 			},
 		};
@@ -287,29 +288,3 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 };
 
 export default DeletePostConfirmDialog;
-
-type Rule = NonNullable<AppBskyFeedThreadgate.Main['allow']>[number];
-
-const parseGateRules = (rules: Rule[] | undefined): GateState => {
-	if (rules) {
-		if (rules.length === 1) {
-			const rule = rules[0];
-
-			if (rule.$type === 'app.bsky.feed.threadgate#followingRule') {
-				return { type: 'f' };
-			}
-			if (rule.$type === 'app.bsky.feed.threadgate#mentionRule') {
-				return { type: 'm' };
-			}
-		}
-
-		return {
-			type: 'c',
-			follows: rules.some((r) => r.$type === 'app.bsky.feed.threadgate#followingRule'),
-			mentions: rules.some((r) => r.$type === 'app.bsky.feed.threadgate#mentionRule'),
-			lists: mapDefined(rules, (r) => (r.$type === 'app.bsky.feed.threadgate#listRule' ? r.list : undefined)),
-		};
-	}
-
-	return { type: 'e' };
-};

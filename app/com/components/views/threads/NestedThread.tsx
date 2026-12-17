@@ -2,7 +2,7 @@ import { For, type JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
-import { LineType, type ThreadData, type ThreadItem } from '~/api/models/threads';
+import { type HiddenThreadItem, LineType, type ThreadData, type ThreadItem } from '~/api/models/threads';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
 import ArrowLeftIcon from '../../../icons/baseline-arrow-left';
@@ -10,19 +10,23 @@ import { LINK_POST, Link } from '../../Link';
 import { VirtualContainer } from '../../VirtualContainer';
 import PostTreeItem from '../../items/PostTreeItem';
 
+import { createThreadItems } from './thread-items';
+
 export interface NestedThreadProps {
 	data: ThreadData;
 }
 
 const NestedThread = (props: NestedThreadProps) => {
+	const { items, reveal } = createThreadItems(() => props.data);
+
 	return (
 		<div class="flex flex-col px-3 py-2 empty:hidden">
-			<For each={props.data.descendants}>
+			<For each={items()}>
 				{(x) => {
 					return (
 						<VirtualContainer estimateHeight={66} class="flex min-w-0">
 							{/* @once */ renderLines(x)}
-							<div class="min-w-0 grow">{/* @once */ renderItem(x)}</div>
+							<div class="min-w-0 grow">{/* @once */ renderItem(x, reveal)}</div>
 						</VirtualContainer>
 					);
 				}}
@@ -33,7 +37,7 @@ const NestedThread = (props: NestedThreadProps) => {
 
 export default NestedThread;
 
-const renderItem = (x: ThreadItem) => {
+const renderItem = (x: ThreadItem | HiddenThreadItem, reveal: (uri: string) => void) => {
 	const type = x.type;
 
 	if (type === 'post') {
@@ -59,6 +63,18 @@ const renderItem = (x: ThreadItem) => {
 		);
 	}
 
+	if (type === 'hidden') {
+		return (
+			<div class="flex h-9 items-center gap-2 text-sm text-muted-fg">
+				<div class="h-5 w-5 shrink-0 rounded-full bg-muted"></div>
+				<span>reply hidden by the thread's author.</span>
+				<button onClick={() => reveal(x.item.uri)} class="text-accent hover:underline">
+					show
+				</button>
+			</div>
+		);
+	}
+
 	if (type === 'block') {
 		const uri = x.item.uri;
 
@@ -79,7 +95,7 @@ const renderItem = (x: ThreadItem) => {
 	return null;
 };
 
-const renderLines = (x: ThreadItem) => {
+const renderLines = (x: ThreadItem | HiddenThreadItem) => {
 	const nodes: JSX.Element = [];
 	const lines = x.lines;
 

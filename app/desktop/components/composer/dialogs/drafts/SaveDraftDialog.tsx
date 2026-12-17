@@ -2,6 +2,8 @@ import { createSignal } from 'solid-js';
 
 import * as TID from '@atcute/tid';
 
+import type { GateState } from '~/api/interaction-settings';
+
 import { closeModal } from '~/com/globals/modals';
 
 import { model, modelChecked } from '~/utils/input';
@@ -15,13 +17,22 @@ import Checkbox from '~/com/components/inputs/Checkbox';
 
 import { useComposer } from '../../ComposerContext';
 import { type ComposerDraft, getDraftDb } from '../../utils/draft-db';
-import type { GateState } from '../../utils/state';
 
-const serializeGateState = (state: GateState): GateState => {
+const serializeGateState = (state: GateState | undefined): GateState | undefined => {
+	if (!state) {
+		return undefined;
+	}
+
 	const type = state.type;
 
 	if (type === 'c') {
-		return { type: type, mentions: state.mentions, follows: state.follows, lists: [...state.lists] };
+		return {
+			type: type,
+			mentions: state.mentions,
+			follows: state.follows,
+			followers: state.followers,
+			lists: [...state.lists],
+		};
 	}
 
 	return { type: type };
@@ -83,6 +94,7 @@ const SaveDraftDialog = (props: SaveDraftDialogProps) => {
 					};
 				}),
 				gate: serializeGateState(state.gate),
+				quotesDisabled: state.quotesDisabled,
 			},
 		};
 

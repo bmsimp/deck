@@ -236,7 +236,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 			{(() => {
 				const threadgate = unwrapThreadgateRecord(post.threadgate.value);
 				if (threadgate) {
-					const { follow, mention, lists } = threadgate;
+					const { follow, follower, mention, lists } = threadgate;
 
 					const nodes: JSX.Element[] = [];
 					const handle = `@${author.handle.value}`;
@@ -247,6 +247,10 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 						nodes.push(`${handle}'s follows can reply`);
 					} else if (mention) {
 						nodes.push(`Users mentioned can reply`);
+					}
+
+					if (follower) {
+						nodes.push(`${handle}'s followers can reply`);
 					}
 
 					if (lists && lists.length > 0) {
@@ -322,6 +326,7 @@ const unwrapThreadgateRecord = (threadgate?: AppBskyFeedDefs.ThreadgateView) => 
 
 	let mention = false;
 	let follow = false;
+	let follower = false;
 	let lists = threadgate.lists;
 
 	for (let idx = 0, len = rules.length; idx < len; idx++) {
@@ -330,6 +335,8 @@ const unwrapThreadgateRecord = (threadgate?: AppBskyFeedDefs.ThreadgateView) => 
 
 		if (type === 'app.bsky.feed.threadgate#followingRule') {
 			follow = true;
+		} else if (type === 'app.bsky.feed.threadgate#followerRule') {
+			follower = true;
 		} else if (type === 'app.bsky.feed.threadgate#mentionRule') {
 			mention = true;
 		}
@@ -338,6 +345,7 @@ const unwrapThreadgateRecord = (threadgate?: AppBskyFeedDefs.ThreadgateView) => 
 	return {
 		mention: mention,
 		follow: follow,
+		follower: follower,
 		lists: lists,
 	};
 };

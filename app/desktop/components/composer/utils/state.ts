@@ -3,6 +3,7 @@ import { unwrap } from 'solid-js/store';
 import type { Did, ResourceUri } from '@atcute/lexicons';
 
 import { systemLanguages } from '~/api/globals/platform';
+import type { GateState } from '~/api/interaction-settings';
 import { type PreliminaryRichText, getRtLength, parseRt } from '~/api/richtext/composer';
 
 import type { PreferencesSchema } from '~/desktop/globals/settings';
@@ -10,27 +11,6 @@ import type { PreferencesSchema } from '~/desktop/globals/settings';
 import type { ComposedImage } from '~/utils/image';
 import type { Signal } from '~/utils/signals';
 import type { ComposedVideo } from '~/utils/video';
-
-export interface GateStateEveryone {
-	type: 'e';
-}
-
-export interface GateStateMentionedOnly {
-	type: 'm';
-}
-
-export interface GateStateFollowedOnly {
-	type: 'f';
-}
-
-export interface GateStateCustom {
-	type: 'c';
-	mentions: boolean;
-	follows: boolean;
-	lists: ResourceUri[];
-}
-
-export type GateState = GateStateEveryone | GateStateMentionedOnly | GateStateFollowedOnly | GateStateCustom;
 
 export interface ParsedPost {
 	t: string;
@@ -69,8 +49,10 @@ export interface ComposerState {
 	reply: string | undefined;
 	/** Posts to send, up to a max of 9 posts */
 	posts: PostState[];
-	/** Interaction gating set for the thread */
-	gate: GateState;
+	/** Who can reply to the thread, `undefined` uses the default of the account we're posting from */
+	gate: GateState | undefined;
+	/** Whether nobody can quote the posts, `undefined` uses that account's default too */
+	quotesDisabled: boolean | undefined;
 }
 
 export const getComposerLanguage = (preferences: PreferencesSchema) => {
@@ -107,7 +89,8 @@ export const createComposerState = (preferences: PreferencesSchema): ComposerSta
 	return {
 		author: undefined,
 		reply: undefined,
-		gate: { type: preferences.ui.defaultReplyGate },
+		gate: undefined,
+		quotesDisabled: undefined,
 		posts: [createPostState(preferences)],
 	};
 };

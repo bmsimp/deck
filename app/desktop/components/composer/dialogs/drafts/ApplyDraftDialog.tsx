@@ -1,5 +1,7 @@
 import { createSignal } from 'solid-js';
 
+import type { GateState } from '~/api/interaction-settings';
+
 import { modelChecked } from '~/utils/input';
 import { signal } from '~/utils/signals';
 
@@ -8,7 +10,7 @@ import Checkbox from '~/com/components/inputs/Checkbox';
 
 import { useComposer } from '../../ComposerContext';
 import { type ComposerDraft, type SerializedPostState, getDraftDb } from '../../utils/draft-db';
-import type { GateState, PostState } from '../../utils/state';
+import type { PostState } from '../../utils/state';
 
 export interface ApplyDraftDialogProps {
 	draft: ComposerDraft;
@@ -37,7 +39,11 @@ const hydratePostState = (state: SerializedPostState): PostState => {
 	};
 };
 
-const hydrateGateState = (state: GateState): GateState => {
+const hydrateGateState = (state: GateState | undefined): GateState | undefined => {
+	if (!state) {
+		return undefined;
+	}
+
 	const type = state.type;
 
 	if (type === 'c') {
@@ -45,6 +51,7 @@ const hydrateGateState = (state: GateState): GateState => {
 			type: type,
 			follows: state.follows,
 			mentions: state.mentions,
+			followers: state.followers,
 			lists: state.lists,
 		};
 	}
@@ -86,6 +93,7 @@ const ApplyDraftDialog = (props: ApplyDraftDialogProps) => {
 					reply: state.reply,
 					posts: state.posts.map((post) => hydratePostState(post)),
 					gate: hydrateGateState(state.gate),
+					quotesDisabled: state.quotesDisabled,
 				});
 
 				if (shouldRemove) {

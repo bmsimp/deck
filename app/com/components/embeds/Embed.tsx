@@ -98,6 +98,9 @@ const renderRecord = (
 	if (type === 'app.bsky.embed.record#viewNotFound') {
 		return <EmbedRecordNotFound type={/* @once */ getCollectionMapping(view.uri)} />;
 	}
+	if (type === 'app.bsky.embed.record#viewDetached') {
+		return renderUnsupported(`Removed by author`);
+	}
 	if (type === 'app.bsky.embed.record#viewBlocked') {
 		return <EmbedRecordBlocked record={view} />;
 	}

@@ -4,6 +4,7 @@ import type { Did } from '@atcute/lexicons';
 import { EQUALS_DEQUAL } from '~/utils/dequal';
 import { type Signal, signal } from '~/utils/signals';
 
+import { mergeHiddenReplies } from './hidden-replies';
 import { type SignalizedProfile, mergeProfile } from './profiles';
 
 type Post = AppBskyFeedDefs.PostView;
@@ -44,6 +45,8 @@ export class SignalizedPost {
 		readonly replyDisabled: Signal<PostViewer['replyDisabled']>;
 		readonly threadMuted: Signal<PostViewer['threadMuted']>;
 		readonly pinned: Signal<PostViewer['pinned']>;
+		/** Never set for the post's author, who can always quote it */
+		readonly embeddingDisabled: Signal<PostViewer['embeddingDisabled']>;
 	};
 
 	$truncated?: boolean;
@@ -72,6 +75,7 @@ export class SignalizedPost {
 			replyDisabled: signal(post.viewer?.replyDisabled),
 			threadMuted: signal(post.viewer?.threadMuted),
 			pinned: signal(post.viewer?.pinned),
+			embeddingDisabled: signal(post.viewer?.embeddingDisabled),
 		};
 	}
 }
@@ -136,6 +140,11 @@ export const mergePost = (uid: Did, post: Post, key?: number) => {
 		val.viewer.replyDisabled.value = post.viewer?.replyDisabled;
 		val.viewer.threadMuted.value = post.viewer?.threadMuted;
 		val.viewer.pinned.value = post.viewer?.pinned;
+		val.viewer.embeddingDisabled.value = post.viewer?.embeddingDisabled;
+	}
+
+	if (!(post.record as PostRecord).reply) {
+		mergeHiddenReplies(post.uri, post.threadgate);
 	}
 
 	return val;

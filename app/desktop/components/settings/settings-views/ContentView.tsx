@@ -52,6 +52,7 @@ const LanguageView = () => {
 
 						<SelectionItem
 							title="Who can reply to my posts"
+							description="For accounts without a default of their own, which can be set in the account's settings"
 							value={ui.defaultReplyGate}
 							options={getReplyGateOptions()}
 							onChange={(next) => (ui.defaultReplyGate = next)}

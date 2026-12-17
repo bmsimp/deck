@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { InteractionSettings } from './interaction-settings';
 import {
 	type RawPreference,
 	addLabeler,
@@ -10,6 +11,7 @@ import {
 	sanitizeMutedWordValue,
 	setAdultContentEnabled,
 	setHideVerificationBadges,
+	setInteractionDefaults,
 	setLabelVisibility,
 	updateMutedWord,
 } from './preferences';
@@ -416,5 +418,60 @@ describe('sanitizeMutedWordValue', () => {
 		[' trim ', 'trim'],
 	])('turns %j into %j', (value, expected) => {
 		expect(sanitizeMutedWordValue(value)).toBe(expected);
+	});
+});
+
+describe('default interaction settings', () => {
+	const followerRule = { $type: 'app.bsky.feed.threadgate#followerRule' };
+	const disableRule = { $type: 'app.bsky.feed.postgate#disableRule' };
+
+	const followersOnly: InteractionSettings = {
+		gate: { type: 'c', mentions: false, follows: false, followers: true, lists: [] },
+		quotesDisabled: true,
+	};
+
+	it('tells an account that never chose from one that lets everyone interact', () => {
+		expect(parsePreferences(UNRELATED).interactionDefaults).toBeUndefined();
+
+		expect(parsePreferences([defs('postInteractionSettingsPref', {})]).interactionDefaults).toEqual({
+			gate: { type: 'e' },
+			quotesDisabled: false,
+		});
+	});
+
+	it('reads them', () => {
+		const pref = defs('postInteractionSettingsPref', {
+			threadgateAllowRules: [followerRule],
+			postgateEmbeddingRules: [disableRule],
+		});
+
+		expect(parsePreferences([pref]).interactionDefaults).toEqual(followersOnly);
+	});
+
+	it('saves them, leaving everything else as it was', () => {
+		const old = defs('postInteractionSettingsPref', { threadgateAllowRules: [], somethingNew: 1 });
+		const next = setInteractionDefaults(followersOnly)([...UNRELATED, old]);
+
+		expect(next).toEqual([
+			...UNRELATED,
+			defs('postInteractionSettingsPref', {
+				threadgateAllowRules: [followerRule],
+				postgateEmbeddingRules: [disableRule],
+				somethingNew: 1,
+			}),
+		]);
+	});
+
+	it('leaves the reply rules out when everyone can reply', () => {
+		const old = defs('postInteractionSettingsPref', { threadgateAllowRules: [] });
+		const [next] = setInteractionDefaults({ gate: { type: 'e' }, quotesDisabled: false })([old]);
+
+		expect(next).not.toHaveProperty('threadgateAllowRules');
+	});
+
+	it('saves nothing when they are the same', () => {
+		const prefs = setInteractionDefaults(followersOnly)([]);
+
+		expect(setInteractionDefaults(followersOnly)(prefs)).toBe(prefs);
 	});
 });

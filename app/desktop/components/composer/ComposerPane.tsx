@@ -14,13 +14,14 @@ import {
 import { unwrap } from 'solid-js/store';
 
 import type { ComAtprotoRepoApplyWrites, ComAtprotoRepoStrongRef } from '@atcute/atproto';
-import type { AppBskyEmbedExternal, AppBskyFeedPost, AppBskyFeedThreadgate } from '@atcute/bluesky';
+import type { AppBskyEmbedExternal, AppBskyFeedPost } from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 import type { $type, Blob as AtBlob, Did, GenericUri, ResourceUri } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 import { createQuery, useQueryClient } from '@mary/solid-query';
 
 import { multiagent, renderAccountHandle } from '~/api/globals/agent';
+import { accountPreferences } from '~/api/globals/preferences';
 import type { ThreadData } from '~/api/models/threads';
 import { ContextContentList, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
@@ -44,7 +45,7 @@ import {
 	finalizeRt,
 	getRtLength,
 } from '~/api/richtext/composer';
-import type { SignalizedPost } from '~/api/stores/posts';
+import { SignalizedPost } from '~/api/stores/posts';
 import { extractAppLink } from '~/api/utils/links';
 import { formatQueryError, getCollectionId, isDid } from '~/api/utils/misc';
 
@@ -98,14 +99,18 @@ import { useComposer } from './ComposerContext';
 import DummyPost from './DummyPost';
 import TagsInput from './TagInput';
 import ContentWarningAction from './actions/ContentWarningAction';
+import InteractionSettingsAction, {
+	renderInteractionAlt,
+	renderInteractionIcon,
+} from './actions/InteractionSettingsAction';
 import PostLanguageAction from './actions/PostLanguageAction';
 import TagGroupsAction from './actions/TagGroupsAction';
-import ThreadgateAction, { buildGateRules, renderGateAlt, renderGateIcon } from './actions/ThreadgateAction';
 import ImageAltDialog from './dialogs/ImageAltDialog';
 import ImageAltReminderDialog from './dialogs/ImageAltReminderDialog';
 import VideoDetailsDialog from './dialogs/VideoDetailsDialog';
 import VideoReauthDialog from './dialogs/VideoReauthDialog';
 import { type MediaEmbed, createVideoEmbed, withRecordEmbed } from './utils/embed';
+import { buildGateWrites, resolveInteractionSettings } from './utils/interaction';
 import {
 	type PostState,
 	createComposerState,
@@ -165,7 +170,6 @@ interface LogState {
 }
 
 type PostRecord = AppBskyFeedPost.Main;
-type ThreadgateRecord = AppBskyFeedThreadgate.Main;
 
 type StrongRef = ComAtprotoRepoStrongRef.Main;
 
@@ -229,6 +233,13 @@ const ComposerPane = () => {
 		};
 	});
 
+	const interactionSettings = createMemo(() => {
+		const author = state.author;
+		const defaults = author && accountPreferences.get(author)?.interactionDefaults;
+
+		return resolveInteractionSettings(state, defaults, preferences.ui.defaultReplyGate);
+	});
+
 	const hasContents = createMemo(() => isStateFilled(state));
 
 	const isSubmitDisabled = createMemo(() => {
@@ -275,7 +286,7 @@ const ComposerPane = () => {
 		// state, which can be a while with videos. Hold on to what's there now.
 		const uid = state.author!;
 		const replyPost = state.reply ? replying.data : undefined;
-		const gate = unwrap(state.gate);
+		const settings = interactionSettings();
 		const posts = unwrap(state.posts).map((draft) => ({ ...draft }));
 
 		const agent = await multiagent.connect(uid);
@@ -459,6 +470,11 @@ const ComposerPane = () => {
 						}
 
 						const data = await promise;
+
+						if (data instanceof SignalizedPost && data.viewer.embeddingDisabled.value) {
+							throw new ComposeError(`The author of embed #${embedCount} doesn't allow quotes`);
+						}
+
 						cache.set(record, data);
 					}
 				}
@@ -612,28 +628,12 @@ const ComposerPane = () => {
 					}
 				}
 
-				// Create threadgate record
+				// Create records for who can interact with the posts
 				{
-					const rules = buildGateRules(gate);
-					if (rules) {
-						const rkey = writes[0].rkey!;
+					date.setMilliseconds(0);
 
-						date.setMilliseconds(0);
-
-						const record: ThreadgateRecord = {
-							$type: 'app.bsky.feed.threadgate',
-							createdAt: date.toISOString(),
-							post: `at://${uid}/app.bsky.feed.post/${rkey}`,
-							allow: rules,
-						};
-
-						writes.push({
-							$type: 'com.atproto.repo.applyWrites#create',
-							collection: 'app.bsky.feed.threadgate',
-							rkey: rkey,
-							value: record,
-						});
-					}
+					const rkeys = writes.map((write) => write.rkey!);
+					writes.push(...buildGateWrites(uid, rkeys, settings, date.toISOString()));
 				}
 
 				// Let's send it
@@ -752,13 +752,6 @@ const ComposerPane = () => {
 
 		submitPost();
 	};
-
-	createEffect(() => {
-		// Remove threadgating if reply is set
-		if (state.reply) {
-			state.gate = { type: 'e' };
-		}
-	});
 
 	createEffect(() => {
 		if (hasContents()) {
@@ -1555,12 +1548,20 @@ const ComposerPane = () => {
 											</ContentWarningAction>
 										)}
 
-										{index() === 0 && !state.reply && (
-											<ThreadgateAction state={state.gate} onChange={(next) => (state.gate = next)}>
-												<button title={renderGateAlt(state.gate)} class={toolbarIcon}>
-													{renderGateIcon(state.gate)}
+										{index() === 0 && (
+											<InteractionSettingsAction
+												settings={interactionSettings()}
+												isReply={!!state.reply}
+												onGateChange={(next) => (state.gate = next)}
+												onQuotesDisabledChange={(next) => (state.quotesDisabled = next)}
+											>
+												<button
+													title={renderInteractionAlt(interactionSettings(), !!state.reply)}
+													class={toolbarIcon}
+												>
+													{renderInteractionIcon(interactionSettings())}
 												</button>
-											</ThreadgateAction>
+											</InteractionSettingsAction>
 										)}
 
 										<PostLanguageAction languages={draft.languages}>
