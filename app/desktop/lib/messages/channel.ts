@@ -110,6 +110,9 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 		/** Array of registered views */
 		const atBottoms: Accessor<boolean>[] = [];
 
+		/** Newest revision in the initial history, events up to it are already part of that */
+		let loadedRev: string | undefined;
+
 		/** Firehose events we haven't processed because we're currently fetching */
 		let pendingEvents: ConvoEvent[] | undefined;
 
@@ -123,6 +126,10 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 			for (let idx = 0, len = events.length; idx < len; idx++) {
 				const event = events[idx];
 				const type = event.$type;
+
+				if (loadedRev !== undefined && event.rev <= loadedRev) {
+					continue;
+				}
 
 				if (type === 'chat.bsky.convo.defs#logCreateMessage') {
 					const message = event.message;
@@ -244,11 +251,8 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 
 					addPeople(data.relatedProfiles);
 
-					// Anything up to the newest message has already been accounted for
-					const newestRev = messages.at(-1)?.rev;
-					const newEvents = events.filter((e) => newestRev === undefined || e.rev > newestRev);
-
-					setMessages(processFirehoseEvents(messages.filter(isShown), newEvents));
+					loadedRev = messages.at(-1)?.rev;
+					setMessages(processFirehoseEvents(messages.filter(isShown), events));
 
 					// Reset fetching state
 					setFetching();

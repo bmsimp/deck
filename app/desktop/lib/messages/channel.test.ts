@@ -162,6 +162,26 @@ describe('system messages', () => {
 	});
 });
 
+describe('catching up', () => {
+	it("doesn't add messages from before the ones that were loaded", async () => {
+		server.messages = [message('3', ALICE), message('4', ALICE)];
+		await open();
+
+		await receive(
+			...['2', '4', '5'].map(
+				(id): ConvoEvent => ({
+					$type: 'chat.bsky.convo.defs#logCreateMessage',
+					convoId: 'g',
+					rev: id,
+					message: message(id, ALICE),
+				}),
+			),
+		);
+
+		expect(outline()).toEqual(['date 2026-12-10', '+3', '4', '5.']);
+	});
+});
+
 describe('who sent a message', () => {
 	it('knows senders from the history and from new messages', async () => {
 		server.messages = [message('1', BOB)];
