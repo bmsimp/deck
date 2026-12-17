@@ -29,6 +29,7 @@ import {
 
 import {
 	type DeckConfig,
+	PANE_TYPE_BOOKMARKS,
 	PANE_TYPE_FEED,
 	PANE_TYPE_HOME,
 	PANE_TYPE_LIST,
@@ -178,7 +179,20 @@ const threadPane = basePane.extend({
 	}),
 });
 
-const pane = v.union(homePane, notificationPane, profilePane, feedPane, listPane, searchPane, threadPane);
+const bookmarksPane = basePane.extend({
+	type: v.literal('bookmarks'),
+});
+
+const pane = v.union(
+	homePane,
+	notificationPane,
+	profilePane,
+	feedPane,
+	listPane,
+	searchPane,
+	threadPane,
+	bookmarksPane,
+);
 
 type Pane = v.Infer<typeof pane>;
 
@@ -616,6 +630,16 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				},
 			};
 		}
+		case 'bookmarks': {
+			return {
+				type: PANE_TYPE_BOOKMARKS,
+
+				id: pane.id,
+				title: pane.title,
+				size: fromBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+			};
+		}
 	}
 };
 
@@ -772,6 +796,16 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 					actor: pane.thread.actor,
 					rkey: pane.thread.rkey,
 				},
+			};
+		}
+		case PANE_TYPE_BOOKMARKS: {
+			return {
+				type: 'bookmarks',
+
+				id: pane.id,
+				title: pane.title,
+				size: toBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
 			};
 		}
 	}

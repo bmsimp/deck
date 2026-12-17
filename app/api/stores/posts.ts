@@ -40,6 +40,7 @@ export class SignalizedPost {
 	readonly viewer: {
 		readonly like: Signal<PostViewer['like']>;
 		readonly repost: Signal<PostViewer['repost']>;
+		readonly bookmarked: Signal<PostViewer['bookmarked']>;
 		readonly replyDisabled: Signal<PostViewer['replyDisabled']>;
 		readonly threadMuted: Signal<PostViewer['threadMuted']>;
 		readonly pinned: Signal<PostViewer['pinned']>;
@@ -67,6 +68,7 @@ export class SignalizedPost {
 		this.viewer = {
 			like: signal(post.viewer?.like),
 			repost: signal(post.viewer?.repost),
+			bookmarked: signal(post.viewer?.bookmarked),
 			replyDisabled: signal(post.viewer?.replyDisabled),
 			threadMuted: signal(post.viewer?.threadMuted),
 			pinned: signal(post.viewer?.pinned),
@@ -130,6 +132,7 @@ export const mergePost = (uid: Did, post: Post, key?: number) => {
 		val.threadgate.value = post.threadgate;
 		val.viewer.like.value = post.viewer?.like;
 		val.viewer.repost.value = post.viewer?.repost;
+		val.viewer.bookmarked.value = post.viewer?.bookmarked;
 		val.viewer.replyDisabled.value = post.viewer?.replyDisabled;
 		val.viewer.threadMuted.value = post.viewer?.threadMuted;
 		val.viewer.pinned.value = post.viewer?.pinned;

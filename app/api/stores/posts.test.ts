@@ -57,4 +57,13 @@ describe('mergePost', () => {
 
 		expect(post.quoteCount.value).toBe(4);
 	});
+
+	it('updates whether the account bookmarked the post', () => {
+		const post = mergePost(UID, view('hello', { viewer: { bookmarked: true } }));
+		mergePost(UID, view('hello', { viewer: { bookmarked: true } }));
+		expect(post.viewer.bookmarked.value).toBe(true);
+
+		mergePost(UID, view('hello', { viewer: { bookmarked: false } }));
+		expect(post.viewer.bookmarked.value).toBe(false);
+	});
 });

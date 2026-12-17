@@ -8,7 +8,7 @@ import { ok } from '@atcute/client';
 import type { Did, ResourceUri } from '@atcute/lexicons';
 import type { InfiniteData, QueryFunctionContext as QC } from '@mary/solid-query';
 
-import { assert } from '~/utils/misc';
+import { assert, mapDefined } from '~/utils/misc';
 
 import type { AgentInstance } from '../classes/multiagent';
 import { multiagent } from '../globals/agent';
@@ -80,7 +80,13 @@ export interface SearchTimelineParams {
 	sort: 'top' | 'latest';
 }
 
+/** The account's bookmarks, newest first */
+export interface BookmarksTimelineParams {
+	type: 'bookmarks';
+}
+
 export type TimelineParams =
+	| BookmarksTimelineParams
 	| FeedTimelineParams
 	| HomeTimelineParams
 	| ListTimelineParams
@@ -160,6 +166,10 @@ export const getTimeline = wrapInfiniteQuery(
 			} else if (params.tab === 'likes' || params.tab === 'media') {
 				sliceFilter = null;
 			}
+		} else if (type === 'bookmarks') {
+			// Joining replies to their parents would move them out of the order they were saved in
+			sliceFilter = null;
+			postFilter = combine([createLabelPostFilter(moderation), createTempMutePostFilter(uid, moderation)]);
 		} else {
 			postFilter = createLabelPostFilter(moderation);
 		}
@@ -330,6 +340,24 @@ const fetchPage = async (
 		);
 
 		return { cursor: data.cursor, feed: data.posts.map((view) => ({ post: view })) };
+	} else if (type === 'bookmarks') {
+		const data = await ok(
+			rpc.get('app.bsky.bookmark.getBookmarks', {
+				signal: signal,
+				params: {
+					cursor: cursor,
+					limit: limit,
+				},
+			}),
+		);
+
+		return {
+			cursor: data.cursor,
+			feed: mapDefined(data.bookmarks, ({ item }) => {
+				// Deleted and blocked posts have nothing to show
+				return item.$type === 'app.bsky.feed.defs#postView' ? { post: item } : undefined;
+			}),
+		};
 	} else {
 		assert(false, `Unknown type: ${type}`);
 	}
