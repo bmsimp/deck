@@ -11,27 +11,34 @@ const getRaw = (segment: PreliminarySegment): string => {
 	return segment.type === 'mdlink' ? segment.raw.join('') : segment.raw;
 };
 
-/** Returns where each Markdown link in the composer's text starts and ends. */
-const findMarkdownLinks = (text: string): { start: number; end: number }[] => {
-	const links: { start: number; end: number }[] = [];
+interface LocatedSegment {
+	type: PreliminarySegment['type'];
+	raw: string;
+	start: number;
+	end: number;
+}
+
+/** Returns the segments of the composer's text, with where each one starts and ends. */
+const locateSegments = (text: string): LocatedSegment[] => {
 	let offset = 0;
 
-	for (const segment of parseRt(text).segments) {
+	return parseRt(text).segments.map((segment) => {
+		const raw = getRaw(segment);
 		const start = offset;
-		offset += getRaw(segment).length;
+		offset += raw.length;
 
-		if (segment.type === 'mdlink') {
-			links.push({ start, end: offset });
-		}
-	}
+		return { type: segment.type, raw, start, end: offset };
+	});
+};
 
-	return links;
+const isMentionOrTag = (segment: LocatedSegment): boolean => {
+	return segment.type === 'mention' || segment.type === 'tag';
 };
 
 /**
  * Returns the Markdown link that should replace the selection in `text` when
  * `pasted` is a single http(s) URL, or undefined if the paste should go through
- * as usual.
+ * as usual. Linking never adds a mention or hashtag to the text around the link.
  */
 export const linkSelection = (
 	text: string,
@@ -47,8 +54,10 @@ export const linkSelection = (
 		return;
 	}
 
+	const segments = locateSegments(text);
+
 	// Links can't be nested
-	if (findMarkdownLinks(text).some((link) => link.start < end && link.end > start)) {
+	if (segments.some((segment) => segment.type === 'mdlink' && segment.start < end && segment.end > start)) {
 		return;
 	}
 
@@ -60,14 +69,32 @@ export const linkSelection = (
 
 	const link = `[${label.replace(/[\\\]]/g, '\\$&')}](${url.replace(/[\\)]/g, '\\$&')})`;
 
-	// What comes before can change how the link is read, such as a backslash or an unclosed bracket
 	const linkStart = start + before.length;
 	const linkEnd = linkStart + link.length;
-	const next = text.slice(0, linkStart) + link + after + text.slice(end);
 
-	if (!findMarkdownLinks(next).some((found) => found.start === linkStart && found.end === linkEnd)) {
-		return;
+	// Linking part of a word can turn the rest into a mention or hashtag, so escape it if needed
+	for (const suffix of ['', '\\']) {
+		const replacement = before + link + after + suffix;
+		const next = locateSegments(text.slice(0, start) + replacement + text.slice(end));
+		const shift = replacement.length - (end - start);
+
+		// What comes before can change how the link is read, such as a backslash or an unclosed bracket
+		const isLinkRead = next.some((segment) => {
+			return segment.type === 'mdlink' && segment.start === linkStart && segment.end === linkEnd;
+		});
+
+		const addsMentionOrTag = next.filter(isMentionOrTag).some((segment) => {
+			// Text after the selection has moved, so map it back to where it was
+			const oldStart = segment.start < linkStart ? segment.start : segment.start - shift;
+			return !segments.some((old) => {
+				return isMentionOrTag(old) && old.start === oldStart && old.raw === segment.raw;
+			});
+		});
+
+		if (isLinkRead && !addsMentionOrTag) {
+			return replacement;
+		}
 	}
 
-	return before + link + after;
+	return;
 };
