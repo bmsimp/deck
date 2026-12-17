@@ -12,6 +12,7 @@ import {
 } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
 import { updatePostBookmark } from '~/api/mutations/bookmark-post';
+import { type FeedFeedbackTarget, getFeedFeedbackStatus } from '~/api/mutations/feed-feedback';
 import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
@@ -59,6 +60,8 @@ export interface PostProps {
 	highlight?: boolean;
 	/** Expected to be static */
 	timelineDid?: Did;
+	/** Where to send feedback about the post, if it's shown by a feed that accepts it */
+	feedback?: FeedFeedbackTarget;
 }
 
 const isMobile = import.meta.env.VITE_MODE === 'mobile';
@@ -375,7 +378,7 @@ const Post = (props: PostProps) => {
 									</div>
 
 									<div class="shrink-0">
-										<PostOverflowAction post={post}>
+										<PostOverflowAction post={post} feedback={props.feedback}>
 											<button class="-mx-2 -my-1.5 flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-secondary/40">
 												<MoreHorizIcon />
 											</button>
@@ -383,6 +386,16 @@ const Post = (props: PostProps) => {
 									</div>
 								</div>
 							);
+						}
+					})()}
+
+					{(() => {
+						const status = props.feedback && getFeedFeedbackStatus(props.feedback);
+
+						if (status === 'more') {
+							return <p class="mt-3 text-de text-muted-fg">Asked the feed to show more like this</p>;
+						} else if (status === 'failed') {
+							return <p class="mt-3 text-de text-red-500">Couldn't send your feedback to the feed</p>;
 						}
 					})()}
 				</div>

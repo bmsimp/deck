@@ -110,6 +110,25 @@ describe('isTimelineStale', () => {
 	});
 });
 
+describe('what a feed says about its posts', () => {
+	it('is kept on each of them, to be sent back with feedback', async () => {
+		server.feed = [
+			{ ...item('3mabcone', ORIGINAL_CID), feedContext: 'topic:cats', reqId: 'req-1' },
+			{ ...item('3mabctwo', ORIGINAL_CID), feedContext: 'topic:dogs', reqId: 'req-1' },
+			item('3mabcthree', ORIGINAL_CID),
+		];
+
+		const { pages } = await fetchTimeline();
+		const items = pages[0].slices.flatMap((slice) => slice.items);
+
+		expect(items.map((item) => [item.feedContext, item.reqId])).toEqual([
+			['topic:cats', 'req-1'],
+			['topic:dogs', 'req-1'],
+			[undefined, undefined],
+		]);
+	});
+});
+
 describe('labels on the author', () => {
 	const label = {
 		src: DEFAULT_MODERATION_LABELER,

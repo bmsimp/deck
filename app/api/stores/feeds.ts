@@ -30,6 +30,7 @@ export class SignalizedFeed {
 	readonly descriptionFacets: Signal<Feed['descriptionFacets']>;
 	readonly avatar: Signal<Feed['avatar']>;
 	readonly likeCount: Signal<NonNullable<Feed['likeCount']>>;
+	readonly acceptsInteractions: Signal<boolean>;
 
 	readonly viewer: {
 		readonly like: Signal<NonNullable<Feed['viewer']>['like']>;
@@ -48,6 +49,7 @@ export class SignalizedFeed {
 		this.descriptionFacets = signal(feed.descriptionFacets);
 		this.avatar = signal(feed.avatar);
 		this.likeCount = signal(feed.likeCount ?? 0);
+		this.acceptsInteractions = signal(feed.acceptsInteractions ?? false);
 
 		this.viewer = {
 			like: signal(feed.viewer?.like),
@@ -91,6 +93,7 @@ export const mergeFeed = (uid: Did, feed: Feed, key?: number) => {
 		val.avatar.value = feed.avatar;
 
 		val.likeCount.value = feed.likeCount ?? 0;
+		val.acceptsInteractions.value = feed.acceptsInteractions ?? false;
 
 		val.viewer.like.value = feed.viewer?.like;
 	}

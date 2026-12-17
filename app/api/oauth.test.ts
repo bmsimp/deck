@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { OAUTH_FALLBACK_SCOPE, OAUTH_SCOPE, hasChatScope, hasVideoScope } from './oauth';
+import {
+	OAUTH_FALLBACK_SCOPE,
+	OAUTH_SCOPE,
+	hasChatScope,
+	hasFeedFeedbackScope,
+	hasVideoScope,
+} from './oauth';
 
 /** What accounts signed in before video upload were granted. */
 const SCOPE_BEFORE_VIDEO =
@@ -33,6 +39,26 @@ describe('permission to upload videos', () => {
 	it('is recognized when the server joins scopes together', () => {
 		const scope = 'atproto rpc?lxm=app.bsky.video.getUploadLimits&lxm=com.atproto.repo.uploadBlob&aud=*';
 		expect(hasVideoScope(scope)).toBe(true);
+	});
+});
+
+describe('permission to send feedback to feeds', () => {
+	it('comes with the scopes requested at sign-in', () => {
+		expect(hasFeedFeedbackScope(OAUTH_SCOPE)).toBe(true);
+		expect(hasFeedFeedbackScope(OAUTH_FALLBACK_SCOPE)).toBe(true);
+	});
+
+	it('is missing from accounts signed in before it was requested', () => {
+		expect(hasFeedFeedbackScope(SCOPE_BEFORE_VIDEO)).toBe(false);
+	});
+
+	it("isn't what the app view's permission set grants", () => {
+		const methods = 'lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.sendInteractions';
+
+		expect(hasFeedFeedbackScope(`atproto rpc?${methods}&aud=did:web:api.bsky.app%23bsky_appview`)).toBe(
+			false,
+		);
+		expect(hasFeedFeedbackScope(`atproto rpc?${methods}&aud=*`)).toBe(true);
 	});
 });
 

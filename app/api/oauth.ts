@@ -198,3 +198,13 @@ export const hasVideoScope = (scope: string): boolean => {
 		VIDEO_UPLOAD_METHODS.every((method) => scopes.some((s) => grantsServiceAuth(s, method)))
 	);
 };
+
+/**
+ * Whether a granted scope string lets the account send feedback to feeds.
+ * Accounts that signed in before it was requested have to sign in again for it.
+ */
+export const hasFeedFeedbackScope = (scope: string): boolean => {
+	return scope.split(' ').some((s) => {
+		return s === 'transition:generic' || grantsServiceAuth(s, 'app.bsky.feed.sendInteractions');
+	});
+};
