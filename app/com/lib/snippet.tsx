@@ -48,6 +48,15 @@ interface IframeSnippet {
 
 export type Snippet = LinkSnippet | BlueskyGifSnippet | IframeSnippet;
 
+// Not looking for "Safari", because it's missing from the user agent of apps added
+// to the iOS home screen. Chromium has "AppleWebKit" in its user agent as well.
+const WEBKIT_RE = /^(?!.*(?:chrome|chromium|android)).*applewebkit/i;
+
+/** WebKit stops looping WebM videos early, so it gets MP4 first. */
+export const orderGifSources = (sources: GifSource[], userAgent: string): GifSource[] => {
+	return WEBKIT_RE.test(userAgent) ? [...sources].reverse() : sources;
+};
+
 /** `Alt: ` marks alt text written by the user, `ALT: ` marks the default one */
 const GIF_ALT_PREFIX_RE = /^(?:ALT|Alt): /;
 
