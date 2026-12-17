@@ -1,4 +1,4 @@
-import { type JSX, Show, createMemo, createSignal, lazy, onCleanup } from 'solid-js';
+import { type JSX, Show, createMemo, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 import { type QueryClient, useQueryClient } from '@mary/solid-query';
@@ -10,7 +10,7 @@ import {
 	type FeedFeedbackTarget,
 	sendFeedFeedback,
 } from '~/api/mutations/feed-feedback';
-import { isEditRejected } from '~/api/mutations/edit-post';
+import { createEditTimeLeft } from '~/api/mutations/edit-post';
 import { getProfileMute } from '~/api/mutations/mute-profile';
 import { isThreadMuted, updateThreadMute } from '~/api/mutations/mute-thread';
 import { updatePostPin } from '~/api/mutations/pin-post';
@@ -20,7 +20,7 @@ import { serializeRichText } from '~/api/richtext/utils';
 import { isReplyHidden } from '~/api/stores/hidden-replies';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
-import { formatEditTimeLeft, getEditTimeLeft } from '~/api/utils/post-edit';
+import { formatEditTimeLeft } from '~/api/utils/post-edit';
 import { getQuotedPost } from '~/api/utils/quote';
 
 import { openModal } from '../../../globals/modals';
@@ -92,17 +92,7 @@ const sendFeedback = async (target: FeedFeedbackTarget, kind: FeedFeedbackKind) 
 const EditPostItem = (props: { post: SignalizedPost; onClick: () => void }) => {
 	const post = props.post;
 
-	const [now, setNow] = createSignal(Date.now());
-	const timer = setInterval(() => setNow(Date.now()), 1_000);
-	onCleanup(() => clearInterval(timer));
-
-	const timeLeft = () => {
-		if (isEditRejected(post.uri)) {
-			return 0;
-		}
-
-		return getEditTimeLeft({ indexedAt: post.indexedAt, editedAt: post.editedAt.value }, now());
-	};
+	const timeLeft = createEditTimeLeft(post);
 
 	return (
 		<Show when={timeLeft() > 0}>

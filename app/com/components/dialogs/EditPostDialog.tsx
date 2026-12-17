@@ -1,8 +1,13 @@
-import { For, createMemo, createSignal, onCleanup } from 'solid-js';
+import { For, createMemo, createSignal } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 import TextareaAutosize from 'solid-textarea-autosize';
 
-import { EditNotAcceptedError, PostChangedError, editPost } from '~/api/mutations/edit-post';
+import {
+	EditNotAcceptedError,
+	PostChangedError,
+	createEditTimeLeft,
+	editPost,
+} from '~/api/mutations/edit-post';
 import { graphemeLen } from '~/api/richtext/intl';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { formatQueryError } from '~/api/utils/misc';
@@ -13,7 +18,6 @@ import {
 	applyPostEdit,
 	describeEditProblem,
 	formatEditTimeLeft,
-	getEditTimeLeft,
 	getEditableMedia,
 	getPostEdit,
 } from '~/api/utils/post-edit';
@@ -61,18 +65,17 @@ const EditPostDialog = (props: EditPostDialogProps) => {
 	const [labels, setLabels] = createSignal(initial.labels);
 	const state = createMutable({ langs: initial.langs });
 
-	const [now, setNow] = createSignal(Date.now());
-	{
-		const timer = setInterval(() => setNow(Date.now()), 1_000);
-		onCleanup(() => clearInterval(timer));
-	}
-
-	const timeLeft = () => getEditTimeLeft({ indexedAt: post.indexedAt, editedAt: post.editedAt.value }, now());
+	// Also zero once Bluesky didn't accept an edit, which can't be tried again
+	const timeLeft = createEditTimeLeft(post);
+	const [rejected, setRejected] = createSignal(false);
 
 	const edit = (): PostEdit => ({ text: text(), langs: state.langs.slice(), alts: alts(), labels: labels() });
 	const result = createMemo(() => applyPostEdit(original, edit()));
 
 	const note = () => {
+		if (rejected()) {
+			return undefined;
+		}
 		if (timeLeft() === 0) {
 			return `The edit window has closed, so this post can't be edited anymore.`;
 		}
@@ -87,8 +90,15 @@ const EditPostDialog = (props: EditPostDialogProps) => {
 		<AsyncConfirmDialog
 			title="Edit post"
 			confirmation="Save"
-			disabled={timeLeft() === 0 || !result().ok}
-			onConfirm={() => editPost(post, edit())}
+			disabled={rejected() || timeLeft() === 0 || !result().ok}
+			onConfirm={() =>
+				editPost(post, edit()).catch((err) => {
+					if (err instanceof EditNotAcceptedError) {
+						setRejected(true);
+					}
+					throw err;
+				})
+			}
 			formatError={formatError}
 		>
 			<p class="text-sm text-muted-fg">

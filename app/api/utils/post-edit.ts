@@ -11,6 +11,8 @@ export const EDIT_WINDOW_MS = 5 * 60_000;
 
 /** The same limits as the composer */
 export const MAX_POST_LENGTH = 300;
+/** The lexicon's limit on the text, in UTF-8 bytes */
+const MAX_POST_BYTES = 3000;
 export const MAX_ALT_LENGTH = 5000;
 
 /** The content warnings the composer offers */
@@ -402,7 +404,7 @@ export const applyPostEdit = (original: PostRecord, edit: PostEdit): EditResult 
 		if (edit.text.trim() === '' && getEditableMedia(original).length === 0) {
 			return { ok: false, problem: 'empty' };
 		}
-		if (graphemeLen(edit.text) > MAX_POST_LENGTH) {
+		if (graphemeLen(edit.text) > MAX_POST_LENGTH || getUtf8Length(edit.text) > MAX_POST_BYTES) {
 			return { ok: false, problem: 'too-long' };
 		}
 

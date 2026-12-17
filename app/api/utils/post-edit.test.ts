@@ -239,6 +239,11 @@ describe('applyPostEdit', () => {
 			expect(edit(post('hi'), { text: '🎉'.repeat(300) }).ok).toBe(true);
 		});
 
+		it('refuses text over the lexicon limit of 3000 bytes, however few characters it shows', () => {
+			// One character with 1500 accents on it
+			expect(edit(post('hi'), { text: 'a' + '\u0301'.repeat(1500) })).toEqual({ ok: false, problem: 'too-long' });
+		});
+
 		it('refuses empty text without media', () => {
 			expect(edit(post('hi'), { text: '  ' })).toEqual({ ok: false, problem: 'empty' });
 		});

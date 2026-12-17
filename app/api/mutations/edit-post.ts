@@ -1,4 +1,4 @@
-import { batch } from 'solid-js';
+import { batch, createSignal, onCleanup } from 'solid-js';
 
 import type { AppBskyFeedDefs, AppBskyFeedPost } from '@atcute/bluesky';
 import { ClientResponseError, ok } from '@atcute/client';
@@ -6,7 +6,9 @@ import { ClientResponseError, ok } from '@atcute/client';
 import { multiagent } from '../globals/agent';
 import { type SignalizedPost, mergePost, posts } from '../stores/posts';
 import { getRecordId } from '../utils/misc';
-import { type PostEdit, applyPostEdit, describeEditProblem } from '../utils/post-edit';
+import { type PostEdit, applyPostEdit, describeEditProblem, getEditTimeLeft } from '../utils/post-edit';
+
+import { isRecordMissing } from './update-gates';
 
 type PostRecord = AppBskyFeedPost.Main;
 type PostView = AppBskyFeedDefs.PostView;
@@ -30,20 +32,28 @@ export const isEditRejected = (uri: string): boolean => {
 	return rejected.has(uri);
 };
 
+/**
+ * How long is left to edit a post, ticking every second. Zero once it can't be
+ * edited: the window has closed, it was edited, or Bluesky didn't accept an edit.
+ */
+export const createEditTimeLeft = (post: SignalizedPost): (() => number) => {
+	const [now, setNow] = createSignal(Date.now());
+
+	const timer = setInterval(() => setNow(Date.now()), 1_000);
+	onCleanup(() => clearInterval(timer));
+
+	return () => {
+		const left = getEditTimeLeft({ indexedAt: post.indexedAt, editedAt: post.editedAt.value }, now());
+		return left > 0 && !rejected.has(post.uri) ? left : 0;
+	};
+};
+
 export interface EditPostOptions {
 	/** How long to wait between checks that Bluesky shows the edit */
 	interval?: number;
 	/** How long to keep checking */
 	timeout?: number;
 }
-
-const isRecordGone = (err: unknown): boolean => {
-	return (
-		err instanceof ClientResponseError &&
-		(err.error === 'RecordNotFound' ||
-			(err.error === 'InvalidRequest' && /could not locate record/i.test(err.message)))
-	);
-};
 
 /** Puts the edited version in every account's copy of the post. */
 const updateCachedPosts = (view: PostView) => {
@@ -81,7 +91,7 @@ export const editPost = async (post: SignalizedPost, edit: PostEdit, options: Ed
 			}),
 		);
 	} catch (err) {
-		if (isRecordGone(err)) {
+		if (isRecordMissing(err)) {
 			throw new PostChangedError();
 		}
 

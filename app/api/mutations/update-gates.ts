@@ -33,7 +33,7 @@ const MAX_ATTEMPTS = 3;
 // Each edit changes part of a record, so edits to the same one have to take turns.
 const runExclusive = createLocalRunner();
 
-const isRecordMissing = (err: unknown): boolean => {
+export const isRecordMissing = (err: unknown): boolean => {
 	return (
 		err instanceof ClientResponseError &&
 		(err.error === 'RecordNotFound' ||
