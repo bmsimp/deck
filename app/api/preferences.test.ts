@@ -6,6 +6,7 @@ import {
 	addLabeler,
 	addMutedWord,
 	parsePreferences,
+	parseSavedFeeds,
 	removeLabeler,
 	removeMutedWord,
 	sanitizeMutedWordValue,
@@ -497,5 +498,66 @@ describe('default interaction settings', () => {
 		const prefs = setInteractionDefaults(followersOnly, everyone)([]);
 
 		expect(setInteractionDefaults(followersOnly, everyone)(prefs)).toBe(prefs);
+	});
+});
+
+describe('parseSavedFeeds', () => {
+	const FEED = 'at://did:plc:feedfeedfeedfeedfeedfeed/app.bsky.feed.generator/cats';
+	const LIST = 'at://did:plc:listlistlistlistlistlist/app.bsky.graph.list/3kcats';
+
+	const item = (type: string, value: string, pinned: boolean, id = `${type}-${value}`) => {
+		return { $type: 'app.bsky.actor.defs#savedFeed', id, type, value, pinned };
+	};
+
+	it('reads pinned and saved items in their order', () => {
+		const prefs = [
+			defs('savedFeedsPrefV2', {
+				items: [item('timeline', 'following', true), item('feed', FEED, false), item('list', LIST, true)],
+			}),
+		];
+
+		expect(parseSavedFeeds(prefs)).toEqual([
+			{ type: 'timeline', value: 'following', pinned: true },
+			{ type: 'feed', value: FEED, pinned: false },
+			{ type: 'list', value: LIST, pinned: true },
+		]);
+	});
+
+	it('is empty when the member is missing or malformed', () => {
+		expect(parseSavedFeeds([])).toEqual([]);
+		expect(parseSavedFeeds([defs('savedFeedsPrefV2', {})])).toEqual([]);
+		expect(parseSavedFeeds([defs('savedFeedsPrefV2', { items: 'nope' })])).toEqual([]);
+	});
+
+	it('uses the last valid member when it appears more than once', () => {
+		const prefs = [
+			defs('savedFeedsPrefV2', { items: [item('feed', FEED, true)] }),
+			defs('savedFeedsPrefV2', { items: [item('list', LIST, true)] }),
+			defs('savedFeedsPrefV2', { items: null }),
+		];
+
+		expect(parseSavedFeeds(prefs)).toEqual([{ type: 'list', value: LIST, pinned: true }]);
+	});
+
+	it('leaves out unknown types and malformed items', () => {
+		const prefs = [
+			defs('savedFeedsPrefV2', {
+				items: [
+					item('search', 'cats', true),
+					item('timeline', 'discover', true),
+					{ type: 'feed', value: FEED },
+					{ type: 'feed', value: 42, pinned: true },
+					item('feed', 'https://example.com', true),
+					null,
+					item('feed', FEED, true),
+				],
+			}),
+		];
+
+		expect(parseSavedFeeds(prefs)).toEqual([{ type: 'feed', value: FEED, pinned: true }]);
+	});
+
+	it('ignores the older savedFeedsPref', () => {
+		expect(parseSavedFeeds([defs('savedFeedsPref', { pinned: [FEED], saved: [FEED] })])).toEqual([]);
 	});
 });

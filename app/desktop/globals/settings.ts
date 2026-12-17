@@ -191,18 +191,22 @@ export const preferences = createReactiveLocalStorage<PreferencesSchema>(PREF_KE
 	return prev;
 });
 
-export const addPane = <T extends PaneConfig>(
-	deck: DeckConfig,
-	partial: NewPane<T> & { uid: Did },
-	index?: number,
-) => {
+const createPane = <T extends PaneConfig>(partial: NewPane<T> & { uid: Did }): PaneConfig => {
 	// @ts-expect-error
-	const pane: PaneConfig = {
+	return {
 		...partial,
 		id: TID.now(),
 		size: SpecificPaneSize.INHERIT,
 		title: partial.title ?? null,
 	};
+};
+
+export const addPane = <T extends PaneConfig>(
+	deck: DeckConfig,
+	partial: NewPane<T> & { uid: Did },
+	index?: number,
+) => {
+	const pane = createPane(partial);
 
 	if (index !== undefined) {
 		deck.panes.splice(index, 0, pane);
@@ -211,6 +215,18 @@ export const addPane = <T extends PaneConfig>(
 	}
 
 	desktopEvents.emit(`focuspane:${pane.id}`);
+};
+
+/** Adds columns to the end of the deck in this order, and scrolls to the first. */
+export const addPanes = (deck: DeckConfig, partials: (NewPane<PaneConfig> & { uid: Did })[]) => {
+	const panes = partials.map(createPane);
+
+	if (panes.length === 0) {
+		return;
+	}
+
+	deck.panes.push(...panes);
+	desktopEvents.emit(`focuspane:${panes[0].id}`);
 };
 
 export const resolvePaneSize = (size: SpecificPaneSize): PaneSize => {

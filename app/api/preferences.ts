@@ -213,6 +213,47 @@ const parseInteractionDefaults = (prefs: RawPreference[]): InteractionSettings |
 	);
 };
 
+/** A feed, list or the Following timeline that the account keeps in its preferences. */
+export type SavedFeed =
+	| { type: 'timeline'; value: 'following'; pinned: boolean }
+	| { type: 'feed' | 'list'; value: string; pinned: boolean };
+
+// Not one of the members we use: the stored copy leaves it out, so it's read
+// from a fresh copy of the list each time.
+const TYPE_SAVED_FEEDS = 'app.bsky.actor.defs#savedFeedsPrefV2';
+
+const isSavedFeeds: Predicate = (pref) => {
+	return pref.$type === TYPE_SAVED_FEEDS && Array.isArray(pref.items);
+};
+
+const parseSavedFeed = (item: unknown): SavedFeed | undefined => {
+	if (!isObject(item) || typeof item.pinned !== 'boolean' || typeof item.value !== 'string') {
+		return;
+	}
+
+	const { type, value, pinned } = item;
+
+	switch (type) {
+		case 'timeline':
+			// Following is the only timeline there is so far.
+			return value === 'following' ? { type, value, pinned } : undefined;
+		case 'feed':
+		case 'list':
+			return value.startsWith('at://') ? { type, value, pinned } : undefined;
+	}
+};
+
+/**
+ * The account's saved feeds in its own order, pinned or not. Items of types we
+ * don't know about are left out. The older `savedFeedsPref` is ignored, as
+ * Bluesky's SDK converts it to this one.
+ */
+export const parseSavedFeeds = (prefs: RawPreference[]): SavedFeed[] => {
+	const items = prefs.findLast(isSavedFeeds)?.items as unknown[] | undefined;
+
+	return items?.map(parseSavedFeed).filter((item) => item !== undefined) ?? [];
+};
+
 // #endregion
 
 // #region Editing
