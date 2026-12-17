@@ -21,6 +21,7 @@ import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
+import EditedMarker from '../EditedMarker';
 import {
 	LINK_LIST,
 	LINK_POST_LIKED_BY,
@@ -59,7 +60,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 	const did = author.did;
 	const uid = author.uid;
 
-	const causes = createMemo(() => moderatePost(post, getModerationOptions()));
+	const causes = createMemo(() => moderatePost(post, getModerationOptions(uid)));
 	const ui = createMemo(() => getModerationUI(causes(), ContextContentView));
 
 	const shouldBlurAvatar = createMemo(() => {
@@ -98,6 +99,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				<VerificationBadge
 					uid={uid}
 					verification={author.verification.value}
+					interactive
 					class="-ml-2 mt-0.5 self-start"
 				/>
 			</div>
@@ -143,8 +145,9 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				))}
 			</div>
 
-			<div class="mb-3">
-				<span class="text-sm text-muted-fg">{formatAbsDateTime(record.value.createdAt)}</span>
+			<div class="mb-3 text-sm text-muted-fg">
+				<span>{formatAbsDateTime(record.value.createdAt)}</span>
+				<EditedMarker editedAt={post.editedAt.value} />
 			</div>
 
 			<hr class="border-divider" />

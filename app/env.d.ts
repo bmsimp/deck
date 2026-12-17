@@ -10,6 +10,9 @@ interface ImportMetaEnv {
 
 	readonly VITE_MODE: 'desktop' | 'mobile';
 
+	/** Enables the GIF picker. Visible to anyone using the app, it isn't a secret. */
+	readonly VITE_KLIPY_KEY?: string;
+
 	// Set by the `oauth-client-metadata` plugin in `lib/oauth-client-metadata.ts`
 	readonly VITE_OAUTH_CLIENT_ID: string;
 	readonly VITE_OAUTH_REDIRECT_URI: string;

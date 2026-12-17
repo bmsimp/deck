@@ -11,6 +11,7 @@ import { formatCompact } from '~/utils/intl/number';
 import { BoxedIconButton } from '~/com/primitives/boxed-icon-button';
 
 import { LINK_FEED_LIKED_BY, LINK_PROFILE, Link } from '~/com/components/Link';
+import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
 
@@ -19,7 +20,6 @@ import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
 import FavoriteOutlinedIcon from '~/com/icons/outline-favorite';
 
 import DefaultFeedAvatar from '~/com/assets/default-feed-avatar.svg?url';
-import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
 import FeedOverflowAction from './actions/FeedOverflowAction';
 
@@ -74,7 +74,13 @@ const FeedHeader = (props: FeedHeaderProps) => {
 								to={/* @once */ { type: LINK_PROFILE, actor: creator.did }}
 								class="group mt-1 flex items-center"
 							>
-								<img src={creator.avatar.value || DefaultUserAvatar} class="mr-2 h-5 w-5 rounded-full" />
+								<ProfileAvatar
+									uid={creator.uid}
+									did={creator.did}
+									src={creator.avatar.value}
+									labels={creator.labels.value}
+									class="mr-2 h-5 w-5 rounded-full"
+								/>
 								<span class="mr-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-bold empty:hidden group-hover:underline">
 									{creator.displayName.value}
 								</span>

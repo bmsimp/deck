@@ -19,13 +19,15 @@ import type { Did } from '@atcute/lexicons';
 
 import { multiagent } from '~/api/globals/agent';
 import type { PreliminaryRichText } from '~/api/richtext/composer';
+import { linkSelection } from '~/api/richtext/paste-link';
 
 // import { graphemeLen } from '~/api/richtext/intl';
 import { createDebouncedValue } from '~/utils/hooks';
 import { isCtrlKeyPressed } from '~/utils/interaction';
 import { assert, clsx } from '~/utils/misc';
 
-import DefaultUserAvatar from '../../assets/default-user-avatar.svg?url';
+import ProfileAvatar from '~/com/components/ProfileAvatar';
+
 import CircularProgress from '../CircularProgress';
 
 export interface RichtextComposerProps {
@@ -321,10 +323,15 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 						// type === 'dm' && `py-2.5`,
 					])
 				}
-				onPaste={
-					onImageDrop &&
-					((ev) => {
-						const items = ev.clipboardData?.items ?? [];
+				onPaste={(ev) => {
+					const clipboard = ev.clipboardData;
+
+					if (!clipboard) {
+						return;
+					}
+
+					if (onImageDrop) {
+						const items = clipboard.items;
 						let images: File[] = [];
 
 						for (let idx = 0, len = items.length; idx < len; idx++) {
@@ -342,9 +349,25 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 						if (images.length > 0) {
 							ev.preventDefault();
 							onImageDrop(images);
+
+							return;
 						}
-					})
-				}
+					}
+
+					const target = ev.currentTarget;
+					const link = linkSelection(
+						target.value,
+						target.selectionStart,
+						target.selectionEnd,
+						clipboard.getData('text/plain'),
+					);
+
+					if (link !== undefined) {
+						ev.preventDefault();
+						// Unlike `setRangeText`, this fires `input` and can be undone
+						document.execCommand('insertText', false, link);
+					}
+				}}
 				onDragEnter={
 					onImageDrop &&
 					((ev) => {
@@ -510,7 +533,13 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 											node = (
 												<div class="contents">
 													<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
-														<img src={/* @once */ user.avatar || DefaultUserAvatar} class="h-full w-full" />
+														<ProfileAvatar
+															uid={props.uid!}
+															did={/* @once */ user.did}
+															src={/* @once */ user.avatar}
+															labels={/* @once */ user.labels}
+															class="h-full w-full"
+														/>
 													</div>
 
 													<div class="flex grow flex-col text-sm">

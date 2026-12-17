@@ -7,6 +7,7 @@ import type {
 	AppBskyFeedDefs,
 	AppBskyFeedPost,
 } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import {
 	ContextContentList,
@@ -19,10 +20,11 @@ import { getRecordId } from '~/api/utils/misc';
 
 import { clsx } from '~/utils/misc';
 
-import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
+import EditedMarker from '../EditedMarker';
 import { LINK_POST, Link } from '../Link';
+import ProfileAvatar from '../ProfileAvatar';
 import TimeAgo from '../TimeAgo';
 import VerificationBadge from '../VerificationBadge';
 import ContentWarning from '../moderation/ContentWarning';
@@ -35,6 +37,8 @@ type EmbeddedPostRecord = AppBskyEmbedRecord.ViewRecord;
 type PostRecord = AppBskyFeedPost.Main;
 
 export interface EmbedQuoteProps {
+	/** Account that loaded the record */
+	uid: Did;
 	record: EmbeddedPostRecord;
 	/** Whether it should show a large UI for image embeds */
 	large?: boolean;
@@ -73,7 +77,13 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 			>
 				<div class="mx-3 mt-3 flex min-w-0 text-sm text-muted-fg">
 					<div class="mr-2 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
-						<img src={/* @once */ author.avatar || DefaultAvatar} class="h-full w-full" />
+						<ProfileAvatar
+							uid={props.uid}
+							did={/* @once */ author.did}
+							src={/* @once */ author.avatar}
+							labels={/* @once */ author.labels}
+							class="h-full w-full"
+						/>
 					</div>
 
 					<span class="flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
@@ -83,7 +93,11 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle}</span>
 					</span>
 
-					<VerificationBadge verification={/* @once */ author.verification} class="ml-1 self-center" />
+					<VerificationBadge
+						uid={props.uid}
+						verification={/* @once */ author.verification}
+						class="ml-1 self-center"
+					/>
 
 					<span class="px-1">·</span>
 
@@ -92,6 +106,8 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 							{(relative, _absolute) => relative as unknown as JSX.Element}
 						</TimeAgo>
 					</span>
+
+					<EditedMarker editedAt={/* @once */ post.editedAt} />
 				</div>
 
 				{text ? (
@@ -133,7 +149,7 @@ const EmbedQuote = (props: EmbedQuoteProps) => {
 		const post = props.record;
 		const author = post.author;
 
-		const causes = decideQuote(post, getModerationOptions());
+		const causes = decideQuote(post, getModerationOptions(props.uid));
 
 		return (
 			<ContentWarning ui={getModerationUI(causes, ContextContentList)} innerClass="mt-2">

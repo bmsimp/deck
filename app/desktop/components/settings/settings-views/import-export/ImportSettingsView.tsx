@@ -1,11 +1,16 @@
 import { Show, batch, createResource, createSignal } from 'solid-js';
-import { modifyMutable, reconcile } from 'solid-js/store';
+import { modifyMutable, reconcile, unwrap } from 'solid-js/store';
 
 import { openModal } from '~/com/globals/modals';
 
 import { preferences } from '~/desktop/globals/settings';
 
-import { backupSchema, fromBackup } from '~/desktop/lib/settings/backup';
+import {
+	SKIPPED_SETTINGS_NOTE,
+	backupSchema,
+	fromBackup,
+	hasSkippedSettings,
+} from '~/desktop/lib/settings/backup';
 
 import { IconButton } from '~/com/primitives/icon-button';
 import { ListBox, ListBoxItemIcon, ListBoxItemInteractive, ListGroup } from '~/com/primitives/list-box';
@@ -33,7 +38,7 @@ const ImportSettingsView = () => {
 
 	const handleSubmit = () => {
 		const $backup = backup.latest!;
-		const merging = fromBackup($backup, false);
+		const merging = fromBackup($backup, false, unwrap(preferences));
 
 		openModal(() => (
 			<ConfirmDialog
@@ -103,6 +108,10 @@ const ImportSettingsView = () => {
 							<span class="grow font-medium">Import settings</span>
 						</button>
 					</div>
+
+					<Show when={file() && backup.state === 'ready' && hasSkippedSettings(backup())}>
+						<p class="text-de text-muted-fg">{SKIPPED_SETTINGS_NOTE}</p>
+					</Show>
 
 					<Show when={backup.error}>
 						{(err) => <p class="text-de text-red-600 dark:text-red-400 whitespace-pre-wrap">{'' + err()}</p>}

@@ -28,6 +28,7 @@ export class SignalizedPost {
 	readonly cid: Signal<Post['cid']>;
 	readonly author: SignalizedProfile;
 	readonly record: Signal<PostRecord>;
+	readonly editedAt: Signal<Post['editedAt']>;
 	readonly embed: Signal<Post['embed']>;
 	readonly replyCount: Signal<NonNullable<Post['replyCount']>>;
 	readonly repostCount: Signal<NonNullable<Post['repostCount']>>;
@@ -54,6 +55,7 @@ export class SignalizedPost {
 		this.cid = signal(post.cid);
 		this.author = mergeProfile(uid, post.author, key);
 		this.record = signal(post.record as PostRecord, EQUALS_DEQUAL);
+		this.editedAt = signal(post.editedAt);
 		this.embed = signal(post.embed, EQUALS_DEQUAL);
 		this.replyCount = signal(post.replyCount ?? 0);
 		this.repostCount = signal(post.repostCount ?? 0);
@@ -109,13 +111,19 @@ export const mergePost = (uid: Did, post: Post, key?: number) => {
 	} else if (!key || val._key !== key) {
 		val._key = key;
 
-		val.cid.value = post.cid;
+		// An edit keeps the URI but changes the CID, so the record can only differ when the CID does.
+		if (val.cid.peek() !== post.cid) {
+			val.cid.value = post.cid;
+			val.record.value = post.record as PostRecord;
+		}
+
 		mergeProfile(uid, post.author, key);
 
-		// val.record.value = post.record as PostRecord;
+		val.editedAt.value = post.editedAt;
 		val.embed.value = post.embed;
 		val.replyCount.value = post.replyCount ?? 0;
 		val.repostCount.value = post.repostCount ?? 0;
+		val.quoteCount.value = post.quoteCount ?? 0;
 		val.likeCount.value = post.likeCount ?? 0;
 		val.labels.value = post.labels;
 

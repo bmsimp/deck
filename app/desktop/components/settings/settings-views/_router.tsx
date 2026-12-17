@@ -33,6 +33,10 @@ export const VIEW_EXCLUDED_TRANSLATION = 17;
 // Import/export
 export const VIEW_IMPORT_SETTINGS = 19;
 
+// Hashtag groups
+export const VIEW_TAG_GROUPS = 20;
+export const VIEW_TAG_GROUP_FORM = 21;
+
 export type ViewType =
 	| typeof VIEW_ABOUT
 	// | typeof VIEW_ACCOUNT_BLOCKS
@@ -52,6 +56,8 @@ export type ViewType =
 	| typeof VIEW_MODERATION
 	| typeof VIEW_IMPORT_EXPORT_SETTINGS
 	| typeof VIEW_IMPORT_SETTINGS
+	| typeof VIEW_TAG_GROUP_FORM
+	| typeof VIEW_TAG_GROUPS
 	| typeof VIEW_TEMPORARY_MUTES;
 
 export type View =
@@ -71,11 +77,14 @@ export type View =
 	// | { type: typeof VIEW_ACCOUNT_MUTES; did: Did }
 	// Content filters
 	| { type: typeof VIEW_HIDDEN_REPOSTERS }
-	| { type: typeof VIEW_LABELER_CONFIG; did: Did }
-	| { type: typeof VIEW_LABELER_POPULAR }
+	| { type: typeof VIEW_LABELER_CONFIG; uid: Did; did: Did }
+	| { type: typeof VIEW_LABELER_POPULAR; uid: Did }
 	| { type: typeof VIEW_TEMPORARY_MUTES }
 	// Keyword filter form
 	| { type: typeof VIEW_KEYWORD_FILTER_FORM; id: string | undefined }
+	// Hashtag groups
+	| { type: typeof VIEW_TAG_GROUPS }
+	| { type: typeof VIEW_TAG_GROUP_FORM; name: string | undefined }
 	// Language
 	| { type: typeof VIEW_ADDITIONAL_LANGUAGE }
 	| { type: typeof VIEW_EXCLUDED_TRANSLATION };

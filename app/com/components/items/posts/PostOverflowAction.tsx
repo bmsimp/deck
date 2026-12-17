@@ -71,7 +71,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 		const isSameAuthor = post.uid === authorDid;
 		const isOwnAccount = createMemo(() => multiagent.accounts.some((account) => account.did === authorDid));
 
-		const tempMuted = createMemo(() => isProfileTempMuted(getModerationOptions(), author.did));
+		const tempMuted = createMemo(() => isProfileTempMuted(getModerationOptions(author.uid), author.did));
 		const muted = () => author.viewer.muted.value;
 
 		const threadMuted = createMemo(() => isThreadMuted(post));

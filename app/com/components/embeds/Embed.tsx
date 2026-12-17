@@ -1,6 +1,7 @@
 import { type Accessor } from 'solid-js';
 
 import type { AppBskyEmbedRecord, AppBskyGraphStarterpack } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import { ContextContentMedia, type ModerationCause, getModerationUI } from '~/api/moderation';
 import type { SignalizedPost } from '~/api/stores/posts';
@@ -54,7 +55,7 @@ const Embed = (props: EmbedProps) => {
 							innerClass="mt-2 flex flex-col gap-3 empty:hidden"
 						/>
 					),
-					record && renderRecord(record, () => props.large),
+					record && renderRecord(post.uid, record, () => props.large),
 					unsupported && renderUnsupportedEmbed(post),
 				];
 			})()}
@@ -87,7 +88,11 @@ const renderUnsupportedEmbed = (post: SignalizedPost) => {
 	);
 };
 
-const renderRecord = (view: AppBskyEmbedRecord.View['record'], large: Accessor<boolean | undefined>) => {
+const renderRecord = (
+	uid: Did,
+	view: AppBskyEmbedRecord.View['record'],
+	large: Accessor<boolean | undefined>,
+) => {
 	const type = view.$type;
 
 	if (type === 'app.bsky.embed.record#viewNotFound') {
@@ -98,7 +103,7 @@ const renderRecord = (view: AppBskyEmbedRecord.View['record'], large: Accessor<b
 	}
 
 	if (type === 'app.bsky.embed.record#viewRecord') {
-		return <EmbedQuote record={view} large={large()} />;
+		return <EmbedQuote uid={uid} record={view} large={large()} />;
 	}
 	if (type === 'app.bsky.feed.defs#generatorView') {
 		return <EmbedFeed feed={view} />;

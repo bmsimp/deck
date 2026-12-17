@@ -27,10 +27,10 @@ const SilenceConfirmDialog = (props: SilenceConfirmDialogProps) => {
 	const uid = profile.uid;
 
 	const [duration, setDuration] = createSignal(1 * 24 * 60 * 60 * 1_000);
-	const silenced = createMemo(() => isProfileTempMuted(getModerationOptions(), did) !== null);
+	const silenced = createMemo(() => isProfileTempMuted(getModerationOptions(uid), did) !== null);
 
 	const handleConfirm = () => {
-		const tempMutes = getModerationOptions().tempMutes;
+		const tempMutes = getModerationOptions(uid).tempMutes;
 
 		closeModal();
 

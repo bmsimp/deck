@@ -11,8 +11,16 @@ import { createQuery, useQueryClient } from '@mary/solid-query';
 
 import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 import type { ThreadData } from '~/api/models/threads';
+import { ContextContentList, getModerationUI } from '~/api/moderation';
+import { moderatePost } from '~/api/moderation/entities/post';
 import { getUploadedBlob, uploadBlob } from '~/api/mutations/upload-blob';
 import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/get-feed-info';
+import {
+	DEFAULT_GIF_RATING,
+	getGifDescription,
+	getGifLinkMeta,
+	isGifSearchAvailable,
+} from '~/api/queries/get-gifs';
 import { type LinkMeta, getLinkMeta, getLinkMetaKey } from '~/api/queries/get-link-meta';
 import { getInitialListInfo, getListInfo, getListInfoKey } from '~/api/queries/get-list-info';
 import { getInitialPost, getPost, getPostKey } from '~/api/queries/get-post';
@@ -29,6 +37,7 @@ import { extractAppLink } from '~/api/utils/links';
 import { formatQueryError, getCollectionId, isDid } from '~/api/utils/misc';
 
 import { openModal } from '~/com/globals/modals';
+import { getModerationOptions } from '~/com/globals/shared';
 
 import { preferences } from '~/desktop/globals/settings';
 
@@ -37,6 +46,8 @@ import { isMac } from '~/utils/interaction';
 import { languageNames } from '~/utils/intl/display-names';
 import { clsx, getUniqueId } from '~/utils/misc';
 import { Signal, signal } from '~/utils/signals';
+
+import { MAX_POST_TAGS } from '~/desktop/lib/settings/tag-groups';
 
 import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
@@ -49,6 +60,8 @@ import EmbedLink from '~/com/components/embeds/EmbedLink';
 import { EmbedListContent } from '~/com/components/embeds/EmbedList';
 import { EmbedQuoteContent } from '~/com/components/embeds/EmbedQuote';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
+import GifFlyout from '~/com/components/gifs/GifFlyout';
+import ContentWarning from '~/com/components/moderation/ContentWarning';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
 
 import AddIcon from '~/com/icons/baseline-add';
@@ -59,6 +72,7 @@ import CloseIcon from '~/com/icons/baseline-close';
 import LanguageIcon from '~/com/icons/baseline-language';
 import LinkIcon from '~/com/icons/baseline-link';
 import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions.tsx';
+import GifBoxOutlinedIcon from '~/com/icons/outline-gif-box.tsx';
 import ImageOutlinedIcon from '~/com/icons/outline-image.tsx';
 import ShieldOutlinedIcon from '~/com/icons/outline-shield';
 
@@ -71,6 +85,7 @@ import DummyPost from './DummyPost';
 import TagsInput from './TagInput';
 import ContentWarningAction from './actions/ContentWarningAction';
 import PostLanguageAction from './actions/PostLanguageAction';
+import TagGroupsAction from './actions/TagGroupsAction';
 import ThreadgateAction, { buildGateRules, renderGateAlt, renderGateIcon } from './actions/ThreadgateAction';
 import ImageAltDialog from './dialogs/ImageAltDialog';
 import ImageAltReminderDialog from './dialogs/ImageAltReminderDialog';
@@ -89,7 +104,6 @@ let cidPromise: Promise<typeof import('./utils/cid.ts')>;
 const GRAPHEME_LIMIT = 300;
 const MAX_THREAD_LIMIT = 25;
 const MAX_IMAGE_LIMIT = 4;
-const MAX_EXTERNAL_TAGS_LIMIT = 8;
 
 const toolbarIcon = IconButton({ size: 'lg', color: null, class: 'text-muted-fg' });
 
@@ -198,8 +212,9 @@ const ComposerPane = () => {
 			// - any of these conditions matches:
 			//   - the length is over 0
 			//   - it has an image
-			//   - it has an external embed
-			if (!(length <= GRAPHEME_LIMIT && (length > 0 || draft.images.length > 0 || draft.external))) {
+			//   - it has an external embed or a GIF
+			const hasMedia = draft.images.length > 0 || draft.external || draft.gif;
+			if (!(length <= GRAPHEME_LIMIT && (length > 0 || hasMedia))) {
 				return true;
 			}
 		}
@@ -220,7 +235,7 @@ const ComposerPane = () => {
 		const posts = unwrap(state.posts);
 
 		// This holds whatever is required from the crawling process.
-		const cache = new Map<string, any>();
+		const cache = new Map<unknown, any>();
 
 		// These two variables are necessary for invalidation/mutation purposes
 		const uris: string[] = [];
@@ -231,6 +246,7 @@ const ComposerPane = () => {
 			{
 				let imgCount = 0;
 				let linkCount = 0;
+				let gifCount = 0;
 				let embedCount = 0;
 
 				for (let i = 0, il = posts.length; i < il; i++) {
@@ -239,6 +255,7 @@ const ComposerPane = () => {
 					const rt = getPostRt(draft);
 					const images = draft.images;
 					const external = draft.external;
+					const gif = draft.gif;
 					const record = draft.record;
 
 					try {
@@ -292,6 +309,22 @@ const ComposerPane = () => {
 						}
 
 						cache.set(external, meta);
+					}
+
+					if (gif) {
+						setLog(logPending(`Uploading GIF thumbnail #${++gifCount}`));
+
+						const meta = await getGifLinkMeta(gif, gif.alt.peek());
+
+						if (meta.thumb) {
+							try {
+								await uploadBlob(uid, meta.thumb);
+							} catch (err) {
+								throw new ComposeError(`Failed to upload GIF thumbnail #${gifCount}`, { cause: err });
+							}
+						}
+
+						cache.set(gif, meta);
 					}
 
 					if (record) {
@@ -370,7 +403,7 @@ const ComposerPane = () => {
 
 						{
 							const images = draft.images;
-							const external = draft.external;
+							const external = draft.external ?? draft.gif;
 							const record = draft.record;
 
 							if (images.length > 0) {
@@ -826,6 +859,7 @@ const ComposerPane = () => {
 
 								// External embeds can't be added alongside images
 								draft.external = undefined;
+								draft.gif = undefined;
 							});
 
 							textareaRef.focus();
@@ -890,6 +924,7 @@ const ComposerPane = () => {
 							}
 
 							draft.external;
+							draft.gif;
 							draft.record;
 
 							setTimeout(() => {
@@ -1001,8 +1036,9 @@ const ComposerPane = () => {
 									)}
 
 									{/* Tags */}
-									<div class="mb-2 mr-4">
-										<TagsInput tags={tags} limit={MAX_EXTERNAL_TAGS_LIMIT} />
+									<div class="mb-2 mr-4 flex items-start gap-1.5">
+										<TagsInput tags={tags} limit={MAX_POST_TAGS} />
+										<TagGroupsAction tags={tags} />
 									</div>
 
 									{/* Images */}
@@ -1064,6 +1100,53 @@ const ComposerPane = () => {
 										)}
 									</Show>
 
+									{/* GIF */}
+									<Show when={draft.gif}>
+										{(gif) => (
+											<div class="relative mb-2 mr-4 flex flex-col">
+												<EmbedLink
+													link={{
+														uri: gif().uri as GenericUri,
+														title: gif().title,
+														description: getGifDescription(gif().title, gif().alt.value),
+														thumb: gif().preview,
+													}}
+												/>
+
+												<button
+													title="Remove GIF"
+													onClick={() => {
+														draft.gif = undefined;
+													}}
+													class={`${removeEmbedBtn} m-px`}
+												>
+													<CloseIcon />
+												</button>
+
+												<button
+													title="Add GIF description"
+													onClick={() => {
+														const { preview, alt } = gif();
+
+														openModal(
+															() => (
+																<ImageAltDialog
+																	title="Edit GIF description"
+																	image={{ blob: preview, alt: alt }}
+																/>
+															),
+															{ disableBackdropClose: true },
+														);
+													}}
+													class={`${altBtn} z-20 bg-black/70`}
+												>
+													<span class="drop-shadow">ALT</span>
+													{gif().alt.value && <CheckIcon class="ml-1 text-green-400" />}
+												</button>
+											</div>
+										)}
+									</Show>
+
 									{/* Records */}
 									<Show when={state.author && draft.record}>
 										{(uri) => (
@@ -1087,7 +1170,11 @@ const ComposerPane = () => {
 									<div class="mb-2 mr-4 flex flex-col gap-3 empty:hidden">
 										<For
 											each={
-												state.author && draft.images.length < 1 && !draft.external && !draft.record
+												state.author &&
+												draft.images.length < 1 &&
+												!draft.external &&
+												!draft.gif &&
+												!draft.record
 													? getPostRt(draft).links
 													: undefined
 											}
@@ -1162,6 +1249,26 @@ const ComposerPane = () => {
 											>
 												<ImageOutlinedIcon />
 											</button>
+										)}
+
+										{isGifSearchAvailable && (
+											<GifFlyout
+												rating={preferences.ui.gifRating ?? DEFAULT_GIF_RATING}
+												onPick={({ uri, title, preview }) => {
+													batch(() => {
+														draft.gif = { uri, title, preview, alt: signal('') };
+														draft.external = undefined;
+													});
+												}}
+											>
+												<button
+													title="Add GIF..."
+													disabled={images.length > 0 || imageProcessing() > 0}
+													class={toolbarIcon}
+												>
+													<GifBoxOutlinedIcon />
+												</button>
+											</GifFlyout>
 										)}
 
 										<EmojiFlyout
@@ -1257,7 +1364,9 @@ const ComposerPane = () => {
 						<button
 							disabled={(() => {
 								const last = posts[posts.length - 1];
-								return !last.external && last.images.length === 0 && last.text.trim().length === 0;
+								return (
+									!last.external && !last.gif && last.images.length === 0 && last.text.trim().length === 0
+								);
 							})()}
 							onClick={() => {
 								posts.push(createPostState(preferences));
@@ -1391,24 +1500,31 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 
 				const author = data.author;
 				const record = data.record;
+				const causes = createMemo(() => moderatePost(data, getModerationOptions(props.uid)));
 
 				return (
-					<EmbedQuoteContent
-						record={{
-							// @ts-expect-error
-							author: {
-								avatar: author.avatar.value,
-								handle: author.handle.value,
-								displayName: author.displayName.value,
-							},
-							embeds: data.embed.value ? [data.embed.value!] : [],
-							value: {
-								createdAt: record.value.createdAt,
-								text: record.value.text,
-							},
-						}}
-						mod={null}
-					/>
+					<ContentWarning ui={getModerationUI(causes(), ContextContentList)} ignoreMute innerClass="mt-2">
+						<EmbedQuoteContent
+							uid={props.uid}
+							// @ts-expect-error: only has what gets shown
+							record={{
+								author: {
+									avatar: author.avatar.value,
+									handle: author.handle.value,
+									displayName: author.displayName.value,
+									did: author.did,
+									labels: author.labels.value,
+								},
+								embeds: data.embed.value ? [data.embed.value!] : [],
+								value: {
+									createdAt: record.value.createdAt,
+									text: record.value.text,
+								},
+								editedAt: data.editedAt.value,
+							}}
+							causes={causes()}
+						/>
+					</ContentWarning>
 				);
 			}
 

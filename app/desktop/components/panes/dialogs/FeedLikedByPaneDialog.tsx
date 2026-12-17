@@ -46,7 +46,7 @@ const FeedLikedByPaneDialog = (props: FeedLikedByPaneDialogProps) => {
 			initialPageParam: undefined,
 			getNextPageParam: (last) => last.cursor,
 			meta: {
-				moderation: getModerationOptions(),
+				moderation: getModerationOptions(pane.uid),
 			},
 		};
 	});

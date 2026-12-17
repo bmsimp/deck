@@ -16,6 +16,8 @@ import { formatQueryError } from '~/api/utils/misc';
 
 import { closeModal, openModal, useModalState } from '~/com/globals/modals';
 
+import { isAccountQuery } from '~/desktop/globals/query';
+
 import { model, mutationAutofocus, refs } from '~/utils/input';
 
 import { Button } from '~/com/primitives/button';
@@ -107,10 +109,7 @@ const AddAccountDialog = () => {
 				// Invalidate any queries involving this DID,
 				// in the case that we're signing in to an already added account.
 				queryClient.invalidateQueries({
-					predicate: (query) => {
-						const key = query.queryKey;
-						return key.length >= 2 && key[1] === uid && !(key[0] as string).includes('/');
-					},
+					predicate: isAccountQuery(uid),
 				});
 
 				// Fetch the profile while we're at it,

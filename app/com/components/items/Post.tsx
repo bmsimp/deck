@@ -28,6 +28,7 @@ import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
+import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking, useLinking } from '../Link';
 import RichTextRenderer from '../RichTextRenderer';
 import TimeAgo from '../TimeAgo';
@@ -72,7 +73,7 @@ const Post = (props: PostProps) => {
 	const authorPermalink: ProfileLinking = { type: LINK_PROFILE, actor: did };
 	const postPermalink: PostLinking = { type: LINK_POST, actor: did, rkey: getRecordId(post.uri) };
 
-	const causes = createMemo(() => moderatePost(post, getModerationOptions()));
+	const causes = createMemo(() => moderatePost(post, getModerationOptions(uid)));
 	const shouldBlurAvatar = createMemo(() => {
 		const ui = getModerationUI(causes(), ContextProfileMedia);
 		return ui.b.length > 0;
@@ -233,7 +234,12 @@ const Post = (props: PostProps) => {
 								</Link>
 							)}
 
-							<VerificationBadge uid={uid} verification={author.verification.value} class="ml-1" />
+							<VerificationBadge
+								uid={uid}
+								verification={author.verification.value}
+								interactive
+								class="ml-1"
+							/>
 
 							<span class="px-1">·</span>
 
@@ -244,6 +250,8 @@ const Post = (props: PostProps) => {
 									</Link>
 								)}
 							</TimeAgo>
+
+							<EditedMarker editedAt={post.editedAt.value} />
 						</div>
 					</div>
 

@@ -16,6 +16,8 @@ import {
 	VIEW_LABELER_CONFIG,
 	VIEW_LABELER_POPULAR,
 	VIEW_MODERATION,
+	VIEW_TAG_GROUPS,
+	VIEW_TAG_GROUP_FORM,
 	VIEW_TEMPORARY_MUTES,
 	type View,
 	type ViewType,
@@ -41,6 +43,9 @@ const KeywordFilterFormView = lazy(() => import('./keyword-filters/KeywordFilter
 const AdditionalLanguageView = lazy(() => import('./languages/AdditionalLanguageView'));
 const ExcludedTranslationView = lazy(() => import('./languages/ExcludedTranslationView'));
 
+const TagGroupFormView = lazy(() => import('./tag-groups/TagGroupFormView'));
+const TagGroupsView = lazy(() => import('./tag-groups/TagGroupsView'));
+
 const ImportSettingsView = lazy(() => import('./import-export/ImportSettingsView'));
 
 const views: Record<ViewType, Component> = {
@@ -64,6 +69,9 @@ const views: Record<ViewType, Component> = {
 
 	[VIEW_ADDITIONAL_LANGUAGE]: AdditionalLanguageView,
 	[VIEW_EXCLUDED_TRANSLATION]: ExcludedTranslationView,
+
+	[VIEW_TAG_GROUPS]: TagGroupsView,
+	[VIEW_TAG_GROUP_FORM]: TagGroupFormView,
 };
 
 const SettingsRouterView = ({ view }: { view: View }) => {

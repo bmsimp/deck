@@ -8,6 +8,7 @@ import { type PreliminaryRichText, getRtLength, parseRt } from '~/api/richtext/c
 import type { PreferencesSchema } from '~/desktop/globals/settings';
 
 import type { ComposedImage } from '~/utils/image';
+import type { Signal } from '~/utils/signals';
 
 export interface GateStateEveryone {
 	type: 'e';
@@ -35,9 +36,20 @@ export interface ParsedPost {
 	r: PreliminaryRichText;
 }
 
+export interface ComposedGif {
+	uri: string;
+	title: string;
+	/** Still image, a URL if it came from a search */
+	preview: Blob | string | undefined;
+	/** Written by the user, the title is used if it's empty */
+	alt: Signal<string>;
+}
+
 export interface PostState {
 	text: string;
 	external: string | undefined;
+	/** Can't be combined with images or an external link */
+	gif: ComposedGif | undefined;
 	record: ResourceUri | undefined;
 	images: ComposedImage[];
 	tags: string[];
@@ -76,6 +88,7 @@ export const createPostState = (preferences: PreferencesSchema): PostState => {
 	return {
 		text: '',
 		external: undefined,
+		gif: undefined,
 		record: undefined,
 		images: [],
 		tags: [],
@@ -114,7 +127,7 @@ export const isStateFilled = (state: ComposerState) => {
 	for (let i = 0, il = posts.length; i < il; i++) {
 		const draft = posts[i];
 
-		if (draft.images.length > 0 || getRtLength(getPostRt(draft)) > 0) {
+		if (draft.images.length > 0 || draft.gif || getRtLength(getPostRt(draft)) > 0) {
 			return true;
 		}
 	}

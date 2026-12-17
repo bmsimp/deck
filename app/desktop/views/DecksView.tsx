@@ -1,6 +1,10 @@
 import { Navigate, type RouteComponentProps } from '@pkg/solid-page-router';
 import { DragDropProvider, DragDropSensors, SortableProvider } from '@thisbeyond/solid-dnd';
-import { For, Show, Suspense, batch, lazy } from 'solid-js';
+import { For, type JSX, Show, Suspense, batch, createMemo, lazy } from 'solid-js';
+
+import type { Did } from '@atcute/lexicons';
+
+import { getAccountModerationStatus } from '~/api/globals/moderation';
 
 import { openModal } from '~/com/globals/modals';
 
@@ -66,9 +70,11 @@ const DecksView = (props: RouteComponentProps) => {
 											deck.panes.splice(idx(), 1);
 										}}
 									>
-										<Suspense fallback={<PaneFallback />}>
-											<PaneRouter pane={pane} />
-										</Suspense>
+										<AccountGate did={pane.uid}>
+											<Suspense fallback={<PaneFallback />}>
+												<PaneRouter pane={pane} />
+											</Suspense>
+										</AccountGate>
 									</PaneContextProvider>
 								)}
 							</For>
@@ -117,3 +123,30 @@ const DecksView = (props: RouteComponentProps) => {
 };
 
 export default DecksView;
+
+/**
+ * Holds a column until we know how content should look for its account. Once it
+ * shows it stays for as long as the account is signed in, no matter what the
+ * account changes later.
+ */
+const AccountGate = (props: { did: Did; children: JSX.Element }) => {
+	let settled = false;
+
+	const ready = createMemo(() => {
+		const status = getAccountModerationStatus(props.did);
+
+		if (status === 'signed-out') {
+			// Nothing to wait for until it's signed in again, the column tells that itself
+			settled = false;
+			return true;
+		}
+
+		return (settled ||= status !== 'loading');
+	});
+
+	return (
+		<Show when={ready()} fallback={<PaneFallback />}>
+			{props.children}
+		</Show>
+	);
+};

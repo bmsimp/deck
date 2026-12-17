@@ -1,7 +1,12 @@
-import type { AppBskyFeedGetTimeline, AppBskyFeedPost } from '@atcute/bluesky';
+import type {
+	AppBskyEmbedRecord,
+	AppBskyFeedDefs,
+	AppBskyFeedGetTimeline,
+	AppBskyFeedPost,
+} from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 import type { Did, ResourceUri } from '@atcute/lexicons';
-import type { QueryFunctionContext as QC } from '@mary/solid-query';
+import type { InfiniteData, QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { assert } from '~/utils/misc';
 
@@ -24,6 +29,7 @@ import {
 	TargetContent,
 	decideLabelModeration,
 	decideMutedKeywordModeration,
+	decideProfileLabelModeration,
 	getModerationUI,
 } from '../moderation';
 import type { LanguagePreferences } from '../types';
@@ -83,12 +89,13 @@ export type TimelineParams =
 
 export interface TimelinePage {
 	cursor: string | undefined;
-	cid: string | undefined;
+	/** URI of the top post. Not its CID, which changes when the post is edited. */
+	topUri: string | undefined;
 	slices: TimelineSlice[];
 }
 
 export interface TimelineLatestResult {
-	cid: string | undefined;
+	topUri: string | undefined;
 }
 
 type PostRecord = AppBskyFeedPost.Main;
@@ -142,12 +149,13 @@ export const getTimeline = wrapInfiniteQuery(
 				createTempMutePostFilter(uid, moderation),
 			]);
 		} else if (type === 'profile') {
-			postFilter = createLabelPostFilter(moderation);
+			const labelFilter = createLabelPostFilter(moderation, params.actor);
+			postFilter = labelFilter;
 
 			if (params.tab === 'posts') {
 				const did = await _getDid(agent.rpc, params.actor);
 				sliceFilter = createProfileSliceFilter(did);
-				postFilter = combine([createInvalidReplyFilter(), createLabelPostFilter(moderation)]);
+				postFilter = combine([createInvalidReplyFilter(), labelFilter]);
 			} else if (params.tab === 'likes' || params.tab === 'media') {
 				sliceFilter = null;
 			}
@@ -165,7 +173,7 @@ export const getTimeline = wrapInfiniteQuery(
 
 		const page: TimelinePage = {
 			cursor: timeline.cursor,
-			cid: feed.length > 0 ? feed[0].post.cid : undefined,
+			topUri: feed.length > 0 ? feed[0].post.uri : undefined,
 			slices: result,
 		};
 
@@ -185,7 +193,15 @@ export const getTimelineLatest = async (ctx: QC<ReturnType<typeof getTimelineLat
 	const timeline = await fetchPage(agent, params, 1, undefined, ctx);
 	const feed = timeline.feed;
 
-	return { cid: feed.length > 0 ? feed[0].post.cid : undefined };
+	return { topUri: feed.length > 0 ? feed[0].post.uri : undefined };
+};
+
+/// Whether there are posts newer than the ones the timeline is showing
+export const isTimelineStale = (
+	timelineData: InfiniteData<TimelinePage> | undefined,
+	latestData: TimelineLatestResult | undefined,
+) => {
+	return latestData?.topUri && timelineData ? latestData.topUri !== timelineData.pages[0].topUri : false;
 };
 
 //// Raw fetch
@@ -373,7 +389,22 @@ const createInvalidReplyFilter = (): PostFilter => {
 	};
 };
 
-const createLabelPostFilter = (opts?: ModerationOptions): PostFilter | undefined => {
+/** The post that's being quoted, if there's one that we can see. */
+const getQuotedPost = (
+	embed: AppBskyFeedDefs.PostView['embed'],
+): AppBskyEmbedRecord.ViewRecord | undefined => {
+	const record =
+		embed?.$type === 'app.bsky.embed.record#view'
+			? embed.record
+			: embed?.$type === 'app.bsky.embed.recordWithMedia#view'
+				? embed.record.record
+				: undefined;
+
+	return record?.$type === 'app.bsky.embed.record#viewRecord' ? record : undefined;
+};
+
+/** @param profileDid Whose profile this is, as labels on the account shouldn't leave its own profile empty */
+const createLabelPostFilter = (opts?: ModerationOptions, profileDid?: Did): PostFilter | undefined => {
 	if (!opts) {
 		return;
 	}
@@ -387,10 +418,18 @@ const createLabelPostFilter = (opts?: ModerationOptions): PostFilter | undefined
 		const isFollowing = !!author.viewer?.following;
 		const text = record.text + unwrapPostEmbedText(record.embed);
 
-		record.embed;
-
 		const accu: ModerationCause[] = [];
-		decideLabelModeration(accu, TargetContent, post.labels, post.author.did, opts);
+		decideLabelModeration(accu, TargetContent, post.labels, author.did, opts);
+		if (author.did !== profileDid) {
+			decideProfileLabelModeration(accu, author.labels, author.did, opts);
+
+			// Quoting something doesn't get around its labels, but never hide the user's own posts
+			const quote = author.did !== opts.uid ? getQuotedPost(post.embed) : undefined;
+			if (quote) {
+				decideLabelModeration(accu, TargetContent, quote.labels, quote.author.did, opts);
+				decideProfileLabelModeration(accu, quote.author.labels, quote.author.did, opts);
+			}
+		}
 		decideMutedKeywordModeration(accu, text, isFollowing, PreferenceHide, opts);
 
 		const decision = getModerationUI(accu, ContextContentList);

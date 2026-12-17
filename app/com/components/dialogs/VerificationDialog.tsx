@@ -11,7 +11,8 @@ import {
 
 import { formatAbsDate } from '~/utils/intl/time';
 
-import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
+import ProfileAvatar from '~/com/components/ProfileAvatar';
+
 import { closeModal } from '../../globals/modals';
 import CloseIcon from '../../icons/baseline-close';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
@@ -94,7 +95,13 @@ const VerificationIssuer = (props: VerificationIssuerProps) => {
 	return (
 		<div class="flex items-center gap-3 px-4 py-2">
 			<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
-				<img src={query.data?.avatar.value || DefaultAvatar} class="h-full w-full object-cover" />
+				<ProfileAvatar
+					uid={props.uid}
+					did={props.verification.issuer}
+					src={query.data?.avatar.value}
+					labels={query.data?.labels.value}
+					class="h-full w-full object-cover"
+				/>
 			</div>
 
 			<div class="min-w-0 grow text-sm">

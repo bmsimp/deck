@@ -47,7 +47,7 @@ const NewChannelView = ({}: ViewParams<ViewKind.NEW_CHANNEL>) => {
 			getNextPageParam: (last) => last.cursor,
 			placeholderData: () => getInitialProfileFollows(key),
 			meta: {
-				moderation: getModerationOptions(),
+				moderation: getModerationOptions(did),
 			},
 			select: (data) => data.pages[0].profiles,
 		};
@@ -59,7 +59,7 @@ const NewChannelView = ({}: ViewParams<ViewKind.NEW_CHANNEL>) => {
 			queryKey: searchProfilesTypeaheadKey(did, debouncedSearch(), 5),
 			queryFn: searchProfilesTypeahead,
 			meta: {
-				moderation: getModerationOptions(),
+				moderation: getModerationOptions(did),
 			},
 		};
 	});

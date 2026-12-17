@@ -17,7 +17,7 @@ import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import DefaultLabelerAvatar from '~/com/assets/default-labeler-avatar.svg?url';
 
-import { VIEW_LABELER_CONFIG, useViewRouter } from '../_router';
+import { VIEW_LABELER_CONFIG, type VIEW_LABELER_POPULAR, type ViewParams, useViewRouter } from '../_router';
 
 const listItem = Interactive({
 	variant: 'muted',
@@ -26,6 +26,7 @@ const listItem = Interactive({
 
 const LabelerPopularView = () => {
 	const router = useViewRouter();
+	const { uid } = router.current as ViewParams<typeof VIEW_LABELER_POPULAR>;
 
 	const popular = createInfiniteQuery(() => {
 		return {
@@ -47,7 +48,7 @@ const LabelerPopularView = () => {
 					<ArrowLeftIcon />
 				</button>
 
-				<h2 class="grow text-base font-bold">Explore label providers</h2>
+				<h2 class="grow text-base font-bold">Explore labelers</h2>
 			</div>
 			<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
 				<div>
@@ -64,7 +65,7 @@ const LabelerPopularView = () => {
 
 								return (
 									<button
-										onClick={() => router.to({ type: VIEW_LABELER_CONFIG, did: profile.did })}
+										onClick={() => router.to({ type: VIEW_LABELER_CONFIG, uid: uid, did: profile.did })}
 										class={listItem}
 									>
 										<div class="flex items-center gap-3">
@@ -106,7 +107,7 @@ const LabelerPopularView = () => {
 
 							<Match when={popular.hasNextPage}>
 								<button onClick={() => popular.fetchNextPage()} class={ListBoxItemInteractive}>
-									<span class="grow font-medium">Show more providers</span>
+									<span class="grow font-medium">Show more labelers</span>
 								</button>
 							</Match>
 						</Switch>

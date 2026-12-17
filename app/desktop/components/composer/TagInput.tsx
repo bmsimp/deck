@@ -2,9 +2,9 @@ import { autoUpdate, offset } from '@floating-ui/dom';
 import { useFloating } from 'solid-floating-ui';
 import { For, type JSX, createSignal, onCleanup } from 'solid-js';
 
-import { graphemeLen } from '~/api/richtext/intl';
-
 import { assert, clsx } from '~/utils/misc';
+
+import { isValidTag } from '~/desktop/lib/settings/tag-groups';
 
 import { Interactive } from '~/com/primitives/interactive';
 
@@ -16,6 +16,7 @@ import PoundIcon from '~/com/icons/baseline-pound';
 export interface TagsInputProps {
 	tags: string[];
 	limit?: number;
+	inputRef?: (node: HTMLInputElement) => void;
 }
 
 const enum MoveAction {
@@ -90,7 +91,7 @@ const TagsInput = (props: TagsInputProps) => {
 			}
 		},
 
-		<div ref={setReference} class="flex flex-wrap gap-1.5 text-de text-primary/85">
+		<div ref={setReference} class="flex min-w-0 grow flex-wrap gap-1.5 text-de text-primary/85">
 			<For each={props.tags}>
 				{(tag, index) => {
 					let target: HTMLButtonElement;
@@ -121,6 +122,7 @@ const TagsInput = (props: TagsInputProps) => {
 
 					return (
 						<button
+							type="button"
 							ref={(node) => {
 								target = node;
 							}}
@@ -142,6 +144,7 @@ const TagsInput = (props: TagsInputProps) => {
 			</For>
 
 			<input
+				ref={(node) => props.inputRef?.(node)}
 				tabIndex={0}
 				type="text"
 				placeholder="#add tags"
@@ -163,6 +166,9 @@ const TagsInput = (props: TagsInputProps) => {
 					const target = ev.currentTarget;
 
 					if (key === 'Enter') {
+						// Don't submit the form this might be in
+						ev.preventDefault();
+
 						const value = target.value;
 						const trimmed = value.trim();
 
@@ -170,7 +176,7 @@ const TagsInput = (props: TagsInputProps) => {
 							if (value !== trimmed) {
 								target.value = '';
 							}
-						} else if (graphemeLen(trimmed) > 64 || trimmed.length > 640) {
+						} else if (!isValidTag(trimmed)) {
 							// @todo: should probably put a better alert mechanism tbh
 							target.animate(
 								[
@@ -184,7 +190,6 @@ const TagsInput = (props: TagsInputProps) => {
 							);
 						} else {
 							target.value = '';
-							ev.preventDefault();
 
 							tags.push(trimmed);
 

@@ -4,8 +4,9 @@ import { render } from 'solid-js/web';
 
 import { QueryClientProvider } from '@mary/solid-query';
 
-import { multiagent } from '~/api/globals/agent';
-import type { ModerationOptions } from '~/api/moderation';
+import { labelerDefinitions, startLabelerSync } from '~/api/globals/moderation';
+import { accountPreferences, startPreferencesSync } from '~/api/globals/preferences';
+import { createModerationOptions } from '~/api/moderation/options';
 import { OAUTH_CALLBACK_PATH, isOAuthSupported, setupOAuth } from '~/api/oauth';
 
 import { ModalProvider } from '~/com/globals/modals';
@@ -25,14 +26,6 @@ import './styles/tailwind.css';
 import('./lib/scheduled');
 
 const App = () => {
-	createEffect(() => {
-		// Sets up the multiagent labeler header
-		multiagent.services.value = preferences.moderation.services.map((service) => ({
-			did: service.did,
-			redact: service.redact,
-		}));
-	});
-
 	createEffect(() => {
 		const theme = preferences.ui.theme;
 
@@ -84,6 +77,10 @@ if (isOAuthSupported()) {
 	setupOAuth();
 }
 
+// Read account preferences and the labelers in them, and keep them up to date.
+startLabelerSync();
+startPreferencesSync();
+
 // Set up the router
 configureRouter([
 	{
@@ -108,24 +105,13 @@ configureRouter([
 
 // Set up common preferences
 {
-	const moderation = preferences.moderation;
-	const createModerationOptions = (): ModerationOptions => {
-		return {
-			labels: moderation.labels,
-			services: moderation.services,
-			keywords: moderation.keywords,
-			hideReposts: moderation.hideReposts,
-			tempMutes: moderation.tempMutes,
-		};
-	};
-
 	shared.setLanguagePreferences(preferences.language);
-	shared.setModerationOptions(createModerationOptions());
 	shared.setTranslationPreferences(preferences.translation);
-	shared.setDisplayPreferences(preferences.ui);
 
-	shared.setBustModerationListener(() => {
-		shared.setModerationOptions({ ...shared.getModerationOptions(), ...createModerationOptions() });
+	shared.setModerationOptionsFactory((uid) => {
+		return createModerationOptions(uid, accountPreferences.get(uid), preferences.moderation, (did) =>
+			labelerDefinitions.get(did),
+		);
 	});
 }
 

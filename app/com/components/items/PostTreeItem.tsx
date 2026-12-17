@@ -22,6 +22,7 @@ import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
+import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking } from '../Link';
 import RichTextRenderer from '../RichTextRenderer';
 import TimeAgo from '../TimeAgo';
@@ -59,7 +60,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 		rkey: getRecordId(post.uri),
 	};
 
-	const causes = createMemo(() => moderatePost(post, getModerationOptions()));
+	const causes = createMemo(() => moderatePost(post, getModerationOptions(author.uid)));
 	const shouldBlurAvatar = createMemo(() => {
 		const ui = getModerationUI(causes(), ContextProfileMedia);
 		return ui.b.length > 0;
@@ -110,7 +111,12 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 							})()}
 						</Link>
 
-						<VerificationBadge uid={author.uid} verification={author.verification.value} class="ml-1" />
+						<VerificationBadge
+							uid={author.uid}
+							verification={author.verification.value}
+							interactive
+							class="ml-1"
+						/>
 
 						<span aria-hidden="true" class="px-1">
 							·
@@ -123,6 +129,8 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 								</Link>
 							)}
 						</TimeAgo>
+
+						<EditedMarker editedAt={post.editedAt.value} />
 					</div>
 				</div>
 
@@ -239,7 +247,7 @@ const PostContent = ({ post, permalink, causes }: PostContentProps) => {
 								Show more
 							</Link>
 
-							{embed.value && <Embed post={post} />}
+							{embed.value && <Embed post={post} causes={causes()} />}
 						</>
 					);
 				})()}

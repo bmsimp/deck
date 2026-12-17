@@ -67,7 +67,7 @@ Build variables (**Build variables and secrets**):
 | `NODE_VERSION`            | `22`   | Matches GitHub CI. The image default is Node 24.                               |
 | `SKIP_DEPENDENCY_INSTALL` | `true` | Turns off Cloudflare's automatic install; `workers-build.sh` installs instead. |
 
-Don't set `PNPM_VERSION`. Corepack reads `packageManager` (`pnpm@9.2.0`) from the repo-root `package.json`, which wins over `PNPM_VERSION`. Don't set `VITE_*` variables either; `app/desktop/.env` and `build-prod.sh` cover them.
+Don't set `PNPM_VERSION`. Corepack reads `packageManager` (`pnpm@9.2.0`) from the repo-root `package.json`, which wins over `PNPM_VERSION`. Don't set `VITE_*` variables either; `app/desktop/.env` and `build-prod.sh` cover them. The exception is `VITE_KLIPY_KEY`, which turns on the GIF picker. Without it the picker is hidden. Don't set it for production until KLIPY has approved the key (#21).
 
 Why `SKIP_DEPENDENCY_INSTALL`: the [build image docs](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/) say Workers Builds reads `packageManager` from the root directory's `package.json` and also from the repo top level when the root directory is a subfolder. They also say "the lockfile in your repository still determines which package manager installs your dependencies". They don't say which directory the automatic install runs in, or whether lockfile detection looks above the root directory. Our `pnpm-lock.yaml` and `pnpm-workspace.yaml` are only at the repo root, and `app/` has neither. The same page documents `SKIP_DEPENDENCY_INSTALL` (`1` or `true`) "to disable automatic dependency installation and run a custom install command instead". So the build command does its own install at the repo root. That covers the `packages/*` workspace builds and `patches/`.
 
@@ -146,7 +146,9 @@ cd app && ./scripts/publish-prod.sh
 
 ## Notes for #8 (OAuth)
 
-- The OAuth client lives at `https://deck.rhinoautomator.com/oauth-client-metadata.json`, so `client_id` and redirect URIs are on the production domain. Version preview URLs (`*.workers.dev`) aren't listed there, so OAuth sign-in won't work on preview builds; test sign-in on production or locally.
+- The production OAuth client lives at `https://deck.rhinoautomator.com/oauth-client-metadata.json`, so its `client_id` and redirect URI are on the production domain.
+- The `dev` branch's preview has its own client, "Skeetdeck (dev)", at `https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json`. `app/lib/oauth-client-metadata.ts` picks it when `WORKERS_CI_BRANCH` is exactly `dev`. Renaming the branch, the Worker or the `workers.dev` subdomain changes that address, so update it there too.
+- Every other branch's preview is built with the production client, which doesn't list its address, so OAuth sign-in won't work there. Test sign-in on the `dev` preview, on production or locally.
 - Whatever #8 adds to the build output must land in `app/desktop/dist` for Workers Builds to serve it.
 
 ## Known facts (verified 2026-12-09, still true)

@@ -1,16 +1,15 @@
 import { createMemo, createRenderEffect, untrack } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
-import { type InfiniteData, createInfiniteQuery, createQuery, useQueryClient } from '@mary/solid-query';
+import { createInfiniteQuery, createQuery, useQueryClient } from '@mary/solid-query';
 
 import {
-	type TimelineLatestResult,
-	type TimelinePage,
 	type TimelineParams,
 	getTimeline,
 	getTimelineKey,
 	getTimelineLatest,
 	getTimelineLatestKey,
+	isTimelineStale,
 } from '~/api/queries/get-timeline';
 import { resetInfiniteData } from '~/api/utils/query';
 
@@ -23,13 +22,6 @@ export interface TimelineListProps {
 	uid: Did;
 	params: TimelineParams;
 }
-
-const isTimelineStale = (
-	timelineData: InfiniteData<TimelinePage> | undefined,
-	latestData: TimelineLatestResult | undefined,
-) => {
-	return latestData?.cid && timelineData ? latestData.cid !== timelineData.pages[0].cid : false;
-};
 
 const TimelineList = (props: TimelineListProps) => {
 	const queryClient = useQueryClient();
@@ -46,7 +38,7 @@ const TimelineList = (props: TimelineListProps) => {
 		getNextPageParam: (last) => last.cursor,
 		initialPageParam: undefined,
 		meta: {
-			...getTimelineQueryMeta(),
+			...getTimelineQueryMeta(props.uid),
 		},
 	}));
 
@@ -82,7 +74,7 @@ const TimelineList = (props: TimelineListProps) => {
 			if (length === 1) {
 				queryClient.setQueryData(
 					getTimelineLatestKey(props.uid, props.params),
-					{ cid: pages[0].cid },
+					{ topUri: pages[0].topUri },
 					{ updatedAt: untrack(() => timeline.dataUpdatedAt) },
 				);
 			}

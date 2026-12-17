@@ -14,6 +14,15 @@ _Avoid_: Server settings, synced settings, global preferences
 The settings kept only in this browser and shared by every signed-in account.
 _Avoid_: Local preferences, global settings
 
+### Composing
+
+**Hidden tag**:
+A hashtag attached to a post without appearing in its text. A post can have up to eight.
+
+**Hashtag group**:
+A named set of hidden tags that can be added to a post at once. It is a device setting.
+_Avoid_: Tag preset, tag list
+
 ### Moderation
 
 **Muted word**:

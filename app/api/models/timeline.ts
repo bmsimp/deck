@@ -79,7 +79,7 @@ const isNextInThread = (slice: TimelineSlice, item: EnsuredTimelineItem) => {
 
 	const reply = item.reply;
 
-	return !!reply && last.post.cid.peek() == reply.parent.cid;
+	return !!reply && last.post.uri === reply.parent.uri;
 };
 
 const isFirstInThread = (slice: TimelineSlice, item: EnsuredTimelineItem) => {
@@ -88,7 +88,7 @@ const isFirstInThread = (slice: TimelineSlice, item: EnsuredTimelineItem) => {
 
 	const reply = first.reply;
 
-	return !!reply && reply.parent.cid.peek() === item.post.cid;
+	return !!reply && reply.parent.uri === item.post.uri;
 };
 
 const isArray = Array.isArray;

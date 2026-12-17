@@ -1,5 +1,3 @@
-import { batch } from 'solid-js';
-
 import type { AppBskyLabelerDefs } from '@atcute/bluesky';
 
 import { mapDefined } from '~/utils/misc';
@@ -15,6 +13,7 @@ import {
 	type LabelPreference,
 	type LabelSeverity,
 	type ModerationService,
+	PreferenceHide,
 	PreferenceIgnore,
 	PreferenceWarn,
 	SeverityAlert,
@@ -79,20 +78,6 @@ export const interpretServiceDefinition = (
 	};
 };
 
-export const mergeServiceDefinition = (prev: ModerationService, next: ModerationService) => {
-	batch(() => {
-		if (prev.indexedAt !== next.indexedAt) {
-			prev.indexedAt = next.indexedAt;
-			prev.defs = next.defs;
-			prev.vals = next.vals;
-		}
-
-		if (prev.profile.indexedAt !== next.profile.indexedAt) {
-			prev.profile = next.profile;
-		}
-	});
-};
-
 const dateStrToInt = (date: string | undefined) => {
 	if (date !== undefined) {
 		const parsed = new Date(date).getTime();
@@ -104,11 +89,16 @@ const dateStrToInt = (date: string | undefined) => {
 };
 
 const convertPreferenceValue = (value: string | undefined): LabelPreference => {
-	if (value === 'warn' || value === 'hide') {
-		return PreferenceWarn;
+	// Anything we don't know counts as a warning, same as Bluesky's SDK
+	if (value === 'hide') {
+		return PreferenceHide;
 	}
 
-	return PreferenceIgnore;
+	if (value === 'ignore') {
+		return PreferenceIgnore;
+	}
+
+	return PreferenceWarn;
 };
 
 const convertBlurValue = (value: string | undefined): LabelBlur => {

@@ -7,11 +7,10 @@ import { isElementClicked } from '~/utils/interaction';
 import { IconButton } from '~/com/primitives/icon-button';
 import { Interactive } from '~/com/primitives/interactive';
 
+import ProfileAvatar from '~/com/components/ProfileAvatar';
 import TimeAgo from '~/com/components/TimeAgo';
 
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-
-import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
 import { useChatPane } from '../contexts/chat';
 import { isChatDeletedAccount } from '../utils/chat';
@@ -54,8 +53,11 @@ const ChannelItem = (props: ChannelItemProps) => {
 
 				return (
 					<>
-						<img
-							src={recipient.avatar.value || DefaultUserAvatar}
+						<ProfileAvatar
+							uid={recipient.uid}
+							did={recipient.did}
+							src={recipient.avatar.value}
+							labels={recipient.labels.value}
 							class="mt-px h-10 w-10 shrink-0 rounded-full"
 						/>
 
