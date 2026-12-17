@@ -21,13 +21,18 @@ export interface SearchPostsSuggestionItem {
 	query: string;
 }
 
+export interface SearchUsersSuggestionItem {
+	type: 'user-search';
+	query: string;
+}
+
 export interface ProfileSuggestionItem {
 	type: 'profile';
 	id: Did;
 	profile: SignalizedProfile;
 }
 
-export type SuggestionItem = SearchPostsSuggestionItem | ProfileSuggestionItem;
+export type SuggestionItem = SearchPostsSuggestionItem | SearchUsersSuggestionItem | ProfileSuggestionItem;
 
 export interface SearchFlyoutProps {
 	uid: Did;
@@ -76,10 +81,7 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 		let items: SuggestionItem[] = [];
 
 		if ($search) {
-			items.push({
-				type: 'search',
-				query: $search,
-			});
+			items.push({ type: 'search', query: $search }, { type: 'user-search', query: $search });
 
 			if ($profileSuggestions) {
 				items = items.concat($profileSuggestions);
@@ -131,10 +133,11 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 					const type = item.type;
 					let node: JSX.Element;
 
-					if (type === 'search') {
+					if (type === 'search' || type === 'user-search') {
 						node = (
 							<p class="overflow-hidden text-ellipsis whitespace-nowrap px-4 py-3">
-								Search posts matching <strong>{/* @once */ item.query}</strong>
+								Search {type === 'search' ? `posts` : `users`} matching{' '}
+								<strong>{/* @once */ item.query}</strong>
 							</p>
 						);
 					} else if (type === 'profile') {

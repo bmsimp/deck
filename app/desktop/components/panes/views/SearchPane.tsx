@@ -1,5 +1,7 @@
 import { type JSX, createSignal, lazy } from 'solid-js';
 
+import { getActiveSearchFilters } from '~/api/search-filters';
+
 import { IconButton } from '~/com/primitives/icon-button';
 
 import TimelineList from '~/com/components/lists/TimelineList';
@@ -43,6 +45,7 @@ const SearchPane = () => {
 						type: 'search',
 						query: transformSearchQuery(pane.query),
 						sort: pane.sort,
+						filters: getActiveSearchFilters(pane.filters),
 					}}
 				/>
 			</PaneBody>

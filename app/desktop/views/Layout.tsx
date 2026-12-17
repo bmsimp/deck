@@ -34,9 +34,11 @@ import { useMessages } from '../components/messages/MessagesContext';
 import {
 	PANE_TYPE_PROFILE,
 	PANE_TYPE_SEARCH,
+	PANE_TYPE_USER_SEARCH,
 	type ProfilePaneConfig,
 	ProfilePaneTab,
 	type SearchPaneConfig,
+	type UserSearchPaneConfig,
 } from '../globals/panes';
 import { addPane, preferences } from '../globals/settings';
 import { ConstrainXDragAxis } from '../utils/dnd';
@@ -161,6 +163,12 @@ const DashboardLayout = (props: RouteComponentProps) => {
 														type: PANE_TYPE_SEARCH,
 														query: item.query,
 														sort: 'latest',
+														uid: $uid,
+													});
+												} else if (item.type === 'user-search') {
+													addPane<UserSearchPaneConfig>(deck, {
+														type: PANE_TYPE_USER_SEARCH,
+														query: item.query,
 														uid: $uid,
 													});
 												} else if (item.type === 'profile') {

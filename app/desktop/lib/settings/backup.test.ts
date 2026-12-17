@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { PaneSize, SpecificPaneSize } from '~/desktop/globals/panes';
+import { type PaneConfig, PaneSize, SpecificPaneSize } from '~/desktop/globals/panes';
 import type { PreferencesSchema } from '~/desktop/globals/settings';
 
 // Both load things from the browser on import, which the backup doesn't need here.
@@ -99,6 +99,63 @@ describe('columns in a settings backup', () => {
 		const file = JSON.parse(JSON.stringify(backup.toBackup({ ...preferences, decks })));
 
 		expect(importFile(file).decks).toEqual(decks);
+	});
+
+	const base = {
+		id: '3mabcdefghijk',
+		title: null,
+		size: SpecificPaneSize.INHERIT,
+		uid: 'did:plc:alice' as const,
+	};
+	const exportPane = (pane: object) => {
+		const decks = [{ id: '3mabcdefghijm', name: 'Personal', emoji: '⭐', panes: [pane as PaneConfig] }];
+		return JSON.parse(JSON.stringify(backup.toBackup({ ...preferences, decks })));
+	};
+
+	it('include user searches', () => {
+		const pane = { ...base, type: 'user-search', query: 'cat people' };
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
+	it('include the filters of a post search', () => {
+		const pane = {
+			...base,
+			type: 'search',
+			query: 'cats',
+			sort: 'top',
+			filters: {
+				authors: ['alice.test', 'did:plc:bob'],
+				mentions: ['carol.test'],
+				domains: ['example.com'],
+				since: '2026-01-01',
+				until: '2026-02-01',
+				languages: ['en'],
+				hasMedia: true,
+				hasVideo: true,
+				following: true,
+			},
+		};
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
+	it('can be a post search from before it had filters', () => {
+		const pane = { ...base, type: 'search', query: 'cats', sort: 'top' };
+		const file = exportPane(pane);
+
+		expect(file.decks[0].panes[0]).not.toHaveProperty('filters');
+		expect(importFile(file).decks[0].panes).toEqual([pane]);
+	});
+
+	it.each([
+		['an author who is not a handle or DID', { authors: ['alice'] }],
+		['a date that is not a day', { since: 'yesterday' }],
+		['a date that does not exist', { until: '2026-02-31' }],
+	])('are refused when a post search has %s', (_, filters) => {
+		const pane = { ...base, type: 'search', query: 'cats', sort: 'top', filters };
+
+		expect(() => importFile(exportPane(pane))).toThrow('filters');
 	});
 });
 
