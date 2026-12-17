@@ -64,6 +64,7 @@ const StarterPackSearchPane = () => {
 					hasNextPage={packs.hasNextPage}
 					isFetchingNextPage={packs.isFetching}
 					onEndReached={() => packs.fetchNextPage()}
+					onRefresh={() => packs.refetch()}
 				/>
 			</PaneBody>
 		</Pane>,

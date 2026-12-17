@@ -29,9 +29,6 @@ export const searchStarterPacks = async (
 
 	return {
 		cursor: data.cursor,
-		starterPacks: data.starterPacks.map((view) => ({
-			...createStarterPackSummary(uid, view),
-			peopleCount: view.list?.listItemCount,
-		})),
+		starterPacks: data.starterPacks.map((view) => createStarterPackSummary(uid, view)),
 	};
 };
