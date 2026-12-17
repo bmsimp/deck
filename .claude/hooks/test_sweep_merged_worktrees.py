@@ -280,6 +280,18 @@ class SweepTest(unittest.TestCase):
             self.assertEqual(hook.main([]), 0)
         self.assertEqual(out.getvalue(), "")
 
+    def test_worktree_on_dev_is_kept_after_a_release(self):
+        self.world.add("dev-checkout", branch="dev")
+        self.sweep()
+        self.assertEqual(self.world.removed, [])
+
+    def test_main_checkout_on_dev_is_pulled(self):
+        self.world.add("gallery-embed")
+        self.world.main_branch = "dev"
+        out, _ = self.sweep()
+        self.assertTrue(self.pulled())
+        self.assertIn("fast-forwarded dev", out["systemMessage"])
+
     def test_main_checkout_off_trunk_is_not_pulled(self):
         self.world.add("gallery-embed")
         self.world.main_branch = "feature"

@@ -2,7 +2,7 @@
 
 Acts only on a Bash or PowerShell command that runs `orchestration send` with
 `--type worker_done` and an outcome of `succeeded` (or no outcome). If HEAD
-has no commits ahead of origin/trunk there is nothing to open a PR for, so the
+has no commits beyond origin/trunk and origin/dev there is nothing to open a PR for, so the
 call passes. Otherwise it looks up the PR for the current branch of the hook's cwd and denies the call
 when there is no PR, when the `ci` check is missing, pending or failing, or
 when the PR head is not the local HEAD (unpushed work).
@@ -21,7 +21,8 @@ import sys
 
 REPO = "bmsimp/deck"
 CHECK_NAME = "ci"
-BASE = "origin/trunk"
+# Commits already on either long-lived branch are not the worker's own.
+BASES = ["origin/trunk", "origin/dev"]
 GATED_OUTCOMES = {"succeeded"}
 
 SEND_RE = re.compile(r"\borca(?:\.exe|\.cmd)?[\"']?\s+orchestration\s+send\b", re.IGNORECASE)
@@ -85,14 +86,14 @@ def ci_state(rollup):
 
 def problem(cwd):
     """Return a deny reason, or None when the PR's ci check is green on the local HEAD."""
-    # No commits ahead of trunk (research, triage, a checkout on trunk): nothing to open a PR for.
-    ahead = int(run(["git", "rev-list", "--count", f"{BASE}..HEAD"], cwd).strip())
+    # No commits of its own (research, triage, a checkout on dev or trunk): nothing to open a PR for.
+    ahead = int(run(["git", "rev-list", "--count", "HEAD", "--not", *BASES], cwd).strip())
     if ahead == 0:
         return None
     branch = run(["git", "branch", "--show-current"], cwd).strip()
     if not branch:
         return ("Your worktree is on a detached HEAD, so it has no PR. Check out your task branch, push it "
-                f"and open a PR with `gh pr create --repo {REPO} --base trunk`.")
+                f"and open a PR with `gh pr create --repo {REPO} --base dev`.")
     try:
         # gh needs the branch spelled out when --repo is given.
         out = run(["gh", "pr", "view", branch, "--repo", REPO,
@@ -100,7 +101,7 @@ def problem(cwd):
     except ToolError as e:
         if "no pull requests found" in str(e).lower():
             return (f"There is no PR on {REPO} for branch {branch}. Push the branch and open one with "
-                    f"`gh pr create --repo {REPO} --base trunk`, then wait for its ci check to go green.")
+                    f"`gh pr create --repo {REPO} --base dev`, then wait for its ci check to go green.")
         raise
     pr = json.loads(out)
     head = run(["git", "rev-parse", "HEAD"], cwd).strip()
