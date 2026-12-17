@@ -30,6 +30,8 @@ export class SignalizedPost {
 	readonly author: SignalizedProfile;
 	readonly record: Signal<PostRecord>;
 	readonly editedAt: Signal<Post['editedAt']>;
+	/** When the post was first indexed, which an edit doesn't change */
+	readonly indexedAt: Post['indexedAt'];
 	readonly embed: Signal<Post['embed']>;
 	readonly replyCount: Signal<NonNullable<Post['replyCount']>>;
 	readonly repostCount: Signal<NonNullable<Post['repostCount']>>;
@@ -60,6 +62,7 @@ export class SignalizedPost {
 		this.author = mergeProfile(uid, post.author, key);
 		this.record = signal(post.record as PostRecord, EQUALS_DEQUAL);
 		this.editedAt = signal(post.editedAt);
+		this.indexedAt = post.indexedAt;
 		this.embed = signal(post.embed, EQUALS_DEQUAL);
 		this.replyCount = signal(post.replyCount ?? 0);
 		this.repostCount = signal(post.repostCount ?? 0);
