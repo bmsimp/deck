@@ -22,7 +22,7 @@ const DID = 'did:plc:alicealicealicealicealic';
 const ORIGINAL_CID = 'bafyreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const EDITED_CID = 'bafyreibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 
-const server = vi.hoisted(() => ({ feed: [] as object[] }));
+const server = vi.hoisted(() => ({ feed: [] as object[], bookmarks: [] as object[] }));
 
 vi.mock('../globals/agent', () => ({
 	multiagent: {
@@ -31,7 +31,11 @@ vi.mock('../globals/agent', () => ({
 				get: async () => ({
 					ok: true,
 					status: 200,
-					data: { feed: server.feed, posts: server.feed.map((item: any) => item.post) },
+					data: {
+						feed: server.feed,
+						posts: server.feed.map((item: any) => item.post),
+						bookmarks: server.bookmarks,
+					},
 				}),
 			},
 		}),
@@ -267,5 +271,68 @@ describe('muted words', () => {
 		expect(await load(UID, [], [filter])).toEqual(['cats']);
 		expect(await load(OTHER_UID, [], [filter])).toEqual(['cats']);
 		expect(await load(UID, [mute('cats')], [filter])).toEqual([]);
+	});
+});
+
+describe('bookmarks', () => {
+	const bookmark = (post: object) => ({ subject: {}, createdAt: '2026-12-17T10:00:00.000Z', item: post });
+
+	const view = (rkey: string, record?: object) => {
+		const { post } = item(rkey, ORIGINAL_CID);
+		return {
+			$type: 'app.bsky.feed.defs#postView',
+			...post,
+			record: { ...(post.record as object), ...record },
+		};
+	};
+
+	const load = async (tempMutes: Record<string, number> = {}) => {
+		const page = await getTimeline({
+			queryKey: getTimelineKey(UID, { type: 'bookmarks' }),
+			signal: new AbortController().signal,
+			pageParam: undefined,
+			direction: 'forward',
+			meta: {
+				moderation: createModerationOptions(
+					UID,
+					undefined,
+					{ keywords: [], hideReposts: [], tempMutes },
+					() => undefined,
+				),
+			},
+		} as any);
+
+		return page.slices.map((slice) => slice.items.map((item) => item.post.record.value.text));
+	};
+
+	it('stay in the order they were saved, even when one replies to another', async () => {
+		const parent = view('parent');
+		const ref = { uri: parent.uri, cid: parent.cid };
+
+		server.bookmarks = [
+			bookmark(parent),
+			bookmark(view('other')),
+			bookmark(view('reply', { reply: { root: ref, parent: ref } })),
+		];
+
+		expect(await load()).toEqual([['parent'], ['other'], ['reply']]);
+	});
+
+	it('leave out posts that were deleted or are blocked', async () => {
+		const uri = `at://${DID}/app.bsky.feed.post/gone`;
+
+		server.bookmarks = [
+			bookmark({ $type: 'app.bsky.feed.defs#notFoundPost', uri, notFound: true }),
+			bookmark({ $type: 'app.bsky.feed.defs#blockedPost', uri, blocked: true, author: { did: DID } }),
+			bookmark(view('kept')),
+		];
+
+		expect(await load()).toEqual([['kept']]);
+	});
+
+	it('leave out silenced users', async () => {
+		server.bookmarks = [bookmark(view('silenced'))];
+
+		expect(await load({ [DID]: Date.now() + 60_000 })).toEqual([]);
 	});
 });

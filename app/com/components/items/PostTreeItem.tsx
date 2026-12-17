@@ -1,5 +1,7 @@
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
+import { useQueryClient } from '@mary/solid-query';
+
 import {
 	ContextContentList,
 	ContextProfileMedia,
@@ -7,6 +9,7 @@ import {
 	getModerationUI,
 } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
+import { updatePostBookmark } from '~/api/mutations/bookmark-post';
 import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
@@ -17,9 +20,11 @@ import { formatCompact } from '~/utils/intl/number';
 import { clsx } from '~/utils/misc';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
+import BookmarkIcon from '../../icons/baseline-bookmark';
 import FavoriteIcon from '../../icons/baseline-favorite';
 import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
+import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
@@ -42,6 +47,8 @@ export interface PostTreeItemProps {
 }
 
 const PostTreeItem = (props: PostTreeItemProps) => {
+	const queryClient = useQueryClient();
+
 	const post = props.post;
 	const hasChildren = props.hasChildren;
 
@@ -186,6 +193,18 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
 							{formatCompact(post.likeCount.value)}
 						</span>
+					</button>
+
+					<button
+						title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
+						onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
+						class={clsx([
+							`group flex h-6 w-6 items-center justify-center rounded-full text-base hover:bg-secondary/40`,
+							viewer.bookmarked.value && `is-active text-accent`,
+						])}
+					>
+						<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
+						<BookmarkIcon class="hidden group-[.is-active]:block" />
 					</button>
 
 					<PostOverflowAction post={post}>

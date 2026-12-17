@@ -1,6 +1,7 @@
 import { type Component, lazy } from 'solid-js';
 
 import {
+	PANE_TYPE_BOOKMARKS,
 	PANE_TYPE_FEED,
 	PANE_TYPE_HOME,
 	PANE_TYPE_LIST,
@@ -24,6 +25,7 @@ const components: Record<PaneType, Component> = {
 	[PANE_TYPE_PROFILE]: lazy(() => import('./views/ProfilePane')),
 	[PANE_TYPE_SEARCH]: lazy(() => import('./views/SearchPane')),
 	[PANE_TYPE_THREAD]: lazy(() => import('./views/ThreadPane')),
+	[PANE_TYPE_BOOKMARKS]: lazy(() => import('./views/BookmarksPane')),
 };
 
 const PaneRouter = (props: PaneRouterProps) => {

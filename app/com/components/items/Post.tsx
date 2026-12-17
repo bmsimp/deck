@@ -1,6 +1,7 @@
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
+import { useQueryClient } from '@mary/solid-query';
 
 import type { SignalizedTimelineItem } from '~/api/models/timeline';
 import {
@@ -10,6 +11,7 @@ import {
 	getModerationUI,
 } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
+import { updatePostBookmark } from '~/api/mutations/bookmark-post';
 import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
@@ -23,9 +25,11 @@ import PushPinIcon from '~/com/icons/baseline-push-pin';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
+import BookmarkIcon from '../../icons/baseline-bookmark';
 import FavoriteIcon from '../../icons/baseline-favorite';
 import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
+import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
@@ -59,6 +63,7 @@ export interface PostProps {
 const isMobile = import.meta.env.VITE_MODE === 'mobile';
 
 const Post = (props: PostProps) => {
+	const queryClient = useQueryClient();
 	const linking = useLinking();
 
 	const post = props.post;
@@ -308,7 +313,7 @@ const Post = (props: PostProps) => {
 													>
 														<ChatBubbleOutlinedIcon />
 													</div>
-													<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
+													<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 														{formatCompact(post.replyCount.value)}
 													</span>
 												</button>
@@ -328,7 +333,7 @@ const Post = (props: PostProps) => {
 													<RepeatIcon />
 												</div>
 
-												<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
+												<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 													{formatCompact(post.repostCount.value + post.quoteCount.value)}
 												</span>
 											</button>
@@ -347,9 +352,23 @@ const Post = (props: PostProps) => {
 												<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
 												<FavoriteIcon class="hidden group-[.is-active]:block" />
 											</div>
-											<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
+											<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 												{formatCompact(post.likeCount.value)}
 											</span>
+										</button>
+									</div>
+
+									<div class="shrink-0">
+										<button
+											title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
+											onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
+											class={clsx([
+												`group -my-1.5 -ml-2 mr-2 flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-secondary/40`,
+												viewer.bookmarked.value && `is-active text-accent`,
+											])}
+										>
+											<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
+											<BookmarkIcon class="hidden group-[.is-active]:block" />
 										</button>
 									</div>
 

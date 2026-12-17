@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { PaneSize } from '~/desktop/globals/panes';
+import { PaneSize, SpecificPaneSize } from '~/desktop/globals/panes';
 import type { PreferencesSchema } from '~/desktop/globals/settings';
 
 // Both load things from the browser on import, which the backup doesn't need here.
@@ -82,6 +82,23 @@ describe('hashtag groups in a settings backup', () => {
 		expect(() => importFile({ ...exportFile(), composer: { tagGroups: groups } })).toThrow(
 			'.composer.tagGroups',
 		);
+	});
+});
+
+describe('columns in a settings backup', () => {
+	it('include Bookmarks', () => {
+		const bookmarks = {
+			type: 'bookmarks' as const,
+			id: '3mabcdefghijk',
+			title: null,
+			size: SpecificPaneSize.INHERIT,
+			uid: 'did:plc:alice' as const,
+		};
+		const decks = [{ id: '3mabcdefghijm', name: 'Personal', emoji: '⭐', panes: [bookmarks] }];
+
+		const file = JSON.parse(JSON.stringify(backup.toBackup({ ...preferences, decks })));
+
+		expect(importFile(file).decks).toEqual(decks);
 	});
 });
 

@@ -18,15 +18,18 @@ import SelectInput from '~/com/components/inputs/SelectInput';
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 import CloseIcon from '~/com/icons/baseline-close';
 import PoundIcon from '~/com/icons/baseline-pound';
+import BookmarkOutlinedIcon from '~/com/icons/outline-bookmark';
 import HomeOutlinedIcon from '~/com/icons/outline-home';
 import ListBoxOutlinedIcon from '~/com/icons/outline-list-box';
 import NotificationsOutlinedIcon from '~/com/icons/outline-notifications';
 import PersonOutlinedIcon from '~/com/icons/outline-person';
 
 import {
+	type BookmarksPaneConfig,
 	type DeckConfig,
 	type HomePaneConfig,
 	type NotificationsPaneConfig,
+	PANE_TYPE_BOOKMARKS,
 	PANE_TYPE_FEED,
 	PANE_TYPE_HOME,
 	PANE_TYPE_LIST,
@@ -176,6 +179,14 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 								>
 									<NotificationsOutlinedIcon class="text-xl" />
 									<span>Notifications</span>
+								</button>
+
+								<button
+									onClick={() => add<BookmarksPaneConfig>({ type: PANE_TYPE_BOOKMARKS })}
+									class={columnItem}
+								>
+									<BookmarkOutlinedIcon class="text-xl" />
+									<span>Bookmarks</span>
 								</button>
 							</div>
 						</div>

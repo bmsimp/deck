@@ -2,9 +2,11 @@ import { type JSX, createMemo, createSignal } from 'solid-js';
 
 import type { AppBskyFeedDefs, AppBskyFeedThreadgate } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
+import { useQueryClient } from '@mary/solid-query';
 
 import { ContextContentView, ContextProfileMedia, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
+import { updatePostBookmark } from '~/api/mutations/bookmark-post';
 import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
@@ -16,9 +18,11 @@ import { clsx } from '~/utils/misc';
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions, getTranslationPreferences } from '../../globals/shared';
 import AccountCheckIcon from '../../icons/baseline-account-check';
+import BookmarkIcon from '../../icons/baseline-bookmark';
 import FavoriteIcon from '../../icons/baseline-favorite';
 import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
+import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
@@ -49,6 +53,7 @@ export interface PermalinkPostProps {
 }
 
 const PermalinkPost = (props: PermalinkPostProps) => {
+	const queryClient = useQueryClient();
 	const [showTl, setShowTl] = createSignal(false);
 
 	const post = props.post;
@@ -207,6 +212,18 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				>
 					<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
 					<FavoriteIcon class="hidden group-[.is-active]:block" />
+				</button>
+
+				<button
+					title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
+					onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
+					class={clsx([
+						`group flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
+						viewer.bookmarked.value && `is-active text-accent`,
+					])}
+				>
+					<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
+					<BookmarkIcon class="hidden group-[.is-active]:block" />
 				</button>
 
 				<PostOverflowAction post={post} onTranslate={() => setShowTl(true)}>
