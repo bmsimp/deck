@@ -101,6 +101,7 @@ export class LabelerDefinitions {
 			for (const [did, entry] of this.#entries) {
 				if (!dids.includes(did)) {
 					entry.value.value = undefined;
+					entry.failed.value = false;
 				}
 			}
 		});

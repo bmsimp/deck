@@ -1,4 +1,5 @@
 import { systemLanguages } from '~/api/globals/platform';
+import { DEFAULT_GIF_RATING, type GifRating, isGifSearchAvailable } from '~/api/queries/get-gifs';
 
 import { preferences } from '~/desktop/globals/settings';
 
@@ -55,6 +56,16 @@ const LanguageView = () => {
 							options={getReplyGateOptions()}
 							onChange={(next) => (ui.defaultReplyGate = next)}
 						/>
+
+						{isGifSearchAvailable && (
+							<SelectionItem
+								title="GIF search rating"
+								description="Show GIFs up to this rating when adding one to a post"
+								value={ui.gifRating ?? DEFAULT_GIF_RATING}
+								options={GIF_RATING_OPTIONS}
+								onChange={(next) => (ui.gifRating = next)}
+							/>
+						)}
 
 						<button onClick={() => router.to({ type: VIEW_TAG_GROUPS })} class={ListBoxItemInteractive}>
 							<span class="grow font-medium">Hashtag groups</span>
@@ -195,6 +206,13 @@ const getLanguageOptions = (isTranslate: boolean) => {
 
 	return options;
 };
+
+const GIF_RATING_OPTIONS: SelectOption<GifRating>[] = [
+	{ value: 'g', label: `G` },
+	{ value: 'pg', label: `PG` },
+	{ value: 'pg-13', label: `PG-13` },
+	{ value: 'r', label: `R (no nudity)` },
+];
 
 const getReplyGateOptions = () => {
 	const options: SelectOption<'e' | 'm' | 'f'>[] = [

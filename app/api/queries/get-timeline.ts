@@ -423,8 +423,8 @@ const createLabelPostFilter = (opts?: ModerationOptions, profileDid?: Did): Post
 		if (author.did !== profileDid) {
 			decideProfileLabelModeration(accu, author.labels, author.did, opts);
 
-			// Quoting something doesn't get around its labels
-			const quote = getQuotedPost(post.embed);
+			// Quoting something doesn't get around its labels, but never hide the user's own posts
+			const quote = author.did !== opts.uid ? getQuotedPost(post.embed) : undefined;
 			if (quote) {
 				decideLabelModeration(accu, TargetContent, quote.labels, quote.author.did, opts);
 				decideProfileLabelModeration(accu, quote.author.labels, quote.author.did, opts);

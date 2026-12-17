@@ -57,6 +57,12 @@ const SaveDraftDialog = (props: SaveDraftDialogProps) => {
 					return {
 						text: post.text,
 						external: post.external,
+						gif: post.gif && {
+							uri: post.gif.uri,
+							title: post.gif.title,
+							preview: post.gif.preview,
+							alt: post.gif.alt.peek(),
+						},
 						record: post.record,
 						images: post.images.map((img) => {
 							return {

@@ -159,6 +159,13 @@ describe('labels on the author', () => {
 		expect(await load(params, quoting(withMedia, { author, labels: [label] }))).toBe(0);
 	});
 
+	it("leave the user's own posts that quote them", async () => {
+		const post = quoting(false, { author: { did: DID, handle: 'quoted.test', labels: [label] } });
+		post.post.author.did = UID;
+
+		expect(await load(params, post)).toBe(1);
+	});
+
 	it('leave their posts on their own profile', async () => {
 		expect(await load({ type: 'profile', actor: DID, tab: 'media' })).toBe(1);
 	});

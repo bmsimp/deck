@@ -267,6 +267,7 @@ export const backupSchema = v.object({
 		defaultReplyGate: v.union(v.literal('everyone'), v.literal('mentioned'), v.literal('followed')),
 		/** Same as `moderation.global` */
 		hideVerificationBadges: v.unknown().optional(),
+		gifRating: v.union(v.literal('g'), v.literal('pg'), v.literal('pg-13'), v.literal('r')).optional(),
 	}),
 	a11y: v.object({
 		warnNoMediaAlt: v.boolean(),
@@ -884,6 +885,7 @@ export const fromBackup = (
 			theme: data.ui.theme,
 			threadedReplies: data.ui.threadedReplies,
 			hideVerificationBadges: current.ui.hideVerificationBadges,
+			gifRating: data.ui.gifRating,
 		},
 		a11y: {
 			warnNoMediaAlt: data.a11y.warnNoMediaAlt,
@@ -925,6 +927,7 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 			profileMediaGrid: data.ui.profileMediaGrid,
 			theme: data.ui.theme,
 			threadedReplies: data.ui.threadedReplies,
+			gifRating: data.ui.gifRating,
 		},
 		a11y: {
 			warnNoMediaAlt: data.a11y.warnNoMediaAlt,

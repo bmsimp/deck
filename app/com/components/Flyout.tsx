@@ -2,7 +2,7 @@ import { type Middleware, autoUpdate, flip, shift, size } from '@floating-ui/dom
 import { type Placement, getSide } from '@floating-ui/utils';
 import { makeEventListener } from '@solid-primitives/event-listener';
 import { useFloating } from 'solid-floating-ui';
-import { type JSX, createSignal, getOwner, runWithOwner, untrack } from 'solid-js';
+import { type JSX, createRoot, createSignal, getOwner, onCleanup, untrack } from 'solid-js';
 
 import { assert } from '~/utils/misc';
 
@@ -80,7 +80,14 @@ export const Flyout = (props: FlyoutProps) => {
 		openModal(() => {
 			const { close } = useModalState();
 
-			return runWithOwner(owner, () => {
+			let dispose: () => void;
+			onCleanup(() => dispose());
+
+			// Keeps the contexts of where the flyout is, but gets cleaned up as soon as
+			// it's closed, otherwise queries in it would stay active.
+			return createRoot((_dispose) => {
+				dispose = _dispose;
+
 				const [floating, setFloating] = createSignal<HTMLElement>();
 
 				const position = useFloating(() => anchor, floating, {
@@ -105,7 +112,7 @@ export const Flyout = (props: FlyoutProps) => {
 				};
 
 				return untrack(() => props.children(context)) as unknown as JSX.Element;
-			});
+			}, owner);
 		});
 	});
 

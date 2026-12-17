@@ -15,6 +15,12 @@ import { ContextContentList, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
 import { getUploadedBlob, uploadBlob } from '~/api/mutations/upload-blob';
 import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/get-feed-info';
+import {
+	DEFAULT_GIF_RATING,
+	getGifDescription,
+	getGifLinkMeta,
+	isGifSearchAvailable,
+} from '~/api/queries/get-gifs';
 import { type LinkMeta, getLinkMeta, getLinkMetaKey } from '~/api/queries/get-link-meta';
 import { getInitialListInfo, getListInfo, getListInfoKey } from '~/api/queries/get-list-info';
 import { getInitialPost, getPost, getPostKey } from '~/api/queries/get-post';
@@ -54,6 +60,7 @@ import EmbedLink from '~/com/components/embeds/EmbedLink';
 import { EmbedListContent } from '~/com/components/embeds/EmbedList';
 import { EmbedQuoteContent } from '~/com/components/embeds/EmbedQuote';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
+import GifFlyout from '~/com/components/gifs/GifFlyout';
 import ContentWarning from '~/com/components/moderation/ContentWarning';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
 
@@ -65,6 +72,7 @@ import CloseIcon from '~/com/icons/baseline-close';
 import LanguageIcon from '~/com/icons/baseline-language';
 import LinkIcon from '~/com/icons/baseline-link';
 import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions.tsx';
+import GifBoxOutlinedIcon from '~/com/icons/outline-gif-box.tsx';
 import ImageOutlinedIcon from '~/com/icons/outline-image.tsx';
 import ShieldOutlinedIcon from '~/com/icons/outline-shield';
 
@@ -204,8 +212,9 @@ const ComposerPane = () => {
 			// - any of these conditions matches:
 			//   - the length is over 0
 			//   - it has an image
-			//   - it has an external embed
-			if (!(length <= GRAPHEME_LIMIT && (length > 0 || draft.images.length > 0 || draft.external))) {
+			//   - it has an external embed or a GIF
+			const hasMedia = draft.images.length > 0 || draft.external || draft.gif;
+			if (!(length <= GRAPHEME_LIMIT && (length > 0 || hasMedia))) {
 				return true;
 			}
 		}
@@ -226,7 +235,7 @@ const ComposerPane = () => {
 		const posts = unwrap(state.posts);
 
 		// This holds whatever is required from the crawling process.
-		const cache = new Map<string, any>();
+		const cache = new Map<unknown, any>();
 
 		// These two variables are necessary for invalidation/mutation purposes
 		const uris: string[] = [];
@@ -237,6 +246,7 @@ const ComposerPane = () => {
 			{
 				let imgCount = 0;
 				let linkCount = 0;
+				let gifCount = 0;
 				let embedCount = 0;
 
 				for (let i = 0, il = posts.length; i < il; i++) {
@@ -245,6 +255,7 @@ const ComposerPane = () => {
 					const rt = getPostRt(draft);
 					const images = draft.images;
 					const external = draft.external;
+					const gif = draft.gif;
 					const record = draft.record;
 
 					try {
@@ -298,6 +309,22 @@ const ComposerPane = () => {
 						}
 
 						cache.set(external, meta);
+					}
+
+					if (gif) {
+						setLog(logPending(`Uploading GIF thumbnail #${++gifCount}`));
+
+						const meta = await getGifLinkMeta(gif, gif.alt.peek());
+
+						if (meta.thumb) {
+							try {
+								await uploadBlob(uid, meta.thumb);
+							} catch (err) {
+								throw new ComposeError(`Failed to upload GIF thumbnail #${gifCount}`, { cause: err });
+							}
+						}
+
+						cache.set(gif, meta);
 					}
 
 					if (record) {
@@ -376,7 +403,7 @@ const ComposerPane = () => {
 
 						{
 							const images = draft.images;
-							const external = draft.external;
+							const external = draft.external ?? draft.gif;
 							const record = draft.record;
 
 							if (images.length > 0) {
@@ -832,6 +859,7 @@ const ComposerPane = () => {
 
 								// External embeds can't be added alongside images
 								draft.external = undefined;
+								draft.gif = undefined;
 							});
 
 							textareaRef.focus();
@@ -896,6 +924,7 @@ const ComposerPane = () => {
 							}
 
 							draft.external;
+							draft.gif;
 							draft.record;
 
 							setTimeout(() => {
@@ -1071,6 +1100,53 @@ const ComposerPane = () => {
 										)}
 									</Show>
 
+									{/* GIF */}
+									<Show when={draft.gif}>
+										{(gif) => (
+											<div class="relative mb-2 mr-4 flex flex-col">
+												<EmbedLink
+													link={{
+														uri: gif().uri as GenericUri,
+														title: gif().title,
+														description: getGifDescription(gif().title, gif().alt.value),
+														thumb: gif().preview,
+													}}
+												/>
+
+												<button
+													title="Remove GIF"
+													onClick={() => {
+														draft.gif = undefined;
+													}}
+													class={`${removeEmbedBtn} m-px`}
+												>
+													<CloseIcon />
+												</button>
+
+												<button
+													title="Add GIF description"
+													onClick={() => {
+														const { preview, alt } = gif();
+
+														openModal(
+															() => (
+																<ImageAltDialog
+																	title="Edit GIF description"
+																	image={{ blob: preview, alt: alt }}
+																/>
+															),
+															{ disableBackdropClose: true },
+														);
+													}}
+													class={`${altBtn} z-20 bg-black/70`}
+												>
+													<span class="drop-shadow">ALT</span>
+													{gif().alt.value && <CheckIcon class="ml-1 text-green-400" />}
+												</button>
+											</div>
+										)}
+									</Show>
+
 									{/* Records */}
 									<Show when={state.author && draft.record}>
 										{(uri) => (
@@ -1094,7 +1170,11 @@ const ComposerPane = () => {
 									<div class="mb-2 mr-4 flex flex-col gap-3 empty:hidden">
 										<For
 											each={
-												state.author && draft.images.length < 1 && !draft.external && !draft.record
+												state.author &&
+												draft.images.length < 1 &&
+												!draft.external &&
+												!draft.gif &&
+												!draft.record
 													? getPostRt(draft).links
 													: undefined
 											}
@@ -1169,6 +1249,26 @@ const ComposerPane = () => {
 											>
 												<ImageOutlinedIcon />
 											</button>
+										)}
+
+										{isGifSearchAvailable && (
+											<GifFlyout
+												rating={preferences.ui.gifRating ?? DEFAULT_GIF_RATING}
+												onPick={({ uri, title, preview }) => {
+													batch(() => {
+														draft.gif = { uri, title, preview, alt: signal('') };
+														draft.external = undefined;
+													});
+												}}
+											>
+												<button
+													title="Add GIF..."
+													disabled={images.length > 0 || imageProcessing() > 0}
+													class={toolbarIcon}
+												>
+													<GifBoxOutlinedIcon />
+												</button>
+											</GifFlyout>
 										)}
 
 										<EmojiFlyout
@@ -1264,7 +1364,9 @@ const ComposerPane = () => {
 						<button
 							disabled={(() => {
 								const last = posts[posts.length - 1];
-								return !last.external && last.images.length === 0 && last.text.trim().length === 0;
+								return (
+									!last.external && !last.gif && last.images.length === 0 && last.text.trim().length === 0
+								);
 							})()}
 							onClick={() => {
 								posts.push(createPostState(preferences));

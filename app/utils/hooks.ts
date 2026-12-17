@@ -10,16 +10,16 @@ export const createDebouncedValue = <T>(
 	const initial = accessor();
 	const [state, setState] = createSignal(initial, { equals });
 
-	createEffect((prev: T) => {
+	createEffect(() => {
 		const next = accessor();
 
-		if (prev !== next) {
+		// Compare with the current state and not with the last value, which might
+		// not have been set yet if this reran before the delay was over.
+		if (untrack(state) !== next) {
 			const timeout = setTimeout(() => setState(() => next), delay);
 			onCleanup(() => clearTimeout(timeout));
 		}
-
-		return next;
-	}, initial);
+	});
 
 	return state;
 };
