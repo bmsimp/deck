@@ -114,3 +114,57 @@ describe('a connected password account', () => {
 		expect(agent.getPds()).toBe('https://pds.test');
 	});
 });
+
+describe('a stored OAuth account', () => {
+	const CAROL = 'did:plc:carolcarolcarolcarolcaro';
+	const CHAT_SCOPE =
+		'rpc?lxm=chat.bsky.convo.getLog&lxm=chat.bsky.convo.sendMessage&aud=did:web:api.bsky.chat%23bsky_chat';
+
+	const storeAccount = (chat: boolean, scope: string) => {
+		const account = { did: CAROL, handle: 'carol.test', chat, reauth: false };
+		const session = {
+			dpopKey: {},
+			info: { sub: CAROL, aud: 'https://pds.test', server: {} },
+			token: { scope, type: 'DPoP', access: 'access', refresh: 'refresh' },
+		};
+
+		localStorage.setItem(
+			'accs-oauth',
+			JSON.stringify({ $version: 1, active: CAROL, order: [CAROL], accounts: [account] }),
+		);
+		localStorage.setItem(
+			`atcute-oauth:sessions:${CAROL}`,
+			JSON.stringify({ value: session, expiresAt: null, revision: 1 }),
+		);
+	};
+
+	beforeEach(() => {
+		vi.stubGlobal('addEventListener', () => {});
+		vi.stubGlobal('navigator', {
+			locks: {
+				request: async (_name: string, ...args: unknown[]) => {
+					// Leaves out the clean up of expired sessions, which waits on a timer.
+					return args.length === 1 ? await (args[0] as () => unknown)() : undefined;
+				},
+			},
+		});
+	});
+
+	it('gets DMs back on connecting, if chat was granted but not recognized at sign-in', async () => {
+		storeAccount(false, `atproto ${CHAT_SCOPE}`);
+
+		const multiagent = new Multiagent('accs');
+		await multiagent.connect(CAROL);
+
+		expect(multiagent.accounts.find((acc) => acc.did === CAROL)).toMatchObject({ chat: true });
+	});
+
+	it('stays without DMs if chat was not granted', async () => {
+		storeAccount(false, 'atproto repo:chat.bsky.actor.declaration');
+
+		const multiagent = new Multiagent('accs');
+		await multiagent.connect(CAROL);
+
+		expect(multiagent.accounts.find((acc) => acc.did === CAROL)).toMatchObject({ chat: false });
+	});
+});

@@ -375,6 +375,8 @@ export class Multiagent {
 				throw new MultiagentError(`RESUME_FAILURE`, { cause: err });
 			}
 
+			this.#updateChat(did, session);
+
 			const agent = new OAuthUserAgent(session);
 			return this.#createOAuthInstance(agent);
 		})();
@@ -423,6 +425,16 @@ export class Multiagent {
 		return new Client({
 			handler: attachLabelerHeaders(handler, () => this.getLabelers(did)),
 		});
+	}
+
+	/** Earlier builds didn't recognize every way a server can grant chat, so what they stored may be wrong. */
+	#updateChat(did: Did, session: OAuthSession) {
+		const account = this.accounts.find((acc) => acc.did === did);
+		const chat = hasChatScope(session.token.scope);
+
+		if (account?.kind === 'oauth' && account.chat !== chat) {
+			account.chat = chat;
+		}
 	}
 
 	#markReauth(did: Did) {
