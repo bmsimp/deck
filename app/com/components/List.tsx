@@ -7,6 +7,7 @@ import { ifIntersect } from '~/utils/refs';
 import { loadMoreBtn, loadNewBtn } from '../primitives/interactive';
 
 import CircularProgress from './CircularProgress';
+import LimitedPageLoader from './LimitedPageLoader';
 import GenericErrorView from './views/GenericErrorView';
 
 export interface ListProps<T> {
@@ -19,6 +20,8 @@ export interface ListProps<T> {
 	hasNextPage?: boolean;
 	isRefreshing?: boolean;
 	isFetchingNextPage?: boolean;
+	/** Pages loaded so far, for a filtered list that loads only a few pages at a time by itself */
+	pages?: number;
 	onEndReached?: () => void;
 	onRefresh?: () => void;
 }
@@ -83,6 +86,15 @@ const List = <T,>(props: ListProps<T>) => {
 					<button onClick={onEndReached} class={loadMoreBtn}>
 						{'Show more'}
 					</button>
+				</Match>
+
+				<Match when={(props.isFetchingNextPage || props.hasNextPage) && props.pages !== undefined}>
+					<LimitedPageLoader
+						pages={props.pages!}
+						hasNextPage={!!props.hasNextPage}
+						isFetching={!!props.isFetchingNextPage}
+						onLoad={() => onEndReached?.()}
+					/>
 				</Match>
 
 				<Match when={props.isFetchingNextPage || props.hasNextPage}>

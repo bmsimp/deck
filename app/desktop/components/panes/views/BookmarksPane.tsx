@@ -2,16 +2,16 @@ import { type JSX, createSignal, lazy } from 'solid-js';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
-import TimelineList from '~/com/components/lists/TimelineList';
-
 import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
-import type { BookmarksPaneConfig } from '../../../globals/panes';
+import { type BookmarksPaneConfig, getColumnViewParams } from '../../../globals/panes';
 import Pane from '../Pane';
 import PaneAside from '../PaneAside';
 import PaneBody from '../PaneBody';
 import { usePaneContext } from '../PaneContext';
+import ColumnTimeline from '../partials/ColumnTimeline';
 
+const ColumnViewSettings = lazy(() => import('../settings/ColumnViewSettings'));
 const GenericPaneSettings = lazy(() => import('../settings/GenericPaneSettings'));
 
 const BookmarksPane = () => {
@@ -35,13 +35,14 @@ const BookmarksPane = () => {
 			}
 		>
 			<PaneBody>
-				<TimelineList uid={pane.uid} params={{ type: 'bookmarks' }} />
+				<ColumnTimeline uid={pane.uid} params={{ type: 'bookmarks', ...getColumnViewParams(pane) }} />
 			</PaneBody>
 		</Pane>,
 		() => {
 			if (isSettingsOpen()) {
 				return (
 					<PaneAside onClose={() => setIsSettingsOpen(false)}>
+						<ColumnViewSettings />
 						<GenericPaneSettings />
 					</PaneAside>
 				);
