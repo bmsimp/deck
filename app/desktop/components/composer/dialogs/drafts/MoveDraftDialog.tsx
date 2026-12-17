@@ -1,3 +1,5 @@
+import { createSignal } from 'solid-js';
+
 import type { Did } from '@atcute/lexicons';
 
 import { getAccountHandle } from '~/api/globals/agent';
@@ -9,7 +11,7 @@ import AsyncConfirmDialog from '~/com/components/dialogs/AsyncConfirmDialog';
 import { useComposer } from '../../ComposerContext';
 import { useDraftContext } from '../../utils/draft-context';
 import type { ComposerDraft } from '../../utils/draft-db';
-import { formatDraftError, moveDraftToBluesky } from '../../utils/save-draft';
+import { DraftCopiedError, formatDraftError, moveDraftToBluesky } from '../../utils/save-draft';
 
 export interface MoveDraftDialogProps {
 	/** Expected to be static */
@@ -23,15 +25,23 @@ const MoveDraftDialog = ({ draft, uid, onMove }: MoveDraftDialogProps) => {
 	const composer = useComposer();
 	const context = useDraftContext();
 
+	const [copied, setCopied] = createSignal(false);
+
 	const hasMedia = draft.state.posts.some((post) => post.images.length > 0 || post.video);
 
 	return (
 		<AsyncConfirmDialog
 			title={`Move to Bluesky?`}
 			confirmation="Move"
+			disabled={copied()}
 			formatError={formatDraftError}
 			onConfirm={async () => {
-				const moved = await moveDraftToBluesky(draft, uid, preferences.ui.defaultReplyGate, context);
+				const moved = await moveDraftToBluesky(draft, uid, preferences.ui.defaultReplyGate, context).catch(
+					(err) => {
+						setCopied(err instanceof DraftCopiedError);
+						throw err;
+					},
+				);
 
 				const state = composer.state();
 				if (state?.draft?.id === draft.id) {

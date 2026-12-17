@@ -59,6 +59,11 @@ export const deleteDraft = async (uid: Did, id: string): Promise<void> => {
 	addOwnDraftChange(uid, id, undefined, undefined);
 };
 
+/** The list doesn't have our own last save yet, so it can't tell what a draft is. */
+export class DraftPendingError extends Error {
+	name = 'DraftPendingError';
+}
+
 /** What a draft is right now, `undefined` if it's gone. There's no way to ask for only one. */
 export const findDraft = async (uid: Did, id: string): Promise<Draft | undefined> => {
 	for (let attempt = 1; ; attempt++) {
@@ -81,7 +86,9 @@ export const findDraft = async (uid: Did, id: string): Promise<Draft | undefined
 		// It can take a moment for a new draft to be listed. Until it is, there's no
 		// telling whether it's still there to be updated.
 		if (attempt === LIST_ATTEMPTS) {
-			throw new Error(`Bluesky is still processing the last save of this draft, try again in a minute`);
+			throw new DraftPendingError(
+				`Bluesky is still processing the last save of this draft, try again in a minute.`,
+			);
 		}
 
 		await new Promise((resolve) => setTimeout(resolve, LIST_DELAY));

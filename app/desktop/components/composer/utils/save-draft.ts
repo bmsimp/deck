@@ -4,7 +4,7 @@ import type { Did } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 
 import type { InteractionSettings } from '~/api/interaction-settings';
-import { createDraft, deleteDraft, findDraft, updateDraft } from '~/api/mutations/drafts';
+import { DraftPendingError, createDraft, deleteDraft, findDraft, updateDraft } from '~/api/mutations/drafts';
 import { iterateDrafts } from '~/api/queries/get-drafts';
 import { isSameDraft } from '~/api/stores/drafts';
 import { formatQueryError } from '~/api/utils/misc';
@@ -52,8 +52,13 @@ export class DraftError extends Error {
 	name = 'DraftError';
 }
 
+/** The draft is on Bluesky, but it had to stay on this device too. Trying again would make another one. */
+export class DraftCopiedError extends DraftError {
+	name = 'DraftCopiedError';
+}
+
 export const formatDraftError = (err: unknown): string => {
-	if (err instanceof DraftError) {
+	if (err instanceof DraftError || err instanceof DraftPendingError) {
 		return err.message;
 	}
 	if (err instanceof ClientResponseError && err.error === 'DraftLimitReached') {
@@ -329,7 +334,7 @@ export const moveDraftToBluesky = async (
 		throw new Error(`A new draft can't conflict with anything`);
 	}
 	if (!result.remembered) {
-		throw new DraftError(
+		throw new DraftCopiedError(
 			`Bluesky has the draft now, but this browser couldn't keep its hidden tags and languages, so it's still on this device too.`,
 		);
 	}
@@ -337,7 +342,7 @@ export const moveDraftToBluesky = async (
 	try {
 		await deleteDeviceDraft(draft.id);
 	} catch (err) {
-		throw new DraftError(`It was saved to Bluesky, but it couldn't be removed from this device.`, {
+		throw new DraftCopiedError(`It was saved to Bluesky, but it couldn't be removed from this device.`, {
 			cause: err,
 		});
 	}

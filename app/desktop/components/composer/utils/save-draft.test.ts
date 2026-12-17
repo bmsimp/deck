@@ -11,6 +11,7 @@ import { signal } from '~/utils/signals';
 
 import type { ComposerDraft, SerializedPostState } from './draft-db';
 import {
+	DraftCopiedError,
 	cleanUpDraftStorage,
 	deletePostedDraft,
 	deleteSyncedDraft,
@@ -366,7 +367,7 @@ describe('saving to Bluesky', () => {
 		const saving = saveSyncedDraft(state, context).catch((err) => err);
 		await vi.advanceTimersByTimeAsync(10_000);
 
-		expect(formatDraftError(await saving)).toMatch(/try again in a minute/);
+		expect(formatDraftError(await saving)).toMatch(/^Bluesky is still .* try again in a minute/);
 		expect(getWrites()).toEqual([]);
 	});
 
@@ -552,6 +553,7 @@ describe('moving a device draft to Bluesky', () => {
 		local.failingDetails = true;
 
 		const err = await moveDraftToBluesky(draft, UID, 'm', context).catch((err) => err);
+		expect(err).toBeInstanceOf(DraftCopiedError);
 		expect(formatDraftError(err)).toMatch(/still on this device/);
 		expect(local.device.has(draft.id)).toBe(true);
 	});

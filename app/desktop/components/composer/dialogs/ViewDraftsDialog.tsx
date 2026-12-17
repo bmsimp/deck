@@ -197,7 +197,7 @@ const ViewDraftsDialog = () => {
 				<Show when={save.error}>
 					{(err) => (
 						<div role="alert" class="shrink-0 border-b border-divider px-4 py-3 text-sm">
-							<p class="font-bold">Couldn't save the draft</p>
+							<p class="font-bold">There was a problem saving the draft</p>
 							<p class="break-words text-muted-fg">{formatDraftError(err())}</p>
 
 							<Show when={plan()?.type === 'synced'}>

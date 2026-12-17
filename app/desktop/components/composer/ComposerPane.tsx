@@ -1780,6 +1780,7 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 					return {
 						queryKey: key,
 						queryFn: getPost,
+						networkMode: 'always',
 						initialDataUpdatedAt: 0,
 						initialData: () => getInitialPost(key),
 					};
@@ -1796,6 +1797,7 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 					return {
 						queryKey: key,
 						queryFn: getFeedInfo,
+						networkMode: 'always',
 						initialDataUpdatedAt: 0,
 						initialData: () => getInitialFeedInfo(key),
 					};
@@ -1812,6 +1814,7 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 					return {
 						queryKey: key,
 						queryFn: getListInfo,
+						networkMode: 'always',
 						initialDataUpdatedAt: 0,
 						initialData: () => getInitialListInfo(key),
 					};
