@@ -1,5 +1,6 @@
 import { Show, createSignal, onCleanup } from 'solid-js';
 
+import { getAccountHandle } from '~/api/globals/agent';
 import { isMutedWordExpired } from '~/api/moderation/muted-words';
 import {
 	type MutedWordFields,
@@ -122,7 +123,12 @@ const MutedWordFormView = () => {
 					<ArrowLeftIcon />
 				</button>
 
-				<h2 class="grow text-base font-bold">{word ? `Edit` : `Add`} muted word</h2>
+				<div class="flex min-w-0 grow flex-col gap-0.5">
+					<h2 class="text-base font-bold leading-5">{word ? `Edit` : `Add`} muted word</h2>
+					<p class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-fg">
+						@{getAccountHandle(uid)}
+					</p>
+				</div>
 
 				<button
 					type="submit"
