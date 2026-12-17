@@ -20,7 +20,7 @@ const PRODUCTION_CLIENT: OAuthClient = {
 };
 
 /** The preview of the `dev` branch, whose address is the same for every build. */
-const DEV_CLIENT: OAuthClient = {
+const DEV_PREVIEW_CLIENT: OAuthClient = {
 	origin: 'https://dev-deck.simpson-brian-m.workers.dev',
 	name: 'Skeetdeck (dev)',
 };
@@ -56,7 +56,7 @@ export const OAUTH_DEV_HOST = '127.0.0.1';
 
 /** @param branch the branch Cloudflare is building, if any */
 const createClientMetadata = (branch: string | undefined) => {
-	const { origin, name } = branch === 'dev' ? DEV_CLIENT : PRODUCTION_CLIENT;
+	const { origin, name } = branch === 'dev' ? DEV_PREVIEW_CLIENT : PRODUCTION_CLIENT;
 
 	return {
 		client_id: origin + OAUTH_METADATA_PATH,
