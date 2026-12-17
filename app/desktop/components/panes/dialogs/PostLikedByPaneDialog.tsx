@@ -34,7 +34,7 @@ const PostLikedByPaneDialog = (props: PostLikedByDialogProps) => {
 			initialPageParam: undefined,
 			getNextPageParam: (last) => last.cursor,
 			meta: {
-				moderation: getModerationOptions(),
+				moderation: getModerationOptions(pane.uid),
 			},
 		};
 	});

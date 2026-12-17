@@ -33,7 +33,7 @@ const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 		getNextPageParam: (last) => last.cursor,
 		initialPageParam: undefined,
 		meta: {
-			...getTimelineQueryMeta(),
+			...getTimelineQueryMeta(props.uid),
 		},
 	}));
 

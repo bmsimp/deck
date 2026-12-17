@@ -152,7 +152,7 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 											{profile.displayName.value}
 										</p>
 
-										<VerificationBadge verification={profile.verification.value} />
+										<VerificationBadge uid={profile.uid} verification={profile.verification.value} />
 									</div>
 									<p class="overflow-hidden text-ellipsis whitespace-nowrap text-muted-fg">
 										{'@' + profile.handle.value}

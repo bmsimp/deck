@@ -1,8 +1,6 @@
-import { For, batch } from 'solid-js';
+import { For } from 'solid-js';
 
-import { GLOBAL_LABELS } from '~/api/moderation';
-
-import { bustModeration } from '~/com/globals/shared';
+import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 
 import {
 	ListBox,
@@ -15,31 +13,23 @@ import {
 	ListGroupHeader,
 } from '~/com/primitives/list-box';
 
-import AddIcon from '~/com/icons/baseline-add';
 import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 import RepeatOffIcon from '~/com/icons/baseline-repeat-off';
 import FilterAltOutlinedIcon from '~/com/icons/outline-filter-alt';
 import VisibilityOffOutlinedIcon from '~/com/icons/outline-visibility-off';
 
-import DefaultLabelerAvatar from '~/com/assets/default-labeler-avatar.svg?url';
-
-import { preferences } from '../../../globals/settings';
+import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
 import {
+	VIEW_ACCOUNT_CONFIG,
 	VIEW_HIDDEN_REPOSTERS,
 	VIEW_KEYWORD_FILTERS,
-	VIEW_LABELER_CONFIG,
-	VIEW_LABELER_POPULAR,
 	VIEW_TEMPORARY_MUTES,
 	useViewRouter,
 } from './_router';
-import LabelItem from './content-filters/components/LabelItem';
 
 const ModerationView = () => {
 	const router = useViewRouter();
-
-	const prefs = preferences.moderation.labels;
-	const services = preferences.moderation.services;
 
 	return (
 		<div class="contents">
@@ -48,7 +38,7 @@ const ModerationView = () => {
 			</div>
 			<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
 				<div class={ListGroup}>
-					<p class={ListGroupHeader}>Additional moderation tools</p>
+					<p class={ListGroupHeader}>On this device</p>
 
 					<div class={ListBox}>
 						<button onClick={() => router.to({ type: VIEW_KEYWORD_FILTERS })} class={ListBoxItemInteractive}>
@@ -69,85 +59,50 @@ const ModerationView = () => {
 							<ChevronRightIcon class={ListBoxItemChevron} />
 						</button>
 					</div>
+
+					<p class={ListGroupBlurb}>These apply to all of your accounts.</p>
 				</div>
 
 				<div class={ListGroup}>
-					<p class={ListGroupHeader}>Content filters</p>
-
-					<div class={ListBox}>
-						{Object.values(GLOBAL_LABELS).map((def) => {
-							const id = def.i;
-
-							// Don't show system labels
-							if (id[0] === '!') {
-								return;
-							}
-
-							return (
-								<LabelItem
-									def={def}
-									value={prefs[id]}
-									onChange={(next) => {
-										batch(() => {
-											prefs[id] = next;
-											bustModeration();
-										});
-									}}
-								/>
-							);
-						})}
-					</div>
-				</div>
-
-				<div class={ListGroup}>
-					<p class={ListGroupHeader}>Label providers</p>
+					<p class={ListGroupHeader}>For each account</p>
 
 					<div class={ListBox}>
 						<For
-							each={services}
+							each={multiagent.accounts}
 							fallback={
 								<div class={ListBoxBlock}>
-									<p class="text-muted-fg">No label providers added.</p>
+									<p class="text-muted-fg">No accounts added.</p>
 								</div>
 							}
 						>
-							{(service) => {
-								const profile = service.profile;
+							{(account) => (
+								<button
+									onClick={() => router.to({ type: VIEW_ACCOUNT_CONFIG, did: account.did })}
+									class={ListBoxItemInteractive}
+								>
+									<img
+										src={account.profile?.avatar || DefaultUserAvatar}
+										class="h-8 w-8 shrink-0 rounded-full"
+									/>
 
-								return (
-									<button
-										onClick={() => router.to({ type: VIEW_LABELER_CONFIG, did: service.did })}
-										class={ListBoxItemInteractive}
-									>
-										<img
-											src={profile.avatar || DefaultLabelerAvatar}
-											class="mt-1 h-8 w-8 shrink-0 self-start rounded-md"
-										/>
+									<div class="flex min-w-0 grow flex-col text-sm">
+										<p class="overflow-hidden text-ellipsis whitespace-nowrap font-medium empty:hidden">
+											{account.profile?.displayName}
+										</p>
+										<p class="overflow-hidden text-ellipsis whitespace-nowrap text-de text-muted-fg">
+											{'@' + renderAccountHandle(account)}
+										</p>
+									</div>
 
-										<div class="flex min-w-0 grow flex-col text-sm">
-											<p class="overflow-hidden text-ellipsis whitespace-nowrap font-medium empty:hidden">
-												{profile.displayName}
-											</p>
-											<p class="overflow-hidden text-ellipsis whitespace-nowrap text-de text-muted-fg">
-												{'@' + profile.handle}
-											</p>
-										</div>
-
-										<ChevronRightIcon class="mt-2.5 shrink-0 self-start text-xl text-muted-fg" />
-									</button>
-								);
-							}}
+									<ChevronRightIcon class={ListBoxItemChevron} />
+								</button>
+							)}
 						</For>
-
-						<button onClick={() => router.to({ type: VIEW_LABELER_POPULAR })} class={ListBoxItemInteractive}>
-							<AddIcon class="w-8 shrink-0 text-lg text-muted-fg" />
-							<span class="grow font-medium">Explore new providers</span>
-						</button>
 					</div>
 
 					<p class={ListGroupBlurb}>
-						Label providers are entities aiming to provide curated social experiences by annotating the
-						content that you see on Bluesky.
+						Adult content, content labels, labelers and verification badges follow the settings of the Bluesky
+						account that a column belongs to.
 					</p>
 				</div>
 			</div>

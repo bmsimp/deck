@@ -1,6 +1,10 @@
 import { Navigate, type RouteComponentProps } from '@pkg/solid-page-router';
 import { DragDropProvider, DragDropSensors, SortableProvider } from '@thisbeyond/solid-dnd';
-import { For, Show, Suspense, batch, lazy } from 'solid-js';
+import { For, type JSX, Show, Suspense, batch, createMemo, lazy } from 'solid-js';
+
+import type { Did } from '@atcute/lexicons';
+
+import { getAccountModerationStatus } from '~/api/globals/moderation';
 
 import { openModal } from '~/com/globals/modals';
 
@@ -66,9 +70,11 @@ const DecksView = (props: RouteComponentProps) => {
 											deck.panes.splice(idx(), 1);
 										}}
 									>
-										<Suspense fallback={<PaneFallback />}>
-											<PaneRouter pane={pane} />
-										</Suspense>
+										<AccountGate did={pane.uid}>
+											<Suspense fallback={<PaneFallback />}>
+												<PaneRouter pane={pane} />
+											</Suspense>
+										</AccountGate>
 									</PaneContextProvider>
 								)}
 							</For>
@@ -117,3 +123,19 @@ const DecksView = (props: RouteComponentProps) => {
 };
 
 export default DecksView;
+
+/**
+ * Holds a column until we know how content should look for its account. Once it
+ * shows it stays, no matter what the account changes later.
+ */
+const AccountGate = (props: { did: Did; children: JSX.Element }) => {
+	const ready = createMemo((prev: boolean) => {
+		return prev || getAccountModerationStatus(props.did) !== 'loading';
+	}, false);
+
+	return (
+		<Show when={ready()} fallback={<PaneFallback />}>
+			{props.children}
+		</Show>
+	);
+};

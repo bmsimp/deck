@@ -2,6 +2,7 @@ import { batch } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
+import { EQUALS_DEQUAL } from '~/utils/dequal';
 import { signal } from '~/utils/signals';
 
 import {
@@ -55,7 +56,8 @@ class Entry {
 	/** Whether this tab has tried to read it yet. */
 	attempted = false;
 
-	readonly view = signal<AccountPreferences | undefined>(undefined);
+	// Most reads find nothing new, don't make everything on screen update for those.
+	readonly view = signal<AccountPreferences | undefined>(undefined, EQUALS_DEQUAL);
 	readonly error = signal<unknown>(undefined);
 
 	constructor(cached: Cached | undefined) {

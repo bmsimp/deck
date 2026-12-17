@@ -262,15 +262,15 @@ const ReportDialog = (props: ReportDialogProps) => {
 							>
 								<div>
 									<p class="text-base font-bold">Who's the report for?</p>
-									<p class="text-sm text-muted-fg">Choose the label provider you want to send reports to</p>
+									<p class="text-sm text-muted-fg">Choose the labeler you want to send reports to</p>
 								</div>
 
 								<div class={ListBox}>
 									<For
-										each={getModerationOptions().services}
+										each={getModerationOptions(uid).services}
 										fallback={
 											<div class={ListBoxItem}>
-												<i class="text-muted-fg">No label providers</i>
+												<i class="text-muted-fg">No labelers</i>
 											</div>
 										}
 									>

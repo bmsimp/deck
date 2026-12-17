@@ -1,11 +1,8 @@
-import { batch, createEffect, createRoot, onCleanup } from 'solid-js';
+import { batch, createEffect, createRoot, onCleanup, untrack } from 'solid-js';
 
-import type { AppBskyLabelerDefs } from '@atcute/bluesky';
-import { ok } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
 
-import { publicAppView } from '~/api/globals/agent';
-import { interpretServiceDefinition, mergeServiceDefinition } from '~/api/moderation/service';
+import { getUsedLabelers, labelerDefinitions } from '~/api/globals/moderation';
 
 import { preferences } from '~/desktop/globals/settings';
 
@@ -25,56 +22,14 @@ const start = () => {
 
 		const parent = createAbort();
 
-		// Moderation services update
+		// Labeler definitions update
 		createEffect(() => {
 			const signal = createAbort(parent);
 
-			const moderation = preferences.moderation;
-
-			const updatedAt = moderation.updatedAt;
-			const services = moderation.services;
-
-			const nextUpdatedAt = updatedAt + 21_600_000;
+			const nextUpdatedAt = labelerDefinitions.updatedAt + 21_600_000;
 			const delta = nextUpdatedAt - Date.now();
 
-			sleep(delta, signal).then(async () => {
-				let views: AppBskyLabelerDefs.LabelerViewDetailed[] | undefined;
-
-				if (services.length > 0) {
-					try {
-						const data = await ok(
-							publicAppView.get('app.bsky.labeler.getServices', {
-								params: {
-									dids: services.map((service) => service.did),
-									detailed: true,
-								},
-							}),
-						);
-
-						views = data.views as AppBskyLabelerDefs.LabelerViewDetailed[];
-					} catch {}
-				}
-
-				batch(() => {
-					if (views) {
-						const mapping = new Map(views.map((view) => [view.creator.did, view]));
-
-						for (const service of services) {
-							const next = mapping.get(service.did);
-
-							if (!next) {
-								service.deleted = true;
-								continue;
-							}
-
-							service.deleted = undefined;
-							mergeServiceDefinition(service, interpretServiceDefinition(next));
-						}
-					}
-
-					moderation.updatedAt = Date.now();
-				});
-			});
+			sleep(delta, signal).then(() => labelerDefinitions.refresh(untrack(getUsedLabelers)));
 		});
 
 		// Temporary mutes update

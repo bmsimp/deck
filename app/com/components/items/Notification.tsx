@@ -139,7 +139,7 @@ const Notification = (props: NotificationProps) => {
 
 					const { component: IconComponent, class: iconClassname } = ICON_MAP[type];
 
-					const avatars = renderAvatars(items);
+					const avatars = renderAvatars(props.uid, items);
 					const text = renderText(data);
 					const accessory = renderAccessory(() => props.uid, data);
 
@@ -168,7 +168,7 @@ const Notification = (props: NotificationProps) => {
 
 export default Notification;
 
-const renderAvatars = (items: GroupedNotificationSlice['items']) => {
+const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 	if (items.length === 1) {
 		const item = items[0];
 		const { did, avatar, displayName, handle } = item.author;
@@ -255,7 +255,7 @@ const renderAvatars = (items: GroupedNotificationSlice['items']) => {
 								</span>
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap text-muted-fg">@{handle}</span>
 
-								<VerificationBadge verification={verification} class="ml-1" />
+								<VerificationBadge uid={uid} verification={verification} class="ml-1" />
 							</Link>
 						);
 					});
@@ -354,6 +354,7 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 							// nice
 							<VirtualContainer estimateHeight={69.6} class="flex flex-col">
 								<EmbedQuote
+									uid={uid()}
 									record={{
 										$type: 'app.bsky.embed.record#viewRecord',
 										uri: data.uri,

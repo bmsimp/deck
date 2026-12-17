@@ -1397,6 +1397,7 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 
 				return (
 					<EmbedQuoteContent
+						uid={props.uid}
 						record={{
 							// @ts-expect-error
 							author: {

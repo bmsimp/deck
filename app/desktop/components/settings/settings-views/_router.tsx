@@ -77,8 +77,8 @@ export type View =
 	// | { type: typeof VIEW_ACCOUNT_MUTES; did: Did }
 	// Content filters
 	| { type: typeof VIEW_HIDDEN_REPOSTERS }
-	| { type: typeof VIEW_LABELER_CONFIG; did: Did }
-	| { type: typeof VIEW_LABELER_POPULAR }
+	| { type: typeof VIEW_LABELER_CONFIG; uid: Did; did: Did }
+	| { type: typeof VIEW_LABELER_POPULAR; uid: Did }
 	| { type: typeof VIEW_TEMPORARY_MUTES }
 	// Keyword filter form
 	| { type: typeof VIEW_KEYWORD_FILTER_FORM; id: string | undefined }

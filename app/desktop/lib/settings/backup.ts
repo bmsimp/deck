@@ -6,9 +6,7 @@ import type { Did } from '@atcute/lexicons';
 import {
 	type KeywordFilter,
 	type KeywordFilterMatcher,
-	type LabelPreference,
-	type LabelPreferenceMapping,
-	type ModerationService,
+	type KeywordPreference,
 	PreferenceHide,
 	PreferenceIgnore,
 	PreferenceWarn,
@@ -65,7 +63,6 @@ const didString = v.string().assert((str): str is Did => DID_RE.test(str), `expe
 const handleString = v.string().assert((str) => HANDLE_RE.test(str), `expected handle`);
 const recordKeyString = v.string().assert((str) => RECORD_KEY_RE.test(str), `expected record key`);
 const tidString = v.string().assert((str) => TID_RE.test(str), `expected tid`);
-const urlString = v.string().assert((str) => URL.canParse(str), `expected url`);
 
 const integer = v.number().assert((num) => Number.isSafeInteger(num) && num >= 0, `expected integer`);
 
@@ -194,26 +191,9 @@ const deck = v.object({
 
 type Deck = v.Infer<typeof deck>;
 
-const labelPref = v.union(v.literal('ignore'), v.literal('warn'), v.literal('hide'));
-
-type LabelPref = v.Infer<typeof labelPref>;
-
 const keywordFilterPref = v.union(v.literal('ignore'), v.literal('warn'), v.literal('hide'));
 
-const modService = v.object({
-	did: didString,
-
-	profile: v.object({
-		avatar: urlString.optional(),
-		handle: handleString,
-		displayName: v.string().optional(),
-	}),
-
-	redact: v.boolean(),
-	prefs: v.record(labelPref),
-});
-
-type ModService = v.Infer<typeof modService>;
+type KeywordFilterPref = v.Infer<typeof keywordFilterPref>;
 
 const wordFilter = v.object({
 	id: tidString,
@@ -285,7 +265,8 @@ export const backupSchema = v.object({
 		profileMediaGrid: v.boolean(),
 		threadedReplies: v.boolean(),
 		defaultReplyGate: v.union(v.literal('everyone'), v.literal('mentioned'), v.literal('followed')),
-		hideVerificationBadges: v.boolean().optional(),
+		/** Same as `moderation.global` */
+		hideVerificationBadges: v.unknown().optional(),
 	}),
 	a11y: v.object({
 		warnNoMediaAlt: v.boolean(),
@@ -312,26 +293,9 @@ export const backupSchema = v.object({
 		})
 		.optional(),
 	moderation: v.object({
-		global: v.object({
-			prefs: v.record(labelPref),
-		}),
-		services: v.array(modService).chain((arr) => {
-			for (let i = 0, len = arr.length; i < len; i++) {
-				const service = arr[i];
-				const did = service.did;
-
-				for (let j = 0; j < i; j++) {
-					if (did === arr[j].did) {
-						return v.err({
-							message: `duplicate moderation service "${did}"`,
-							path: [i, 'did'],
-						});
-					}
-				}
-			}
-
-			return v.ok(arr);
-		}),
+		/** Only in backups made before these were kept in the account's own preferences */
+		global: v.unknown().optional(),
+		services: v.unknown().optional(),
 
 		keywords: v.array(wordFilter).chain((arr) => {
 			for (let i = 0, len = arr.length; i < len; i++) {
@@ -830,7 +794,7 @@ const toBackupDeck = (deck: DeckConfig): Deck => {
 	};
 };
 
-const fromBackupLabelPref = (pref: LabelPref): LabelPreference => {
+const fromBackupKeywordPref = (pref: KeywordFilterPref): KeywordPreference => {
 	switch (pref) {
 		case 'ignore': {
 			return PreferenceIgnore;
@@ -844,7 +808,7 @@ const fromBackupLabelPref = (pref: LabelPref): LabelPreference => {
 	}
 };
 
-const toBackupLabelPref = (pref: LabelPreference): LabelPref => {
+const toBackupKeywordPref = (pref: KeywordPreference): KeywordFilterPref => {
 	switch (pref) {
 		case PreferenceIgnore: {
 			return 'ignore';
@@ -858,60 +822,6 @@ const toBackupLabelPref = (pref: LabelPreference): LabelPref => {
 	}
 };
 
-const fromBackupLabelPrefMapping = (prefs: ModService['prefs']): LabelPreferenceMapping => {
-	const next: LabelPreferenceMapping = {};
-
-	for (const label in prefs) {
-		const val = prefs[label];
-		next[val] = fromBackupLabelPref(val);
-	}
-
-	return next;
-};
-
-const toBackupLabelPrefMapping = (prefs: LabelPreferenceMapping): ModService['prefs'] => {
-	const next: ModService['prefs'] = {};
-
-	for (const label in prefs) {
-		const val = prefs[label];
-		if (val === undefined) {
-			continue;
-		}
-
-		next[val] = toBackupLabelPref(val);
-	}
-
-	return next;
-};
-
-const fromBackupModService = (service: ModService): ModerationService => {
-	return {
-		did: service.did,
-		redact: service.redact ?? false,
-		profile: {
-			avatar: service.profile.avatar,
-			handle: service.profile.handle,
-			displayName: service.profile.displayName,
-		},
-		prefs: fromBackupLabelPrefMapping(service.prefs),
-		vals: [],
-		defs: {},
-	};
-};
-
-const toBackupModService = (service: ModerationService): ModService => {
-	return {
-		did: service.did,
-		profile: {
-			avatar: service.profile.avatar,
-			handle: service.profile.handle,
-			displayName: service.profile.displayName,
-		},
-		redact: service.redact ?? false,
-		prefs: toBackupLabelPrefMapping(service.prefs),
-	};
-};
-
 const fromBackupWordFilter = (filter: WordFilter): KeywordFilter => {
 	const matchers = filter.matchers.map((match): KeywordFilterMatcher => [match.keyword, match.whole]);
 
@@ -919,7 +829,7 @@ const fromBackupWordFilter = (filter: WordFilter): KeywordFilter => {
 		id: filter.id,
 		name: filter.name,
 
-		pref: fromBackupLabelPref(filter.pref),
+		pref: fromBackupKeywordPref(filter.pref),
 		expires: filter.expires ?? undefined,
 
 		noFollows: filter.noFollows,
@@ -934,7 +844,7 @@ const toBackupWordFilter = (filter: KeywordFilter): WordFilter => {
 		id: filter.id,
 		name: filter.name,
 
-		pref: toBackupLabelPref(filter.pref),
+		pref: toBackupKeywordPref(filter.pref),
 		expires: filter.expires ?? null,
 
 		noFollows: filter.noFollows,
@@ -942,7 +852,24 @@ const toBackupWordFilter = (filter: KeywordFilter): WordFilter => {
 	};
 };
 
-export const fromBackup = (data: Backup, isOnboarding: boolean): PreferencesSchema => {
+/**
+ * Whether the backup has labels, labelers or the verification badge setting.
+ * Those are in the account's own preferences now, so they don't get imported.
+ */
+export const hasSkippedSettings = (data: Backup): boolean => {
+	return (
+		data.moderation.global !== undefined ||
+		data.moderation.services !== undefined ||
+		data.ui.hideVerificationBadges !== undefined
+	);
+};
+
+/** What isn't in a backup is taken from the `current` preferences. */
+export const fromBackup = (
+	data: Backup,
+	isOnboarding: boolean,
+	current: PreferencesSchema,
+): PreferencesSchema => {
 	return {
 		$version: 14,
 		onboarding: isOnboarding,
@@ -953,7 +880,7 @@ export const fromBackup = (data: Backup, isOnboarding: boolean): PreferencesSche
 			profileMediaGrid: data.ui.profileMediaGrid,
 			theme: data.ui.theme,
 			threadedReplies: data.ui.threadedReplies,
-			hideVerificationBadges: data.ui.hideVerificationBadges,
+			hideVerificationBadges: current.ui.hideVerificationBadges,
 		},
 		a11y: {
 			warnNoMediaAlt: data.a11y.warnNoMediaAlt,
@@ -962,11 +889,14 @@ export const fromBackup = (data: Backup, isOnboarding: boolean): PreferencesSche
 			tagGroups: data.composer?.tagGroups ?? [],
 		},
 		moderation: {
-			updatedAt: 0,
+			// Not used anymore, but an older version of the app still needs them
+			updatedAt: current.moderation.updatedAt,
+			labels: current.moderation.labels,
+			services: current.moderation.services,
+			labelerNoticeSeen: current.moderation.labelerNoticeSeen,
+
 			hideReposts: data.moderation.hideReposts.map((filter) => filter.did),
 			keywords: data.moderation.keywords.map(fromBackupWordFilter),
-			labels: fromBackupLabelPrefMapping(data.moderation.global.prefs),
-			services: data.moderation.services.map(fromBackupModService),
 			tempMutes: Object.fromEntries(data.moderation.tempMutes.map((filter) => [filter.did, filter.expires])),
 		},
 		language: {
@@ -992,7 +922,6 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 			profileMediaGrid: data.ui.profileMediaGrid,
 			theme: data.ui.theme,
 			threadedReplies: data.ui.threadedReplies,
-			hideVerificationBadges: data.ui.hideVerificationBadges,
 		},
 		a11y: {
 			warnNoMediaAlt: data.a11y.warnNoMediaAlt,
@@ -1003,8 +932,6 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 		moderation: {
 			hideReposts: data.moderation.hideReposts.map((did) => ({ did })),
 			keywords: data.moderation.keywords.map(toBackupWordFilter),
-			global: { prefs: toBackupLabelPrefMapping(data.moderation.labels) },
-			services: data.moderation.services.map(toBackupModService),
 			tempMutes: mapDefined(Object.entries(data.moderation.tempMutes), ([did, expires]) => {
 				if (expires !== undefined) {
 					return { did: did as Did, expires };

@@ -45,11 +45,11 @@ const GalleryItem = (props: GalleryItemProps) => {
 			return null;
 		}
 
-		const shouldBlur = createMemo(() => {
-			const causes = moderatePost(post, getModerationOptions());
-			const ui = getModerationUI(causes, ContextContentMedia);
-			return ui.b.length > 0;
+		const ui = createMemo(() => {
+			const causes = moderatePost(post, getModerationOptions(post.uid));
+			return getModerationUI(causes, ContextContentMedia);
 		});
+		const shouldBlur = () => ui().b.length > 0;
 
 		const thumb = image ? image.images[0].thumb : video!.thumbnail;
 		const multiple = image ? image.images.length > 1 : false;
@@ -59,7 +59,7 @@ const GalleryItem = (props: GalleryItemProps) => {
 				return;
 			}
 
-			if (isDesktop && image && ev.shiftKey) {
+			if (isDesktop && image && ev.shiftKey && ui().o) {
 				ev.preventDefault();
 
 				openModal(() => <ImageViewerDialog images={/* @once */ image.images} active={0} />);

@@ -7,6 +7,7 @@ import type {
 	AppBskyFeedDefs,
 	AppBskyFeedPost,
 } from '@atcute/bluesky';
+import type { Did } from '@atcute/lexicons';
 
 import {
 	ContextContentList,
@@ -36,6 +37,8 @@ type EmbeddedPostRecord = AppBskyEmbedRecord.ViewRecord;
 type PostRecord = AppBskyFeedPost.Main;
 
 export interface EmbedQuoteProps {
+	/** Account that loaded the record */
+	uid: Did;
 	record: EmbeddedPostRecord;
 	/** Whether it should show a large UI for image embeds */
 	large?: boolean;
@@ -84,7 +87,11 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle}</span>
 					</span>
 
-					<VerificationBadge verification={/* @once */ author.verification} class="ml-1 self-center" />
+					<VerificationBadge
+						uid={props.uid}
+						verification={/* @once */ author.verification}
+						class="ml-1 self-center"
+					/>
 
 					<span class="px-1">·</span>
 
@@ -136,7 +143,7 @@ const EmbedQuote = (props: EmbedQuoteProps) => {
 		const post = props.record;
 		const author = post.author;
 
-		const causes = decideQuote(post, getModerationOptions());
+		const causes = decideQuote(post, getModerationOptions(props.uid));
 
 		return (
 			<ContentWarning ui={getModerationUI(causes, ContextContentList)} innerClass="mt-2">

@@ -28,6 +28,7 @@ import TableLargeAddIcon from '~/com/icons/baseline-table-large-add';
 import MailOutlinedIcon from '~/com/icons/outline-mail';
 import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
+import AccountNotices from '../components/AccountNotices';
 import { useComposer } from '../components/composer/ComposerContext';
 import { useMessages } from '../components/messages/MessagesContext';
 import {
@@ -312,15 +313,21 @@ const DashboardLayout = (props: RouteComponentProps) => {
 				</ShowFreeze>
 			</Show>
 
-			<Suspense
-				fallback={
-					<div class="grid grow place-items-center bg-background-dark">
-						<CircularProgress />
-					</div>
-				}
-			>
-				{props.children}
-			</Suspense>
+			<div class="flex min-w-0 grow flex-col">
+				<Show when={!preferences.onboarding}>
+					<AccountNotices />
+				</Show>
+
+				<Suspense
+					fallback={
+						<div class="grid grow place-items-center bg-background-dark">
+							<CircularProgress />
+						</div>
+					}
+				>
+					{props.children}
+				</Suspense>
+			</div>
 		</div>
 	);
 };

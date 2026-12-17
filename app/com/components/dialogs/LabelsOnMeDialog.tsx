@@ -161,7 +161,7 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 								>
 									{grouped.map(([did, groupedLabels]) => {
 										const service = createMemo(() => {
-											return getModerationOptions().services.find((s) => s.did === did);
+											return getModerationOptions(props.uid).services.find((s) => s.did === did);
 										});
 
 										return (
@@ -246,7 +246,7 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 					if ($step === AppealStep.EXPLAIN) {
 						const service = createMemo(() => {
 							const $target = target();
-							return getModerationOptions().services.find((s) => s.did === $target);
+							return getModerationOptions(props.uid).services.find((s) => s.did === $target);
 						});
 
 						return (

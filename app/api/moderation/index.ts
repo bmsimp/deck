@@ -121,7 +121,7 @@ export const GLOBAL_LABELS: LabelDefinitionMapping = {
 	},
 	porn: {
 		i: 'porn',
-		d: PreferenceWarn,
+		d: PreferenceHide,
 		b: BlurMedia,
 		s: SeverityNone,
 		f: FlagsAdultOnly,
@@ -145,7 +145,7 @@ export const GLOBAL_LABELS: LabelDefinitionMapping = {
 	},
 	nudity: {
 		i: 'nudity',
-		d: PreferenceWarn,
+		d: PreferenceIgnore,
 		b: BlurMedia,
 		s: SeverityNone,
 		f: FlagsNone,
@@ -262,8 +262,12 @@ export interface LabelModerationCause {
 	l: Label;
 	/** Label definition */
 	d: LabelDefinition;
-	/** User-set preference for this label */
+	/** Preference in effect for this label */
 	v: LabelPreference;
+	/** Blurred content can't be expanded, because of the label itself or the adult content switch */
+	n: boolean;
+	/** It's the viewer's own content, which never gets filtered or kept from being expanded */
+	m: boolean;
 }
 
 export interface MutedPermanentModerationCause extends BaseModerationCause {
@@ -321,7 +325,7 @@ export interface ServiceProfile {
 export interface ModerationService {
 	/** DID of the service */
 	did: Did;
-	/** Whether it should apply takedowns from this service */
+	/** Only used by older versions of the app: whether it should apply takedowns from this service */
 	redact?: boolean;
 	/** Information about this service */
 	profile: ServiceProfile;
@@ -337,13 +341,8 @@ export interface ModerationService {
 	deleted?: boolean;
 }
 
-export interface ModerationOptions {
-	_filtersCache?: [raw: string, match: RegExp][];
-
-	/** Preferences for global-defined labels */
-	labels: LabelPreferenceMapping;
-	/** Service options */
-	services: ModerationService[];
+/** Moderation settings shared by every account on this device. */
+export interface DeviceModerationOptions {
 	/** Keyword filters */
 	keywords: KeywordFilter[];
 
@@ -353,6 +352,21 @@ export interface ModerationOptions {
 	tempMutes: { [user: Did]: number | undefined };
 }
 
+/** Everything that decides how content looks to one account. */
+export interface ModerationOptions extends DeviceModerationOptions {
+	_filtersCache?: [raw: string, match: RegExp][];
+
+	/** Account that's viewing the content */
+	uid: Did;
+	/** Whether adult-only labels follow their own preference, or always hide */
+	adultContentEnabled: boolean;
+	/** Preferences for global-defined labels */
+	labels: LabelPreferenceMapping;
+	/** Labelers that apply to the account, always includes Bluesky's own */
+	services: ModerationService[];
+}
+
+/** Follows what Bluesky's own SDK does, so that content looks the same as in the official app. */
 export const decideLabelModeration = (
 	accu: ModerationCause[],
 	target: LabelTarget,
@@ -373,7 +387,9 @@ export const decideLabelModeration = (
 			const isSelfLabeled = src === userDid;
 			const isSystem = val[0] === '!';
 
-			let service: ModerationService | undefined = services[src];
+			// A labeler can label itself, that's no different from other self-labels
+			const service: ModerationService | undefined = !isSelfLabeled ? services[src] : undefined;
+
 			let def: LabelDefinition | undefined = GLOBAL_LABELS[val];
 			let isGlobalDef = true;
 
@@ -385,22 +401,29 @@ export const decideLabelModeration = (
 			// skip if:
 			// - we don't have the definitions for this label value
 			// - this is self-labeled, and the definition says it can't be used for it
-			// - the service isn't reporting that it's using this global label definition
-			if (
-				!def ||
-				(isSelfLabeled && def.f & FlagsNoSelf) ||
-				(service && isGlobalDef && !service.vals.includes(val))
-			) {
+			// - it's from a labeler that the account isn't subscribed to
+			if (!def || (isSelfLabeled ? def.f & FlagsNoSelf : !service)) {
 				continue;
 			}
 
-			const pref = (!isGlobalDef && service ? service.prefs : globalPrefs)[val] ?? def.d;
+			const isAdultDisabled = !!(def.f & FlagsAdultOnly) && !opts.adultContentEnabled;
+			const isForced = !!(def.f & FlagsForced) || isAdultDisabled;
+
+			let pref: LabelPreference;
+			if (isSystem) {
+				pref = def.d;
+			} else if (isAdultDisabled) {
+				pref = PreferenceHide;
+			} else {
+				pref = service?.prefs[val] ?? globalPrefs[val] ?? def.d;
+			}
+
 			if (pref !== PreferenceHide && pref !== PreferenceWarn) {
 				continue;
 			}
 
 			let prio: LabelModerationCause['p'];
-			if (def.f & FlagsForced) {
+			if (isForced) {
 				prio = 1;
 			} else if (pref === PreferenceHide) {
 				prio = 2;
@@ -427,6 +450,8 @@ export const decideLabelModeration = (
 				l: label,
 				d: def,
 				v: pref,
+				n: isForced,
+				m: userDid === opts.uid,
 			});
 		}
 	}
@@ -546,7 +571,7 @@ export const getModerationUI = (causes: ModerationCause[], context: ModerationCo
 
 			const behavior = LABEL_BEHAVIORAL_MAPPING[blur][target][context];
 
-			if (cause.v === PreferenceHide) {
+			if (cause.v === PreferenceHide && !cause.m) {
 				if (
 					(context === ContextProfileList && target === TargetAccount) ||
 					(context === ContextContentList && (target === TargetContent || target === TargetAccount))
@@ -558,7 +583,7 @@ export const getModerationUI = (causes: ModerationCause[], context: ModerationCo
 			if (behavior === BehaviorBlur || (behavior === BehaviorBlurIfAdultOrAlert && flags & FlagsAdultOnly)) {
 				blurs.push(cause);
 
-				if (flags & FlagsForced) {
+				if (cause.n && !cause.m) {
 					overridable = false;
 				}
 			} else if (behavior === BehaviorAlertOrInform || behavior === BehaviorBlurIfAdultOrAlert) {
@@ -600,7 +625,7 @@ const sortByPriority = (a: ModerationCause, b: ModerationCause) => {
 	return a.p - b.p;
 };
 
-export const isProfileTempMuted = (prefs: ModerationOptions, actor: Did): number | null => {
+export const isProfileTempMuted = (prefs: DeviceModerationOptions, actor: Did): number | null => {
 	const date = prefs.tempMutes[actor];
 	return date !== undefined && Date.now() < date ? date : null;
 };

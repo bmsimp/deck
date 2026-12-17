@@ -1,15 +1,22 @@
-import { For, Match, Show, Switch, batch, createEffect, createMemo, lazy } from 'solid-js';
-import { createMutable } from 'solid-js/store';
+import { For, Match, Show, Switch, createMemo, lazy } from 'solid-js';
 
-import { createQuery, useQueryClient } from '@mary/solid-query';
+import { createQuery } from '@mary/solid-query';
 
-import { GLOBAL_LABELS } from '~/api/moderation';
+import { DEFAULT_MODERATION_LABELER } from '~/api/globals/defaults';
+import { labelerDefinitions } from '~/api/globals/moderation';
+import { FlagsAdultOnly, GLOBAL_LABELS, PreferenceHide } from '~/api/moderation';
+import {
+	MAX_LABELERS,
+	getAccountLabelers,
+	isLabelerLimitReached,
+	toLabelPreference,
+	toLabelVisibility,
+} from '~/api/moderation/options';
+import { addLabeler, removeLabeler, setLabelVisibility } from '~/api/preferences';
 import { getLabelerInfo, getLabelerInfoKey } from '~/api/queries/get-labeler-info';
+import { formatQueryError } from '~/api/utils/misc';
 
 import { openModal } from '~/com/globals/modals';
-import { bustModeration } from '~/com/globals/shared';
-
-import { preferences } from '~/desktop/globals/settings';
 
 import { formatAbsDateTime } from '~/utils/intl/time';
 
@@ -24,8 +31,8 @@ import DeleteIcon from '~/com/icons/baseline-delete';
 
 import DefaultLabelerAvatar from '~/com/assets/default-labeler-avatar.svg?url';
 
-import { CheckItem } from '../_components';
 import { VIEW_LABELER_CONFIG, type ViewParams, useViewRouter } from '../_router';
+import { PreferencesStatus, createPreferencesEditor } from '../account/_preferences';
 
 import LabelItem from './components/LabelItem';
 
@@ -33,40 +40,50 @@ const ConfirmDialog = lazy(() => import('~/com/components/dialogs/ConfirmDialog'
 
 const LabelerConfigView = () => {
 	const router = useViewRouter();
-	const { did } = router.current as ViewParams<typeof VIEW_LABELER_CONFIG>;
+	const { uid, did } = router.current as ViewParams<typeof VIEW_LABELER_CONFIG>;
 
-	const moderation = preferences.moderation;
-	const globalPrefs = moderation.labels;
+	const isBuiltIn = did === DEFAULT_MODERATION_LABELER;
 
-	const queryClient = useQueryClient();
-
-	const found = createMemo(() => {
-		return moderation.services.find((service) => service.did === did);
-	});
+	const editor = createPreferencesEditor(uid);
+	const isAdded = createMemo(() => getAccountLabelers(editor.current).includes(did));
 
 	const query = createQuery(() => {
 		return {
 			queryKey: getLabelerInfoKey(did),
 			queryFn: getLabelerInfo,
-			initialData: found,
-			select: (data) => {
-				return data ? createMutable(data) : undefined;
-			},
+			enabled: labelerDefinitions.get(did) === undefined,
 		};
 	});
 
-	const data = createMemo(() => found() ?? query.data);
+	const data = createMemo(() => labelerDefinitions.get(did) ?? query.data);
 
-	// Reset the query on any changes to `foundService`
-	createEffect((subsequent) => {
-		found();
+	const getName = () => {
+		const profile = data()?.profile;
+		return profile ? profile.displayName || profile.handle : did;
+	};
 
-		if (subsequent) {
-			queryClient.resetQueries({ exact: true, queryKey: getLabelerInfoKey(did) });
+	const handleToggle = () => {
+		if (isAdded()) {
+			openModal(() => (
+				<ConfirmDialog
+					title={`Remove ${getName()}?`}
+					body="Its labels will stop applying to this account."
+					confirmation="Remove"
+					onConfirm={() => editor.update(removeLabeler(did))}
+				/>
+			));
+		} else if (isLabelerLimitReached(editor.current)) {
+			openModal(() => (
+				<ConfirmDialog
+					title="Maximum labelers reached"
+					body={`An account can have up to ${MAX_LABELERS} labelers. Remove one of them first if you want to add this one.`}
+					confirmation="Okay"
+				/>
+			));
+		} else {
+			editor.update(addLabeler(did));
 		}
-
-		return true;
-	}, false);
+	};
 
 	return (
 		<div class="contents">
@@ -81,192 +98,150 @@ const LabelerConfigView = () => {
 
 				<div class="min-w-0 grow">
 					<h2 class="overflow-hidden text-ellipsis whitespace-nowrap text-base font-bold leading-5">
-						{(() => {
-							const $profile = data()?.profile;
-							return $profile ? $profile.displayName || $profile.handle : `Label provider`;
-						})()}
+						{getName()}
 					</h2>
-					<p class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-fg empty:hidden">
-						{(() => {
-							if (data()) {
-								return `Label provider`;
-							}
-						})()}
-					</p>
+					<p class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-fg">Labeler</p>
 				</div>
 
-				{data() && (
+				{/* One that can't be read can still be removed */}
+				{!isBuiltIn && editor.current && (isAdded() || data()) && (
 					<button
-						title={!found() ? `Add this provider` : `Remove this provider`}
-						onClick={() => {
-							if (found()) {
-								// Removing labeler
-								openModal(() => (
-									<ConfirmDialog
-										title={(() => {
-											const profile = query.data!.profile;
-											return `Remove ${profile.displayName || profile.handle}?`;
-										})()}
-										body="Any preferences you've set will be lost."
-										confirmation="Remove"
-										onConfirm={() => {
-											const did = query.data!.did;
-											const index = moderation.services.findIndex((x) => x.did === did);
-
-											if (index !== -1) {
-												batch(() => {
-													moderation.services.splice(index, 1);
-													bustModeration();
-												});
-											}
-										}}
-									/>
-								));
-							} else if (moderation.services.length >= 10) {
-								// Reached maximum labeler limit
-
-								openModal(() => (
-									<ConfirmDialog
-										title="Maximum label providers reached"
-										body={
-											<>
-												You've reached the maximum amount of labelers that can be added. You need to remove
-												one of your added labelers first if you want to add this one.
-											</>
-										}
-										confirmation="Okay"
-									/>
-								));
-							} else if (query.data) {
-								// Adding labeler
-
-								batch(() => {
-									moderation.services.push(query.data!);
-									bustModeration();
-								});
-							}
-						}}
+						title={!isAdded() ? `Add this labeler` : `Remove this labeler`}
+						onClick={handleToggle}
 						class={/* @once */ IconButton({ edge: 'right' })}
 					>
 						{(() => {
-							const Icon = found() ? DeleteIcon : AddIcon;
+							const Icon = isAdded() ? DeleteIcon : AddIcon;
 							return <Icon />;
 						})()}
 					</button>
 				)}
 			</div>
 
-			<Switch>
-				<Match when={data()} keyed>
-					{(service) => {
-						const profile = service.profile;
-						const localPrefs = service.prefs;
+			<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
+				<div class="contents">
+					<PreferencesStatus uid={uid} editor={editor} />
+				</div>
 
-						return (
-							<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
-								<div class={ListGroup}>
-									<p class={ListGroupHeader}>About this label provider</p>
+				<Switch>
+					<Match when={data()} keyed>
+						{(service) => {
+							const profile = service.profile;
 
-									<div class="mt-2">
-										<div class="flex items-start gap-4">
-											<img
-												src={profile.avatar || DefaultLabelerAvatar}
-												class="h-12 w-12 shrink-0 self-start rounded-md"
-											/>
+							return (
+								<>
+									<div class={ListGroup}>
+										<p class={ListGroupHeader}>About this labeler</p>
 
-											<div class="mt-0.5 flex min-w-0 grow flex-col text-sm">
-												<p class="overflow-hidden text-ellipsis text-base font-medium empty:hidden">
-													{profile.displayName}
-												</p>
-												<p class="overflow-hidden text-ellipsis text-sm text-muted-fg">
-													{'@' + profile.handle}
-												</p>
+										<div class="mt-2">
+											<div class="flex items-start gap-4">
+												<img
+													src={profile.avatar || DefaultLabelerAvatar}
+													class="h-12 w-12 shrink-0 self-start rounded-md"
+												/>
+
+												<div class="mt-0.5 flex min-w-0 grow flex-col text-sm">
+													<p class="overflow-hidden text-ellipsis text-base font-medium empty:hidden">
+														{profile.displayName}
+													</p>
+													<p class="overflow-hidden text-ellipsis text-sm text-muted-fg">
+														{'@' + profile.handle}
+													</p>
+												</div>
 											</div>
+
+											<p class="mt-4 text-ellipsis whitespace-pre-wrap text-sm empty:hidden">
+												{profile.description}
+											</p>
+
+											{isBuiltIn && (
+												<p class="mt-4 text-de text-muted-fg">
+													This labeler always applies, and can't be removed.
+												</p>
+											)}
 										</div>
-
-										<p class="mt-4 text-ellipsis whitespace-pre-wrap text-sm empty:hidden">
-											{profile.description}
-										</p>
 									</div>
-								</div>
 
-								<div class={ListGroup}>
-									<p class={ListGroupHeader}>Available policies</p>
+									<div class={ListGroup}>
+										<p class={ListGroupHeader}>Available policies</p>
 
-									{(() => {
-										const indexedAt = service.indexedAt;
-										if (indexedAt !== undefined) {
-											const fmt = formatAbsDateTime(indexedAt);
-											return <p class={ListGroupBlurb}>Last updated on {fmt}</p>;
-										}
-									})()}
+										{(() => {
+											const indexedAt = service.indexedAt;
+											if (indexedAt !== undefined) {
+												const fmt = formatAbsDateTime(indexedAt);
+												return <p class={ListGroupBlurb}>Last updated on {fmt}</p>;
+											}
+										})()}
 
-									<div class={ListBox}>
-										<For each={service.vals.filter((v) => v[0] !== '!')}>
-											{(identifier) => {
-												const lookup = createMemo(
-													() => {
-														const defs = service.defs;
+										<div class={ListBox}>
+											<For each={service.vals.filter((v) => v[0] !== '!')}>
+												{(identifier) => {
+													const isGlobal = !(identifier in service.defs);
+													const def = isGlobal ? GLOBAL_LABELS[identifier] : service.defs[identifier];
 
-														if (identifier in defs) {
-															return { global: false, def: defs[identifier], prefs: localPrefs };
-														} else if (identifier in GLOBAL_LABELS) {
-															return { global: true, def: GLOBAL_LABELS[identifier], prefs: globalPrefs };
+													const isLocked = () => {
+														return !!(def.f & FlagsAdultOnly) && !editor.current?.adultContentEnabled;
+													};
+
+													const value = () => {
+														if (isLocked()) {
+															return PreferenceHide;
 														}
-													},
-													undefined,
-													{ equals: (a, b) => a?.def === b?.def },
-												);
 
-												return (
-													<Show when={lookup()} keyed>
-														{({ global, def, prefs }) => {
-															return (
-																<LabelItem
-																	def={def}
-																	value={prefs[identifier]}
-																	showDefault={!global}
-																	disabled={!found()}
-																	global={global}
-																	onChange={(next) => {
-																		batch(() => {
-																			prefs[identifier] = next;
-																			bustModeration();
-																		});
-																	}}
-																/>
-															);
-														}}
-													</Show>
-												);
-											}}
-										</For>
+														const prefs = editor.current;
+														const own = prefs?.labelerLabels[did]?.[identifier];
+
+														return toLabelPreference(
+															own ?? (isGlobal ? prefs?.labels[identifier] : undefined),
+														);
+													};
+
+													const note = () => {
+														if (isLocked()) {
+															return `Adult content is turned off for this account`;
+														}
+
+														return isGlobal ? `Configured in this account's content labels` : undefined;
+													};
+
+													return (
+														<Show when={def}>
+															<LabelItem
+																def={def}
+																value={value()}
+																showDefault={!isGlobal}
+																disabled={!editor.current || !isAdded() || isGlobal || isLocked()}
+																note={note()}
+																onChange={(next) => {
+																	editor.update(setLabelVisibility(identifier, toLabelVisibility(next), did));
+																}}
+															/>
+														</Show>
+													);
+												}}
+											</For>
+										</div>
 									</div>
-								</div>
+								</>
+							);
+						}}
+					</Match>
 
-								<div class={ListGroup}>
-									<p class={ListGroupHeader}>Advanced</p>
+					<Match when={query.error}>
+						{(err) => (
+							<p role="alert" class="text-de text-red-600 dark:text-red-400">
+								This labeler couldn't be read: {formatQueryError(err())}
+							</p>
+						)}
+					</Match>
 
-									<div class={ListBox}>
-										<CheckItem
-											title="Apply takedowns from this provider"
-											value={service.redact}
-											disabled={!found()}
-											onChange={(next) => (service.redact = next || undefined)}
-										/>
-									</div>
-								</div>
-							</div>
-						);
-					}}
-				</Match>
-
-				<Match when={query.isFetching}>
-					<div class="grid place-items-center p-4">
-						<CircularProgress />
-					</div>
-				</Match>
-			</Switch>
+					<Match when={query.isFetching}>
+						<div class="grid place-items-center p-4">
+							<CircularProgress />
+						</div>
+					</Match>
+				</Switch>
+			</div>
 		</div>
 	);
 };

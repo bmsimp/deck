@@ -29,6 +29,8 @@ import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 
 import { VIEW_ACCOUNT_CONFIG, type ViewParams, useViewRouter } from '../_router';
 
+import AccountModerationSettings from './AccountModerationSettings';
+
 const NO_UNAUTHENTICATED_LABEL = '!no-unauthenticated';
 
 const AccountModerationView = () => {
@@ -116,6 +118,8 @@ const AccountModerationView = () => {
 
 					return (
 						<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
+							<AccountModerationSettings uid={did} />
+
 							<div class={ListGroup}>
 								<p class={ListGroupHeader}>Moderation tools</p>
 

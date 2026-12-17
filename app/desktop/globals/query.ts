@@ -1,3 +1,4 @@
+import type { Did } from '@atcute/lexicons';
 import { QueryClient } from '@mary/solid-query';
 
 export const queryClient = new QueryClient({
@@ -11,3 +12,13 @@ export const queryClient = new QueryClient({
 		},
 	},
 });
+
+/** Loads everything that an account has on screen again. */
+export const resetAccountQueries = (did: Did) => {
+	return queryClient.resetQueries({
+		predicate: (query) => {
+			const key = query.queryKey;
+			return key.length >= 2 && key[1] === did && !(key[0] as string).includes('/');
+		},
+	});
+};

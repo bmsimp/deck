@@ -100,6 +100,38 @@ describe('preferences', () => {
 		});
 	});
 
+	it('keeps the shared labels, labelers and badge setting that the previous version reads', async () => {
+		const saved = {
+			...version13,
+			$version: 14,
+			composer: { tagGroups: [] },
+			moderation: {
+				...version13.moderation,
+				labels: { porn: 1, nudity: 2 },
+				services: [
+					{
+						did: 'did:plc:labeler',
+						redact: true,
+						profile: { handle: 'labeler.test' },
+						prefs: { spam: 3 },
+						vals: ['spam'],
+						defs: {},
+					},
+				],
+			},
+		};
+
+		// The version has to stay the same too, or the previous one would start over
+		expect(await loadPreferences(saved)).toEqual(saved);
+	});
+
+	it('starts a new user with what the previous version needs', async () => {
+		const { moderation } = await loadPreferences();
+
+		expect(moderation.labels).toEqual({});
+		expect(moderation.services).toMatchObject([{ did: 'did:plc:ar7c4by46qjdydhdevvrndac', redact: true }]);
+	});
+
 	it('keeps saved hashtag groups', async () => {
 		const saved = {
 			...version13,

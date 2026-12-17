@@ -60,7 +60,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 	const did = author.did;
 	const uid = author.uid;
 
-	const causes = createMemo(() => moderatePost(post, getModerationOptions()));
+	const causes = createMemo(() => moderatePost(post, getModerationOptions(uid)));
 	const ui = createMemo(() => getModerationUI(causes(), ContextContentView));
 
 	const shouldBlurAvatar = createMemo(() => {
@@ -99,6 +99,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				<VerificationBadge
 					uid={uid}
 					verification={author.verification.value}
+					interactive
 					class="-ml-2 mt-0.5 self-start"
 				/>
 			</div>

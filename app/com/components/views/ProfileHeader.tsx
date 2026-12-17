@@ -59,17 +59,15 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 	const knownFollowers = viewer.knownFollowers;
 
 	const causes = createMemo(() => {
-		return moderateProfile(profile, getModerationOptions());
+		return moderateProfile(profile, getModerationOptions(profile.uid));
 	});
 
 	const ui = createMemo(() => {
 		return getModerationUI(causes(), ContextProfileView);
 	});
 
-	const shouldBlurMedia = createMemo(() => {
-		const ui = getModerationUI(causes(), ContextProfileMedia);
-		return ui.b.length > 0;
-	});
+	const mediaUi = createMemo(() => getModerationUI(causes(), ContextProfileMedia));
+	const shouldBlurMedia = () => mediaUi().b.length > 0;
 
 	const canMessage = createMemo((): boolean => {
 		if (profile.did === profile.uid || viewer.blocking.value || viewer.blockedBy.value) {
@@ -100,6 +98,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 				if (banner) {
 					return (
 						<button
+							disabled={!mediaUi().o}
 							onClick={() => {
 								openModal(() => <ImageViewerDialog images={[{ fullsize: banner }]} />);
 							}}
@@ -127,6 +126,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 						if (avatar) {
 							return (
 								<button
+									disabled={!mediaUi().o}
 									onClick={() => {
 										openModal(() => <ImageViewerDialog images={[{ fullsize: avatar }]} />);
 									}}
@@ -201,6 +201,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 						<VerificationBadge
 							uid={/* @once */ profile.uid}
 							verification={profile.verification.value}
+							interactive
 							class="text-lg"
 						/>
 					</div>
@@ -318,7 +319,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 				)}
 
 				{(() => {
-					const isTemporarilyMuted = isProfileTempMuted(getModerationOptions(), profile.did);
+					const isTemporarilyMuted = isProfileTempMuted(getModerationOptions(profile.uid), profile.did);
 					if (isTemporarilyMuted !== null) {
 						return (
 							<div class="text-sm text-muted-fg">
