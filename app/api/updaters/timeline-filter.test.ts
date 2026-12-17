@@ -149,6 +149,20 @@ describe('removeScopedMutedPosts', () => {
 		expect(getColumn(UID, home)).toEqual(['alice-post', 'bob-quote']);
 	});
 
+	it('keeps the other posts of a thread when one of them is a muted quote post', () => {
+		const thread = ['alice-quote', 'bob-reply', 'alice-reply'].map((name, idx) =>
+			createItem(UID, { name, author: idx === 1 ? BOB : ALICE, quote: idx === 0 }),
+		);
+		client.setQueryData<InfiniteData<TimelinePage>>(getTimelineKey(UID, home), {
+			pages: [{ cursor: undefined, topUri: undefined, slices: [{ items: thread }] }],
+			pageParams: [undefined],
+		});
+
+		removeScopedMutedPosts(client, UID, ALICE, 'quoteposts');
+
+		expect(getColumn(UID, home)).toEqual(['bob-reply', 'alice-reply']);
+	});
+
 	it.each([profile, search, bookmarks])('leaves a $type column alone', (params) => {
 		openColumn(UID, params);
 

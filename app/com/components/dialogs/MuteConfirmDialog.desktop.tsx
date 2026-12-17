@@ -224,7 +224,7 @@ const renderMuteConfirmDialog = (profile: SignalizedProfile) => {
 					return updateTimeline(data);
 				},
 			);
-		} else {
+		} else if (next !== 'none') {
 			removeScopedMutedPosts(queryClient, uid, did, next);
 		}
 	};

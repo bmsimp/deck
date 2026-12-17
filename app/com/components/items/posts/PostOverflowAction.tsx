@@ -10,6 +10,7 @@ import {
 	type FeedFeedbackTarget,
 	sendFeedFeedback,
 } from '~/api/mutations/feed-feedback';
+import { getProfileMute } from '~/api/mutations/mute-profile';
 import { isThreadMuted, updateThreadMute } from '~/api/mutations/mute-thread';
 import { updatePostPin } from '~/api/mutations/pin-post';
 import { getProfileKey } from '~/api/queries/get-profile';
@@ -98,6 +99,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 
 		const tempMuted = createMemo(() => isProfileTempMuted(getModerationOptions(author.uid), author.did));
 		const muted = () => author.viewer.muted.value;
+		const muteScoped = () => !muted() && getProfileMute(author) !== 'none';
 
 		const threadMuted = createMemo(() => isThreadMuted(post));
 		const pinned = () => post.viewer.pinned.value ?? false;
@@ -235,7 +237,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 									const Icon = !muted() ? VolumeOffOutlinedIcon : VolumeUpOutlinedIcon;
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
-								<span>{!muted() ? `Mute user` : `Unmute user`}</span>
+								<span>{muted() ? `Unmute user` : muteScoped() ? `Change mute` : `Mute user`}</span>
 							</button>
 						)}
 

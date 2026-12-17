@@ -143,7 +143,7 @@ describe('mergeProfile', () => {
 		expect(getProfileMute(profile)).toBe('none');
 	});
 
-	it('reads a list mute as a full mute', () => {
+	it('reads muted as a full mute, as it is for a list mute too', () => {
 		const profile = createProfile({ muted: true, mutedOnlyReposts: false });
 		expect(getProfileMute(profile)).toBe('everything');
 	});

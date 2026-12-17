@@ -95,7 +95,16 @@ export const removeScopedMutedPosts = (queryClient: QueryClient, uid: Did, did: 
 			const slices = page.slices;
 
 			for (let j = slices.length - 1; j >= 0; j--) {
-				if (slices[j].items.some(isItemMatching)) {
+				// Only the matching posts go, so the rest of a thread stays.
+				const items = slices[j].items;
+
+				for (let k = items.length - 1; k >= 0; k--) {
+					if (isItemMatching(items[k])) {
+						items.splice(k, 1);
+					}
+				}
+
+				if (items.length === 0) {
 					slices.splice(j, 1);
 				}
 			}

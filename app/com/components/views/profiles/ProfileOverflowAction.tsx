@@ -2,6 +2,7 @@ import { type JSX, createMemo, lazy } from 'solid-js';
 
 import { multiagent } from '~/api/globals/agent';
 import { isProfileTempMuted } from '~/api/moderation';
+import { getProfileMute } from '~/api/mutations/mute-profile';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
 import { openModal } from '../../../globals/modals';
@@ -48,8 +49,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 
 		const isTempMuted = () => isProfileTempMuted(getModerationOptions(profile.uid), did);
 		const isMuted = () => profile.viewer.muted.value;
-		const isMuteScoped = () =>
-			profile.viewer.mutedOnlyReposts.value || profile.viewer.mutedOnlyQuoteposts.value;
+		const isMuteScoped = () => !isMuted() && getProfileMute(profile) !== 'none';
 		const isBlocked = () => profile.viewer.blocking.value;
 
 		const isRepostHidden = createMemo(() => {
