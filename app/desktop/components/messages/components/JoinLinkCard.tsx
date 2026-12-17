@@ -84,7 +84,7 @@ const JoinLinkCard = ({ embed }: JoinLinkCardProps) => {
 		run(async () => {
 			const result = await requestToJoin(context, code);
 
-			if (result.status === 'joined') {
+			if (result.status === 'joined' && result.convo) {
 				router.to({ kind: ViewKind.CHANNEL, id: result.convo.id });
 			}
 

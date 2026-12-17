@@ -227,9 +227,9 @@ const ERROR_MESSAGES: Record<string, string> = {
 	AccountSuspended: `Your account is suspended.`,
 	InvalidConvo: `This group no longer exists, or you're not in it.`,
 	// Join links
-	EnabledJoinLinkAlreadyExists: `This group already has a join link.`,
-	NoJoinLink: `This group doesn't have a join link.`,
-	LinkAlreadyEnabled: `This join link is already on.`,
+	EnabledJoinLinkAlreadyExists: `This group already has an invite link.`,
+	NoJoinLink: `This group doesn't have an invite link.`,
+	LinkAlreadyEnabled: `This invite link is already on.`,
 	FollowRequired: `Only people the owner follows can join this group.`,
 	LinkDisabled: `This invite link is turned off.`,
 	InvalidCode: `This invite link doesn't work anymore.`,

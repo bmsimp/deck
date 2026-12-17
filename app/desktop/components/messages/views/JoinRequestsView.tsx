@@ -68,7 +68,7 @@ const JoinRequestsView = ({ id }: ViewParams<ViewKind.JOIN_REQUESTS>) => {
 				{(convo) => {
 					const context = { rpc, convo };
 
-					const [pending, setPending] = createSignal<string>();
+					const [isPending, setIsPending] = createSignal(false);
 					const [error, setError] = createSignal<string>();
 
 					const requests = createInfiniteQuery(() => ({
@@ -79,13 +79,20 @@ const JoinRequestsView = ({ id }: ViewParams<ViewKind.JOIN_REQUESTS>) => {
 						select: (data) => data.pages.flatMap((page) => page.requests),
 					}));
 
-					// Opening the list counts as seeing them
-					markJoinRequestsRead(context).catch(() => {});
+					// Having the list open counts as seeing them, new ones included
+					const markRead = () => void markJoinRequestsRead(context).catch(() => {});
+					markRead();
 
 					onCleanup(
 						firehose.emitter.on('event', (event) => {
-							if (event.convoId === convo.id && REQUEST_EVENTS.has(event.$type!)) {
-								requests.refetch();
+							if (event.convoId !== convo.id || !REQUEST_EVENTS.has(event.$type!)) {
+								return;
+							}
+
+							requests.refetch();
+
+							if (event.$type === 'chat.bsky.convo.defs#logIncomingJoinRequest') {
+								markRead();
 							}
 						}),
 					);
@@ -93,7 +100,7 @@ const JoinRequestsView = ({ id }: ViewParams<ViewKind.JOIN_REQUESTS>) => {
 					const answer = async (request: JoinRequest, approve: boolean) => {
 						const member = request.profile.did;
 
-						setPending(member);
+						setIsPending(true);
 						setError();
 
 						try {
@@ -107,7 +114,7 @@ const JoinRequestsView = ({ id }: ViewParams<ViewKind.JOIN_REQUESTS>) => {
 						} catch (err) {
 							setError(describeGroupError(err));
 						} finally {
-							setPending();
+							setIsPending(false);
 						}
 					};
 
@@ -122,7 +129,6 @@ const JoinRequestsView = ({ id }: ViewParams<ViewKind.JOIN_REQUESTS>) => {
 								error={requests.error}
 								render={(request) => {
 									const profile = request.profile;
-									const isPending = () => pending() !== undefined;
 
 									return (
 										<div class="flex items-center gap-3 px-4 py-2">

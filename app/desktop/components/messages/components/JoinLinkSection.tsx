@@ -17,7 +17,7 @@ import { Button } from '~/com/primitives/button';
 import { Input } from '~/com/primitives/input';
 
 import Checkbox from '~/com/components/inputs/Checkbox';
-import SelectInput from '~/com/components/inputs/SelectInput';
+import SelectInput, { type SelectItem } from '~/com/components/inputs/SelectInput';
 
 import { useChatPane } from '../contexts/chat';
 import { ViewKind } from '../contexts/router';
@@ -27,12 +27,12 @@ export interface JoinLinkSectionProps {
 	convo: SignalizedConvo;
 }
 
-const JOIN_RULES = [
+const JOIN_RULES: SelectItem<JoinRule>[] = [
 	{ value: 'anyone', label: 'Anyone with the link' },
 	{ value: 'followedByOwner', label: 'Only people you follow' },
 ];
 
-/** The owner's join link, and the people waiting to be let in */
+/** The owner's invite link, and the people waiting to be let in */
 const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 	const { rpc, router } = useChatPane();
 	const context = { rpc, convo };
@@ -43,11 +43,19 @@ const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 
 	// What a new link starts with
 	const [draft, setDraft] = createSignal<JoinLinkSettings>({ joinRule: 'anyone', requireApproval: false });
+	// A change on its way to the server, shown until it's done so a failed one goes back
+	const [changing, setChanging] = createSignal<Partial<JoinLinkSettings>>({});
 
 	const link = () => convo.group?.joinLink;
 	const isEnabled = () => link()?.enabledStatus === 'enabled';
-	const settings = (): JoinLinkSettings => link() ?? draft();
-	const canChange = () => convo.lockStatus === 'unlocked';
+	const settings = (): JoinLinkSettings => {
+		const current = link();
+		return current
+			? { joinRule: current.joinRule, requireApproval: current.requireApproval, ...changing() }
+			: draft();
+	};
+	// Nobody can join a locked group, and its owner can't change it
+	const isLocked = () => convo.lockStatus !== 'unlocked';
 
 	let copiedTimeout: ReturnType<typeof setTimeout> | undefined;
 	onCleanup(() => clearTimeout(copiedTimeout));
@@ -67,7 +75,8 @@ const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 
 	const change = (next: Partial<JoinLinkSettings>) => {
 		if (link()) {
-			run(() => editJoinLink(context, next));
+			setChanging(next);
+			run(() => editJoinLink(context, next)).finally(() => setChanging({}));
 		} else {
 			setDraft({ ...draft(), ...next });
 		}
@@ -87,23 +96,31 @@ const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 
 	return (
 		<div class="flex shrink-0 flex-col gap-3 border-b border-divider p-4">
-			<p class="text-sm font-semibold text-muted-fg">Join link</p>
+			<p class="text-sm font-semibold text-muted-fg">Invite link</p>
+
+			<Show when={isLocked()}>
+				<p class="text-sm">Nobody can join while the group is locked.</p>
+			</Show>
 
 			<Show
-				when={link()}
-				fallback={<p class="text-sm">People can join this group through a link you share.</p>}
+				when={!isLocked() && link()}
+				fallback={
+					<Show when={!isLocked()}>
+						<p class="text-sm">People can join this group through a link you share.</p>
+					</Show>
+				}
 			>
 				{(link) => (
 					<Show
 						when={isEnabled()}
-						fallback={<p class="text-sm">The join link is turned off, so nobody can use it to join.</p>}
+						fallback={<p class="text-sm">The invite link is turned off, so nobody can use it to join.</p>}
 					>
 						<div class="flex gap-2">
 							<input
 								readOnly
 								value={getJoinLinkUrl(link().code)}
 								onFocus={(ev) => ev.currentTarget.select()}
-								aria-label="Join link"
+								aria-label="Invite link"
 								class={/* @once */ Input()}
 							/>
 							<button
@@ -117,7 +134,7 @@ const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 				)}
 			</Show>
 
-			<Show when={canChange()}>
+			<Show when={!isLocked()}>
 				<label class="flex items-center justify-between gap-3 text-sm">
 					<span>Who can join</span>
 					<SelectInput<JoinRule>
@@ -146,7 +163,7 @@ const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 								onClick={() => run(() => createJoinLink(context, draft()))}
 								class={/* @once */ Button({ variant: 'primary' })}
 							>
-								Create join link
+								Create invite link
 							</button>
 						}
 					>
@@ -161,17 +178,19 @@ const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 				</div>
 			</Show>
 
-			<button
-				onClick={() => router.to({ kind: ViewKind.JOIN_REQUESTS, id: convo.id })}
-				class={/* @once */ Button({ variant: 'outline', class: 'self-start' })}
-			>
-				Join requests
-				<Show when={formatJoinRequestCount(convo)}>
-					{(count) => (
-						<span class="ml-2 rounded-full bg-accent px-1.5 text-de font-bold text-white">{count()}</span>
-					)}
-				</Show>
-			</button>
+			<Show when={!isLocked() && (link() || formatJoinRequestCount(convo))}>
+				<button
+					onClick={() => router.to({ kind: ViewKind.JOIN_REQUESTS, id: convo.id })}
+					class={/* @once */ Button({ variant: 'outline', class: 'self-start' })}
+				>
+					Join requests
+					<Show when={formatJoinRequestCount(convo)}>
+						{(count) => (
+							<span class="ml-2 rounded-full bg-accent px-1.5 text-de font-bold text-white">{count()}</span>
+						)}
+					</Show>
+				</button>
+			</Show>
 
 			<Show when={error()}>
 				<p class="text-de text-red-500">{error()}</p>

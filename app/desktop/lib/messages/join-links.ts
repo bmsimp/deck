@@ -67,6 +67,9 @@ export const setJoinLinkEnabled = async (
 	applyJoinLink(convo, data.joinLink);
 };
 
+/** The server stops counting join requests past this */
+const JOIN_REQUEST_COUNT_CAP = 21;
+
 /** How many people are waiting to be let in, for the owner. Nothing when nobody is. */
 export const formatJoinRequestCount = (convo: SignalizedConvo): string | undefined => {
 	const count = convo.group?.joinRequestCount;
@@ -75,8 +78,7 @@ export const formatJoinRequestCount = (convo: SignalizedConvo): string | undefin
 		return;
 	}
 
-	// The server stops counting at 21
-	return count > 20 ? `20+` : `${count}`;
+	return count >= JOIN_REQUEST_COUNT_CAP ? `${JOIN_REQUEST_COUNT_CAP - 1}+` : `${count}`;
 };
 
 export interface JoinRequest {
@@ -177,17 +179,24 @@ export const getJoinLinkPreview = async (
 	code: string,
 ): Promise<JoinLinkPreview> => {
 	const data = await ok(rpc.get('chat.bsky.group.getJoinLinkPreviews', { params: { codes: [code] } }));
-	return data.joinLinkPreviews[0];
+	const preview = data.joinLinkPreviews[0];
+
+	if (!preview) {
+		throw new Error(`no preview for this join link`);
+	}
+
+	return preview;
 };
 
-export type JoinResult = { status: 'joined'; convo: SignalizedConvo } | { status: 'pending' };
+/** A group the viewer joined comes with it, if the server sent it */
+export type JoinResult = { status: 'joined'; convo: SignalizedConvo | undefined } | { status: 'pending' };
 
 /** Joins the group, or asks its owner to be let in if the link needs that */
 export const requestToJoin = async ({ did, rpc }: GroupClientContext, code: string): Promise<JoinResult> => {
 	const data = await ok(rpc.post('chat.bsky.group.requestJoin', { input: { code } }));
 
-	if (data.status === 'joined' && data.convo) {
-		return { status: 'joined', convo: mergeConvo(did, data.convo) };
+	if (data.status === 'joined') {
+		return { status: 'joined', convo: data.convo && mergeConvo(did, data.convo) };
 	}
 
 	return { status: 'pending' };

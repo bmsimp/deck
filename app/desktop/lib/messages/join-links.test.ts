@@ -189,7 +189,7 @@ describe('joining from a link', () => {
 
 		expect(server.calls('chat.bsky.group.requestJoin').map((r) => r.input)).toEqual([{ code: 'a' }]);
 		expect(result.status).toBe('joined');
-		expect(result.status === 'joined' && result.convo.id).toBe('g');
+		expect(result.status === 'joined' && result.convo?.id).toBe('g');
 		expect(getJoinLinkState(await getJoinLinkPreview(context(), 'a'))).toMatchObject({ kind: 'member' });
 	});
 
