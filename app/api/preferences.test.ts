@@ -256,6 +256,26 @@ describe('muted word edits', () => {
 		});
 	});
 
+	it('adds next to an older word with the same value, rather than changing it', () => {
+		const add = addMutedWord({ value: 'legacy', tagsOnly: true, excludeFollowing: true });
+
+		expect(add([words(LEGACY)])).toEqual([
+			words(LEGACY, {
+				id: expect.any(String),
+				value: 'legacy',
+				targets: ['tag'],
+				actorTarget: 'exclude-following',
+			}),
+		]);
+	});
+
+	it('removes an older word by the ID that an earlier change may have given it', () => {
+		const renamed = updateMutedWord(LEGACY, { value: 'renamed' }, 'new-id')([words(ONE, LEGACY)]);
+
+		expect(removeMutedWord(LEGACY, 'new-id')(renamed)).toEqual([words(ONE)]);
+		expect(removeMutedWord(LEGACY, 'new-id')([words(ONE, LEGACY)])).toEqual([words(ONE)]);
+	});
+
 	it('gives the same result each time it is applied', () => {
 		const add = addMutedWord({ value: 'new', tagsOnly: false, excludeFollowing: false });
 

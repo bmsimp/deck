@@ -245,7 +245,7 @@ const MutedWordFormView = () => {
 												</>
 											}
 											confirmation={`Remove`}
-											onConfirm={() => save(removeMutedWord(word))}
+											onConfirm={() => save(removeMutedWord(word, newId))}
 										/>
 									));
 								}}
