@@ -17,10 +17,17 @@ interface LinkSnippet {
 	d?: string;
 }
 
-interface BlueskyGifSnippet {
-	t: SnippetType.BLUESKY_GIF;
+export interface GifSource {
 	/** Video URL */
 	u: string;
+	/** MIME type */
+	t: 'video/webm' | 'video/mp4';
+}
+
+interface BlueskyGifSnippet {
+	t: SnippetType.BLUESKY_GIF;
+	/** Video sources, at least one; WebM comes before MP4 */
+	s: GifSource[];
 	/** Aspect ratio */
 	r: string;
 	/** Alt text description */
@@ -40,6 +47,22 @@ interface IframeSnippet {
 }
 
 export type Snippet = LinkSnippet | BlueskyGifSnippet | IframeSnippet;
+
+// Not looking for "Safari", because it's missing from the user agent of apps added
+// to the iOS home screen. Chromium has "AppleWebKit" in its user agent as well.
+const WEBKIT_RE = /^(?!.*(?:chrome|chromium|android)).*applewebkit/i;
+
+/** WebKit stops looping WebM videos early, so it gets MP4 first. */
+export const orderGifSources = (sources: GifSource[], userAgent: string): GifSource[] => {
+	return WEBKIT_RE.test(userAgent) ? [...sources].reverse() : sources;
+};
+
+/** `Alt: ` marks alt text written by the user, `ALT: ` marks the default one */
+const GIF_ALT_PREFIX_RE = /^(?:ALT|Alt): /;
+
+const KLIPY_PATH_RE = /^(\/ii\/(?:[\w-]+\/)+)[\w-]+\.gif$/;
+const KLIPY_SLUG_RE = /^[\w-]+$/;
+const POSITIVE_INT_RE = /^[1-9]\d*$/;
 
 export const detectSnippet = (
 	link: Pick<AppBskyEmbedExternal.ViewExternal, 'uri' | 'description'>,
@@ -68,18 +91,51 @@ export const detectSnippet = (
 	if (d === 'media.tenor.com') {
 		// Bluesky GIFs
 		if ((m = /\/([^/]+?AAAAC)\/([^/]+?)\?hh=(\d+?)&ww=(\d+?)$/.exec(url))) {
-			const id = m[1].replace(/AAAAC$/, 'AAAP3');
-			const file = m[2].replace(/\.gif$/, '.webm');
+			const id = m[1].replace(/AAAAC$/, '');
+			const file = m[2].replace(/\.gif$/, '');
 
 			const width = m[4];
 			const height = m[3];
 
 			return {
 				t: SnippetType.BLUESKY_GIF,
-				u: `https://t.gifs.bsky.app/${id}/${file}`,
+				s: [
+					{ u: `https://t.gifs.bsky.app/${id}AAAP3/${file}.webm`, t: 'video/webm' },
+					{ u: `https://t.gifs.bsky.app/${id}AAAP1/${file}.mp4`, t: 'video/mp4' },
+				],
 				r: `${width}/${height}`,
-				d: link.description.replace(/^ALT: /, ''),
+				d: link.description.replace(GIF_ALT_PREFIX_RE, ''),
 			};
+		}
+	} else if (d === 'static.klipy.com') {
+		// Bluesky GIFs. The videos sit beside the GIF under unrelated names, which
+		// are only given in the query. Load them from KLIPY itself, its rules don't
+		// allow rewriting media URLs to another host.
+		const height = q.get('hh') ?? '';
+		const width = q.get('ww') ?? '';
+
+		if ((m = KLIPY_PATH_RE.exec(p)) && POSITIVE_INT_RE.test(height) && POSITIVE_INT_RE.test(width)) {
+			const base = `https://static.klipy.com${m[1]}`;
+			const webm = q.get('webm') ?? '';
+			const mp4 = q.get('mp4') ?? '';
+
+			const sources: GifSource[] = [];
+
+			if (KLIPY_SLUG_RE.test(webm)) {
+				sources.push({ u: `${base}${webm}.webm`, t: 'video/webm' });
+			}
+			if (KLIPY_SLUG_RE.test(mp4)) {
+				sources.push({ u: `${base}${mp4}.mp4`, t: 'video/mp4' });
+			}
+
+			if (sources.length > 0) {
+				return {
+					t: SnippetType.BLUESKY_GIF,
+					s: sources,
+					r: `${width}/${height}`,
+					d: link.description.replace(GIF_ALT_PREFIX_RE, ''),
+				};
+			}
 		}
 	} else if (d === 'youtube.com' || d === 'm.youtube.com' || d === 'music.youtube.com') {
 		// YouTube iframe
