@@ -159,8 +159,8 @@ describe('a stored OAuth account', () => {
 		expect(multiagent.accounts.find((acc) => acc.did === CAROL)).toMatchObject({ chat: true });
 	});
 
-	it('stays without DMs if chat was not granted', async () => {
-		storeAccount(false, 'atproto repo:chat.bsky.actor.declaration');
+	it.each([true, false])('has no DMs if chat was not granted (stored as %s)', async (chat) => {
+		storeAccount(chat, 'atproto repo:chat.bsky.actor.declaration');
 
 		const multiagent = new Multiagent('accs');
 		await multiagent.connect(CAROL);

@@ -375,7 +375,7 @@ export class Multiagent {
 				throw new MultiagentError(`RESUME_FAILURE`, { cause: err });
 			}
 
-			this.#updateChat(did, session);
+			this.#syncChatAccess(did, session);
 
 			const agent = new OAuthUserAgent(session);
 			return this.#createOAuthInstance(agent);
@@ -427,8 +427,11 @@ export class Multiagent {
 		});
 	}
 
-	/** Earlier builds didn't recognize every way a server can grant chat, so what they stored may be wrong. */
-	#updateChat(did: Did, session: OAuthSession) {
+	/**
+	 * Checks again whether the granted scopes include chat. What's stored may be wrong,
+	 * since earlier builds didn't recognize every way a server can grant it.
+	 */
+	#syncChatAccess(did: Did, session: OAuthSession) {
 		const account = this.accounts.find((acc) => acc.did === did);
 		const chat = hasChatScope(session.token.scope);
 
