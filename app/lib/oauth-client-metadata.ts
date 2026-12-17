@@ -1,5 +1,15 @@
 import type { Plugin } from 'vite';
 
+import {
+	DEV_PREVIEW_CLIENT,
+	OAUTH_CALLBACK_PATH,
+	OAUTH_CLIENT_ASSERTION_PATH,
+	OAUTH_JWKS_PATH,
+	OAUTH_METADATA_PATH,
+	OAUTH_SIGNING_ALG,
+	PRODUCTION_CLIENT,
+} from '../worker/oauth-client';
+
 /**
  * Single source of truth for the atproto OAuth client.
  *
@@ -8,25 +18,7 @@ import type { Plugin } from 'vite';
  * scope string the app requests can't drift from the one the metadata declares.
  */
 
-interface OAuthClient {
-	/** Origin the build is served from. The `client_id` and redirect must live here. */
-	origin: string;
-	name: string;
-}
-
-const PRODUCTION_CLIENT: OAuthClient = {
-	origin: 'https://deck.rhinoautomator.com',
-	name: 'Skeetdeck',
-};
-
-/** The preview of the `dev` branch, whose address is the same for every build. */
-const DEV_PREVIEW_CLIENT: OAuthClient = {
-	origin: 'https://dev-deck.simpson-brian-m.workers.dev',
-	name: 'Skeetdeck (dev)',
-};
-
-export const OAUTH_METADATA_PATH = '/oauth-client-metadata.json';
-export const OAUTH_CALLBACK_PATH = '/oauth/callback';
+export { OAUTH_CALLBACK_PATH };
 
 /** Granular scopes, requested by default. */
 export const OAUTH_SCOPE = [
@@ -68,7 +60,15 @@ export const OAUTH_DEV_HOST = '127.0.0.1';
 
 /** @param branch the branch Cloudflare is building, if any */
 const createClientMetadata = (branch: string | undefined) => {
-	const { origin, name } = branch === 'dev' ? DEV_PREVIEW_CLIENT : PRODUCTION_CLIENT;
+	const { origin, name, confidential } = branch === 'dev' ? DEV_PREVIEW_CLIENT : PRODUCTION_CLIENT;
+
+	const auth = confidential
+		? {
+				token_endpoint_auth_method: 'private_key_jwt',
+				token_endpoint_auth_signing_alg: OAUTH_SIGNING_ALG,
+				jwks_uri: origin + OAUTH_JWKS_PATH,
+			}
+		: { token_endpoint_auth_method: 'none' };
 
 	return {
 		client_id: origin + OAUTH_METADATA_PATH,
@@ -78,7 +78,7 @@ const createClientMetadata = (branch: string | undefined) => {
 		scope: OAUTH_DECLARED_SCOPE,
 		grant_types: ['authorization_code', 'refresh_token'],
 		response_types: ['code'],
-		token_endpoint_auth_method: 'none',
+		...auth,
 		application_type: 'web',
 		dpop_bound_access_tokens: true,
 	};
@@ -95,21 +95,29 @@ export const createLoopbackClientId = (redirectUri: string) => {
 
 /**
  * Builds use the hosted client metadata: the `dev` branch's preview has its own
- * client, and every other build uses production's. The dev server uses the
+ * public client, and every other build uses production's confidential one. The dev server uses the
  * loopback client on `http://127.0.0.1:<port>`, so its port is pinned.
  */
 export const oauthClientMetadata = (): Plugin => {
-	const metadata = createClientMetadata(process.env.WORKERS_CI_BRANCH);
+	const branch = process.env.WORKERS_CI_BRANCH;
+	const metadata = createClientMetadata(branch);
+	const client = branch === 'dev' ? DEV_PREVIEW_CLIENT : PRODUCTION_CLIENT;
 
 	return {
 		name: 'oauth-client-metadata',
 		config(config, { command }) {
 			let clientId: string;
 			let redirectUri: string;
+			// Empty for a public client, which never asks the Worker for assertions.
+			let clientAssertionUrl = '';
 
 			if (command === 'build') {
 				clientId = metadata.client_id;
 				redirectUri = metadata.redirect_uris[0];
+
+				if (client.confidential) {
+					clientAssertionUrl = client.origin + OAUTH_CLIENT_ASSERTION_PATH;
+				}
 			} else {
 				const port = config.server?.port ?? 5173;
 
@@ -121,6 +129,7 @@ export const oauthClientMetadata = (): Plugin => {
 			process.env.VITE_OAUTH_REDIRECT_URI = redirectUri;
 			process.env.VITE_OAUTH_SCOPE = OAUTH_SCOPE;
 			process.env.VITE_OAUTH_FALLBACK_SCOPE = OAUTH_FALLBACK_SCOPE;
+			process.env.VITE_OAUTH_CLIENT_ASSERTION_URL = clientAssertionUrl;
 
 			if (command !== 'build') {
 				return {

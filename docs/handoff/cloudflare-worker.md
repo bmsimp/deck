@@ -12,7 +12,7 @@ Done means: the Worker serves the built app, reloading a deep link like `/some/p
 
 Landed in the PR for #44 (branch `chore/cloudflare-worker`):
 
-- `app/wrangler.jsonc`: assets-only Worker named **`deck`** (no `main`), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain route `deck.rhinoautomator.com`, `workers_dev: false`, `preview_urls: true`, and an empty `previews` block (added in #47 for `wrangler preview`; see step 3).
+- `app/wrangler.jsonc`: Worker named **`deck`**, assets only at first (no `main`; since #43 it has a small script, see [OAuth signing key](#oauth-signing-key)), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain route `deck.rhinoautomator.com`, `workers_dev: false`, `preview_urls: true`, and an empty `previews` block (added in #47 for `wrangler preview`; see step 3).
 - `app/scripts/workers-build.sh`: the Workers Builds build command. It enables Corepack, runs `pnpm install --frozen-lockfile` at the repo root (the workspace root, where `pnpm-lock.yaml` and `packageManager` live), then runs `build-prod.sh`. It doesn't rely on Cloudflare's automatic install (see step 2).
 - `app/scripts/build-prod.sh`: the production build. It fills `VITE_GIT_COMMIT` and `VITE_GIT_BRANCH` from `WORKERS_CI_COMMIT_SHA` and `WORKERS_CI_BRANCH` (injected by Workers Builds), falling back to git locally.
 - `app/scripts/publish-prod.sh`: manual deploy (`build-prod.sh`, then `wrangler deploy`). Workers Builds is the normal path; this is a fallback.
@@ -80,7 +80,7 @@ Worker **deck** > **Settings** > **Build** > **Branch control**:
 - Production branch: `trunk`.
 - Tick **Enable Preview Builds** (older dashboards say **Enable non-production branch builds**).
 - Preview command: the default **`npx wrangler preview`**. Keep the default, without `@latest`: Workers Builds runs the wrangler pinned in `app/package.json` (^4.173.1 since #47), and `wrangler preview` needs 4.135.0 or later.
-- If the Worker was connected to Builds before Worker Previews existed, the page shows a **Set up Worker Previews** banner. Select **Set up**, then **Switch to Worker Previews**. The app has no bindings, vars or secrets, so the Preview settings need nothing. The switch can't be undone.
+- If the Worker was connected to Builds before Worker Previews existed, the page shows a **Set up Worker Previews** banner. Select **Set up**, then **Switch to Worker Previews**. Previews have no bindings, vars or secrets (the OAuth signing key is for production only), so the Preview settings need nothing. The switch can't be undone.
 
 Don't use `npx wrangler versions upload` as the preview command. Each preview branch is its own **Preview** with its own name, so it fails with "The name in your wrangler.json file (deck) must match the name of your Worker".
 
@@ -153,10 +153,53 @@ cd app && ./scripts/publish-prod.sh
 
 ## Known facts (verified 2026-12-09, still true)
 
-- **The app is static only.** Vite + SolidJS single-page app with real URL paths (`packages/solid-page-router` uses `history.pushState`), so unknown paths must fall back to `index.html`.
+- **The app is static, apart from two OAuth paths.** Since #43 a small Worker script answers `/oauth/jwks.json` and `/oauth/client-assertion` (see [OAuth signing key](#oauth-signing-key)); everything else is static files. Vite + SolidJS single-page app with real URL paths (`packages/solid-page-router` uses `history.pushState`), so unknown paths must fall back to `index.html`.
 - **Build-time config** lives in `app/desktop/.env` (Vite's root is `desktop/`). `VITE_MODE=desktop` is required, or the UI takes its mobile branches.
 - **It does not build on Windows.** `pnpm install` fails in `applyPatchToDir` while applying `patches/`. Build on Linux (Docker `node:22-bookworm`, CI or Workers Builds).
 - **`wrangler` ^4.173.1 is a devDependency** of `app/` (lockfile: 4.173.1; was 4.46.0 before #47). Worker Previews need 4.135.0 or later.
+
+## OAuth signing key
+
+Since #43 the live site is a confidential OAuth client, so accounts stay signed in for up to 2 years instead of 2 weeks. Why, and what it costs: `docs/adr/0003-confidential-oauth-client.md`.
+
+**How it works.** `app/worker/index.ts` is the Worker's script. `assets.run_worker_first` in `app/wrangler.jsonc` sends it only two paths; every other request is served from the static files as before, including the single-page fallback.
+
+- `GET /oauth/jwks.json`: the public half of the key, which the client metadata names as its `jwks_uri`.
+- `POST /oauth/client-assertion`: signs a client assertion for a page on `deck.rhinoautomator.com` that sends a valid DPoP proof. It stores and logs nothing.
+
+The key is one Worker secret, **`OAUTH_PRIVATE_KEY`**: an ES256 (P-256) private key as a JWK. `secrets.required` in `app/wrangler.jsonc` makes a deploy without it fail, which leaves the old version live. Previews don't need it: `secrets` isn't inherited by the `previews` block, and previews aren't confidential clients.
+
+Agents never create, see or handle the real key. Only Brian does, with the steps below.
+
+### Add the key (Brian, once, before the release that includes #43 merges into `trunk`)
+
+From the repo root, signed in to Wrangler (`npx wrangler login`) on the Cloudflare account that owns the Worker:
+
+```sh
+node app/scripts/generate-oauth-key.mjs | npx wrangler secret put OAUTH_PRIVATE_KEY --name deck
+```
+
+The script writes the key straight into Wrangler. It never touches the disk, and it refuses to print the key to a terminal. It prints the key's `kid`, which is safe to share. Check afterwards under Worker **deck** > **Settings** > **Variables and Secrets**: `OAUTH_PRIVATE_KEY` should be listed as a secret.
+
+`wrangler secret put` deploys a new version of the Worker straight away, with the secret and the current code. That's harmless before the release: the current code has no script, so the secret goes unused.
+
+**Not verified:** whether Cloudflare accepts a secret on a Worker that has no script yet. If it refuses, release once without the `secrets` line in `app/wrangler.jsonc`, run the command above right after that deploy, then put the line back in the next release. In between, signing in and refreshing fail (the Worker answers 500), but sessions aren't lost. They work again as soon as the secret is there.
+
+### After the release
+
+1. Wait 10 minutes. Authorization servers cache client metadata and the key set for that long.
+2. Without signing in, check that the key set is served: `curl -i https://deck.rhinoautomator.com/oauth/jwks.json` returns 200 `application/json` with one key that has `kid`, `alg` `ES256` and `use` `sig`, and no `d`.
+3. Check that `bsky.social` accepts the live client: in the app, start adding an account and stop at Bluesky's sign-in page. Reaching it means the pushed authorization request, which carries an assertion, was accepted. Don't sign in for this check.
+4. By hand: an account that was already signed in still works after **Update**, and still works an hour later (after its first refresh). A new sign-in works. Signing an account out works.
+
+### Replace the key
+
+Only if it may have leaked. Replacing it **signs every account out once**: Bluesky bound each session to the old key. Run the same command as above. It overwrites the secret and deploys at once. Within 10 minutes (the servers' cache) every account has to sign in again.
+
+### Never
+
+- Don't delete the secret or remove the script while the site is a confidential client: nobody could sign in or refresh until it's back.
+- Don't make the production client public again (`confidential` in `app/worker/oauth-client.ts`). Every account that has refreshed since would be signed out. See the ADR.
 
 ## Repo conventions
 

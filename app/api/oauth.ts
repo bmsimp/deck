@@ -9,6 +9,7 @@ import {
 import { type ActorIdentifier, isActorIdentifier } from '@atcute/lexicons/syntax';
 import {
 	type AuthorizeTargetOptions,
+	type ClientAssertionFetcher,
 	OAuthResponseError,
 	configureOAuth,
 	createAuthorizationUrl,
@@ -51,6 +52,43 @@ export const resolveActor = (actor: ActorIdentifier): Promise<ResolvedActor> => 
 	return identityResolver.resolve(actor);
 };
 
+/**
+ * Where the Worker signs client assertions, if this build is a confidential
+ * client (the live site). Empty for public clients.
+ */
+const CLIENT_ASSERTION_URL = import.meta.env.VITE_OAUTH_CLIENT_ASSERTION_URL;
+
+const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
+
+/**
+ * Asks the Worker to sign a client assertion for the authorization server
+ * `aud`, bound to the DPoP key of the request it goes with.
+ * @throws if the Worker doesn't sign one. A refresh that fails this way leaves
+ * the session as it was.
+ */
+const fetchClientAssertion: ClientAssertionFetcher = async ({ aud, createDpopProof }) => {
+	const response = await fetch(CLIENT_ASSERTION_URL, {
+		method: 'POST',
+		headers: {
+			'content-type': 'application/json',
+			dpop: await createDpopProof(CLIENT_ASSERTION_URL),
+		},
+		body: JSON.stringify({ aud }),
+	});
+
+	if (!response.ok) {
+		throw new Error(`Couldn't get a client assertion (HTTP ${response.status})`);
+	}
+
+	const { client_assertion, client_assertion_type } = await response.json();
+
+	if (typeof client_assertion !== 'string' || client_assertion_type !== CLIENT_ASSERTION_TYPE) {
+		throw new Error(`Couldn't get a client assertion (malformed response)`);
+	}
+
+	return { client_assertion, client_assertion_type };
+};
+
 let configured = false;
 
 /**
@@ -74,6 +112,7 @@ export const setupOAuth = (): void => {
 			redirect_uri: import.meta.env.VITE_OAUTH_REDIRECT_URI,
 		},
 		identityResolver: identityResolver,
+		fetchClientAssertion: CLIENT_ASSERTION_URL ? fetchClientAssertion : undefined,
 	});
 };
 

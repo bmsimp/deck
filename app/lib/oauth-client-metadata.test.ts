@@ -1,18 +1,22 @@
-import { build } from 'vite';
+import { build, resolveConfig } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { oauthClientMetadata } from './oauth-client-metadata';
 
 const ENTRY = 'virtual:entry';
 
+const stubOAuthEnv = () => {
+	for (const name of ['CLIENT_ID', 'REDIRECT_URI', 'SCOPE', 'FALLBACK_SCOPE', 'CLIENT_ASSERTION_URL']) {
+		vi.stubEnv(`VITE_OAUTH_${name}`, undefined);
+	}
+};
+
 /** Builds a tiny app with the plugin, as Cloudflare would for `branch`. */
 const buildOnBranch = async (branch: string | undefined) => {
 	vi.stubEnv('WORKERS_CI_BRANCH', branch);
 
 	// The plugin sets these on `process.env`; stubbing them restores them afterwards.
-	for (const name of ['CLIENT_ID', 'REDIRECT_URI', 'SCOPE', 'FALLBACK_SCOPE']) {
-		vi.stubEnv(`VITE_OAUTH_${name}`, undefined);
-	}
+	stubOAuthEnv();
 
 	const result = await build({
 		configFile: false,
@@ -27,7 +31,8 @@ const buildOnBranch = async (branch: string | undefined) => {
 					id === ENTRY
 						? `export const clientId = import.meta.env.VITE_OAUTH_CLIENT_ID;
 							export const redirectUri = import.meta.env.VITE_OAUTH_REDIRECT_URI;
-							export const scope = import.meta.env.VITE_OAUTH_SCOPE;`
+							export const scope = import.meta.env.VITE_OAUTH_SCOPE;
+							export const clientAssertionUrl = import.meta.env.VITE_OAUTH_CLIENT_ASSERTION_URL;`
 						: undefined,
 			},
 		],
@@ -51,7 +56,7 @@ const buildOnBranch = async (branch: string | undefined) => {
 	return { file: String(asset.source), app };
 };
 
-/** What `deck.rhinoautomator.com` served on 2026-12-17, plus the video upload and feed feedback scopes. */
+/** What `deck.rhinoautomator.com` served on 2026-12-17, plus the video upload and feed feedback scopes and the signing key. */
 const PRODUCTION_FILE = `{
 	"client_id": "https://deck.rhinoautomator.com/oauth-client-metadata.json",
 	"client_name": "Skeetdeck",
@@ -67,7 +72,9 @@ const PRODUCTION_FILE = `{
 	"response_types": [
 		"code"
 	],
-	"token_endpoint_auth_method": "none",
+	"token_endpoint_auth_method": "private_key_jwt",
+	"token_endpoint_auth_signing_alg": "ES256",
+	"jwks_uri": "https://deck.rhinoautomator.com/oauth/jwks.json",
 	"application_type": "web",
 	"dpop_bound_access_tokens": true
 }
@@ -80,7 +87,7 @@ afterEach(() => {
 describe('OAuth client of a build', () => {
 	it('is the dev client on the dev branch', async () => {
 		const { file, app } = await buildOnBranch('dev');
-		const production = JSON.parse(PRODUCTION_FILE);
+		const { token_endpoint_auth_signing_alg, jwks_uri, ...production } = JSON.parse(PRODUCTION_FILE);
 
 		expect(JSON.parse(file)).toEqual({
 			...production,
@@ -88,7 +95,10 @@ describe('OAuth client of a build', () => {
 			client_name: 'Skeetdeck (dev)',
 			client_uri: 'https://dev-deck.simpson-brian-m.workers.dev',
 			redirect_uris: ['https://dev-deck.simpson-brian-m.workers.dev/oauth/callback'],
+			token_endpoint_auth_method: 'none',
 		});
+		expect(file).not.toContain('jwks_uri');
+		expect(app.clientAssertionUrl).toBe('');
 		expect(app.clientId).toBe('https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json');
 		expect(app.redirectUri).toBe('https://dev-deck.simpson-brian-m.workers.dev/oauth/callback');
 	});
@@ -103,6 +113,15 @@ describe('OAuth client of a build', () => {
 		expect(file).toBe(PRODUCTION_FILE);
 		expect(app.clientId).toBe('https://deck.rhinoautomator.com/oauth-client-metadata.json');
 		expect(app.redirectUri).toBe('https://deck.rhinoautomator.com/oauth/callback');
+		expect(app.clientAssertionUrl).toBe('https://deck.rhinoautomator.com/oauth/client-assertion');
+	});
+
+	it('is public on the dev server', async () => {
+		stubOAuthEnv();
+		await resolveConfig({ configFile: false, envFile: false, plugins: [oauthClientMetadata()] }, 'serve');
+
+		expect(process.env.VITE_OAUTH_CLIENT_ID).toMatch(/^http:\/\/localhost\?/);
+		expect(process.env.VITE_OAUTH_CLIENT_ASSERTION_URL).toBe('');
 	});
 
 	it('requests the same scopes on both', async () => {
