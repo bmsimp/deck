@@ -8,8 +8,22 @@ import type { Plugin } from 'vite';
  * scope string the app requests can't drift from the one the metadata declares.
  */
 
-/** Origin the production build is served from. The `client_id` must live here. */
-export const OAUTH_ORIGIN = 'https://deck.rhinoautomator.com';
+interface OAuthClient {
+	/** Origin the build is served from. The `client_id` and redirect must live here. */
+	origin: string;
+	name: string;
+}
+
+const PRODUCTION_CLIENT: OAuthClient = {
+	origin: 'https://deck.rhinoautomator.com',
+	name: 'Skeetdeck',
+};
+
+/** The preview of the `dev` branch, whose address is the same for every build. */
+const DEV_CLIENT: OAuthClient = {
+	origin: 'https://dev-deck.simpson-brian-m.workers.dev',
+	name: 'Skeetdeck (dev)',
+};
 
 export const OAUTH_METADATA_PATH = '/oauth-client-metadata.json';
 export const OAUTH_CALLBACK_PATH = '/oauth/callback';
@@ -40,10 +54,13 @@ export const OAUTH_DECLARED_SCOPE = [
 /** Loopback host for local development; atproto OAuth forbids `localhost` redirects. */
 export const OAUTH_DEV_HOST = '127.0.0.1';
 
-export const createClientMetadata = (origin: string = OAUTH_ORIGIN) => {
+/** @param branch the branch Cloudflare is building, if any */
+const createClientMetadata = (branch: string | undefined) => {
+	const { origin, name } = branch === 'dev' ? DEV_CLIENT : PRODUCTION_CLIENT;
+
 	return {
 		client_id: origin + OAUTH_METADATA_PATH,
-		client_name: 'Skeetdeck',
+		client_name: name,
 		client_uri: origin,
 		redirect_uris: [origin + OAUTH_CALLBACK_PATH],
 		scope: OAUTH_DECLARED_SCOPE,
@@ -65,11 +82,12 @@ export const createLoopbackClientId = (redirectUri: string) => {
 };
 
 /**
- * Production builds use the hosted client metadata. The dev server uses the
+ * Builds use the hosted client metadata: the `dev` branch's preview has its own
+ * client, and every other build uses production's. The dev server uses the
  * loopback client on `http://127.0.0.1:<port>`, so its port is pinned.
  */
 export const oauthClientMetadata = (): Plugin => {
-	const metadata = createClientMetadata();
+	const metadata = createClientMetadata(process.env.WORKERS_CI_BRANCH);
 
 	return {
 		name: 'oauth-client-metadata',
