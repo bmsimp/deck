@@ -45,21 +45,33 @@ const createPostBookmarkMutation = (post: SignalizedPost) => {
 
 const mutations = new WeakMap<SignalizedPost, ReturnType<typeof createPostBookmarkMutation>>();
 
-// Bluesky takes a moment to list a new bookmark, so loading the column again could miss it.
-const updateBookmarksColumn = (queryClient: QueryClient, post: SignalizedPost, bookmarked: boolean) => {
+/** What the server last accepted */
+const confirmed = new WeakMap<SignalizedPost, boolean>();
+
+const updateBookmarksColumn = async (queryClient: QueryClient, post: SignalizedPost) => {
 	const uid = post.uid;
 	const params: BookmarksTimelineParams = { type: 'bookmarks' };
+	const latestKey = getTimelineLatestKey(uid, params);
+
+	await queryClient.cancelQueries({ queryKey: latestKey });
 
 	const data = queryClient.setQueryData<InfiniteData<TimelinePage>>(getTimelineKey(uid, params), (data) => {
-		return data && updateBookmarksTimeline(data, post, bookmarked);
+		return data && updateBookmarksTimeline(data, post, confirmed.get(post)!);
 	});
 
 	if (data) {
 		// Otherwise the column offers to show new items, which are the ones it already shows
-		queryClient.setQueryData<TimelineLatestResult>(getTimelineLatestKey(uid, params), {
-			topUri: data.pages[0].topUri,
-		});
+		queryClient.setQueryData<TimelineLatestResult>(latestKey, { topUri: data.pages[0].topUri });
 	}
+};
+
+/** The load that's running for the account's Bookmarks column, if there's one. */
+const getRunningLoad = (queryClient: QueryClient, post: SignalizedPost) => {
+	const queryKey = getTimelineKey(post.uid, { type: 'bookmarks' });
+	const query = queryClient.getQueryCache().find({ queryKey });
+
+	// `fetch` returns the running promise instead of starting another load
+	return query?.state.fetchStatus === 'fetching' ? query.fetch() : undefined;
 };
 
 /** Bookmarks are private to the account that loaded the post. */
@@ -77,5 +89,12 @@ export const updatePostBookmark = async (
 	post.viewer.bookmarked.value = bookmarked;
 
 	await promise;
-	updateBookmarksColumn(queryClient, post, bookmarked);
+	confirmed.set(post, bookmarked);
+
+	// Update the column instead of loading it again, as Bluesky takes a moment to list a new bookmark
+	const loading = getRunningLoad(queryClient, post);
+	await updateBookmarksColumn(queryClient, post);
+
+	// That load started before the change and replaces what the column has
+	loading?.catch(() => {}).then(() => updateBookmarksColumn(queryClient, post));
 };

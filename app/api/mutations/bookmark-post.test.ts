@@ -172,6 +172,62 @@ describe('an open Bookmarks column', () => {
 		});
 	});
 
+	// The server's answer to these was made before the bookmark changed
+	const startLoading = (posts: Post[]) => {
+		const page = Promise.withResolvers<TimelinePage>();
+		const latest = Promise.withResolvers<TimelineLatestResult>();
+
+		const loading = Promise.allSettled([
+			client.fetchInfiniteQuery({
+				queryKey: getTimelineKey(UID, bookmarks),
+				queryFn: () => page.promise,
+				initialPageParam: undefined,
+			}),
+			client.fetchQuery({
+				queryKey: getTimelineLatestKey(UID, bookmarks),
+				queryFn: () => latest.promise,
+			}),
+		]);
+
+		return async () => {
+			page.resolve({
+				cursor: undefined,
+				topUri: posts[0]?.uri,
+				slices: posts.map((post) => ({ items: [{ post, reason: undefined }] })),
+			});
+			latest.resolve({ topUri: posts[0]?.uri });
+
+			await loading;
+		};
+	};
+
+	it.each(['opened', 'refreshed'])('keeps changes made while it is being %s', async (how) => {
+		const [kept, removed] = [0, 1].map(() => createPost(UID, { bookmarked: true }));
+		const [first, second, undone] = [createPost(), createPost(), createPost()];
+
+		if (how === 'refreshed') {
+			openColumn(UID, bookmarks, [[removed, kept]]);
+		}
+
+		const finishLoading = startLoading([removed, kept]);
+		const changes = [
+			updatePostBookmark(client, removed, false),
+			updatePostBookmark(client, first, true),
+			updatePostBookmark(client, second, true),
+			updatePostBookmark(client, undone, true).then(() => updatePostBookmark(client, undone, false)),
+		];
+		await vi.waitFor(() => expect(server.calls).toHaveLength(5));
+		await finishLoading();
+		await Promise.all(changes);
+
+		await vi.waitFor(() => {
+			expect(getColumn(UID, bookmarks)).toEqual({
+				uris: [second.uri, first.uri, kept.uri],
+				hasNewData: false,
+			});
+		});
+	});
+
 	it('is left alone when it belongs to another account, like every other column', async () => {
 		const [theirs, searched] = [createPost(OTHER_UID), createPost()];
 		const search: TimelineParams = { type: 'search', query: 'x', sort: 'top' };
