@@ -146,7 +146,9 @@ cd app && ./scripts/publish-prod.sh
 
 ## Notes for #8 (OAuth)
 
-- The OAuth client lives at `https://deck.rhinoautomator.com/oauth-client-metadata.json`, so `client_id` and redirect URIs are on the production domain. Version preview URLs (`*.workers.dev`) aren't listed there, so OAuth sign-in won't work on preview builds; test sign-in on production or locally.
+- The production OAuth client lives at `https://deck.rhinoautomator.com/oauth-client-metadata.json`, so its `client_id` and redirect URI are on the production domain.
+- The `dev` branch's preview has its own client, "Skeetdeck (dev)", at `https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json`. `app/lib/oauth-client-metadata.ts` picks it when `WORKERS_CI_BRANCH` is exactly `dev`. Renaming the branch, the Worker or the `workers.dev` subdomain changes that address, so update it there too.
+- Every other branch's preview is built with the production client, which doesn't list its address, so OAuth sign-in won't work there. Test sign-in on the `dev` preview, on production or locally.
 - Whatever #8 adds to the build output must land in `app/desktop/dist` for Workers Builds to serve it.
 
 ## Known facts (verified 2026-12-09, still true)

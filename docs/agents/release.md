@@ -15,7 +15,7 @@ In the body, list each merged PR in plain words, and call out anything Brian sho
 ## 2. Check it
 
 - `ci` is green on the release PR.
-- The `dev` preview loads. Its link is in Cloudflare's comment on the PR. Sign-in with Bluesky doesn't work on previews, because the OAuth client is tied to the production domain.
+- The `dev` preview loads. Its link is in Cloudflare's comment on the PR. Sign-in with Bluesky works there, so Brian can try the release with a signed-in account. The preview keeps its own accounts, decks and settings, separate from the live site's, but it acts on the real Bluesky account: posts made there are real. Sign-in doesn't work on other branches' previews.
 
 ## 3. Merge it
 
