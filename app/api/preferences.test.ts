@@ -71,10 +71,16 @@ describe('parsePreferences', () => {
 			defs('adultContentPref', { enabled: false }),
 			defs('labelersPref', { labelers: [{ did: LABELER }] }),
 			defs('labelersPref', { labelers: [{ did: OTHER_LABELER }] }),
+			defs('mutedWordsPref', { items: [{ value: 'old', targets: ['content'] }] }),
+			defs('mutedWordsPref', { items: [{ value: 'new', targets: ['content'] }] }),
+			defs('verificationPrefs', { hideBadges: true }),
+			defs('verificationPrefs', { hideBadges: false }),
 			label('nudity', 'hide'),
 			label('nudity', 'ignore'),
 		]);
 
+		expect(prefs.mutedWords.map((word) => word.value)).toEqual(['new']);
+		expect(prefs.hideVerificationBadges).toBe(false);
 		expect(prefs.adultContentEnabled).toBe(false);
 		expect(prefs.labelers).toEqual([OTHER_LABELER]);
 		expect(prefs.labels).toEqual({ nudity: 'ignore' });

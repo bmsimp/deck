@@ -342,15 +342,21 @@ describe('removing an account', () => {
 		expect(env.storage.getItem(KEY)).toBeNull();
 	});
 
-	it('stays deleted when a read or an edit finishes afterwards', async () => {
+	it('stays deleted when a read finishes afterwards, and drops edits that were waiting', async () => {
 		const { env, tab } = setup([ADULT_ON]);
-		const pending = [tab.refresh(ALICE), tab.update(ALICE, addLabeler(LABELER))];
+		const pending = [
+			tab.refresh(ALICE),
+			tab.update(ALICE, addLabeler(LABELER)),
+			tab.update(ALICE, setAdultContentEnabled(false)),
+		];
 		await Promise.resolve();
 
 		env.signedIn = [BOB];
 		tab.syncAccounts([BOB]);
-		await Promise.all(pending);
+		const results = await Promise.allSettled(pending);
 
+		expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected', 'rejected']);
+		expect(env.writes).toEqual([]);
 		expect(env.storage.getItem(KEY)).toBeNull();
 		expect(tab.get(ALICE)).toBeUndefined();
 	});

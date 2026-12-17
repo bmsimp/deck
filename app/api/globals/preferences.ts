@@ -8,7 +8,10 @@ import type { RawPreference } from '../preferences';
 
 import { multiagent } from './agent';
 
-/** Edits wait for each other, so a request that never finishes would block them all. */
+/**
+ * Edits wait for each other, so a request that never finishes would block them
+ * all. Doesn't cover a token refresh that happens along the way.
+ */
 const REQUEST_TIMEOUT = 30_000;
 
 export const accountPreferences = new AccountPreferencesStore({

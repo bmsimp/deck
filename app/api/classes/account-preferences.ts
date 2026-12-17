@@ -60,10 +60,29 @@ class Entry {
 
 	constructor(cached: Cached | undefined) {
 		this.cached = cached;
-		this.update();
+		this.updateView();
 	}
 
-	update() {
+	/** Replaces the last known list, which also settles any earlier error. */
+	setCached(cached: Cached | undefined) {
+		this.cached = cached;
+
+		batch(() => {
+			this.error.value = undefined;
+			this.updateView();
+		});
+	}
+
+	/** Starts over, dropping whatever is in flight. */
+	reset() {
+		this.generation++;
+		this.pending = [];
+		this.refreshing = undefined;
+		this.attempted = false;
+		this.setCached(undefined);
+	}
+
+	updateView() {
 		const cached = this.cached;
 
 		this.view.value =
@@ -147,10 +166,17 @@ export class AccountPreferencesStore {
 
 		try {
 			entry.pending.push(edit);
-			entry.update();
+			entry.updateView();
 
 			await this.#withRemote(did, async (remote) => {
 				const current = await readList(remote);
+
+				// Removing an account changes nothing on the server, so don't save
+				// edits that were still waiting for their turn.
+				if (!this.#isCurrent(did, entry, generation)) {
+					throw new Error(`Account was removed before the edit was saved`);
+				}
+
 				const next = edit(current);
 
 				if (next !== current) {
@@ -169,7 +195,7 @@ export class AccountPreferencesStore {
 				entry.cached = { ...entry.cached, readAt: 0 };
 			}
 
-			entry.update();
+			entry.updateView();
 			throw err;
 		}
 	}
@@ -221,12 +247,7 @@ export class AccountPreferencesStore {
 
 		if (entry) {
 			// Not the event's value: we may have stored something newer since.
-			entry.cached = parseCached(this.#options.storage.getItem(ev.key));
-
-			batch(() => {
-				entry.error.value = undefined;
-				entry.update();
-			});
+			entry.setCached(parseCached(this.#options.storage.getItem(ev.key)));
 		}
 	}
 
@@ -248,47 +269,35 @@ export class AccountPreferencesStore {
 		return await this.#options.runExclusive(STORAGE_PREFIX + did, () => fn(remote));
 	}
 
+	/** Whether the account is still signed in, and wasn't removed since `generation`. */
+	#isCurrent(did: Did, entry: Entry, generation: number): boolean {
+		return entry.generation === generation && this.#options.isSignedIn(did);
+	}
+
 	/** Stores a list that's known to be on the server. Call while holding the lock. */
 	#commit(did: Did, entry: Entry, generation: number, prefs: RawPreference[]) {
-		if (entry.generation !== generation || !this.#options.isSignedIn(did)) {
+		if (!this.#isCurrent(did, entry, generation)) {
 			return;
 		}
 
-		entry.cached = {
+		const cached: Cached = {
 			$version: 1,
 			readAt: this.#now(),
 			preferences: prefs.filter(isUsedPreference),
 		};
 
 		try {
-			this.#options.storage.setItem(STORAGE_PREFIX + did, JSON.stringify(entry.cached));
+			this.#options.storage.setItem(STORAGE_PREFIX + did, JSON.stringify(cached));
 		} catch {
 			// Out of space. The server has the list and so do we, carry on.
 		}
 
-		batch(() => {
-			entry.error.value = undefined;
-			entry.update();
-		});
+		entry.setCached(cached);
 	}
 
 	#forget(did: Did) {
 		this.#options.storage.removeItem(STORAGE_PREFIX + did);
-
-		const entry = this.#entries.get(did);
-
-		if (entry) {
-			entry.generation++;
-			entry.cached = undefined;
-			entry.pending = [];
-			entry.refreshing = undefined;
-			entry.attempted = false;
-
-			batch(() => {
-				entry.error.value = undefined;
-				entry.update();
-			});
-		}
+		this.#entries.get(did)?.reset();
 	}
 }
 
