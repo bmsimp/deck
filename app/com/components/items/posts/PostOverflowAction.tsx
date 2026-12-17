@@ -1,4 +1,4 @@
-import { type JSX, createMemo, lazy } from 'solid-js';
+import { type JSX, Show, createMemo, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 import { type QueryClient, useQueryClient } from '@mary/solid-query';
@@ -10,6 +10,7 @@ import {
 	type FeedFeedbackTarget,
 	sendFeedFeedback,
 } from '~/api/mutations/feed-feedback';
+import { createEditTimeLeft } from '~/api/mutations/edit-post';
 import { getProfileMute } from '~/api/mutations/mute-profile';
 import { isThreadMuted, updateThreadMute } from '~/api/mutations/mute-thread';
 import { updatePostPin } from '~/api/mutations/pin-post';
@@ -19,6 +20,7 @@ import { serializeRichText } from '~/api/richtext/utils';
 import { isReplyHidden } from '~/api/stores/hidden-replies';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
+import { formatEditTimeLeft } from '~/api/utils/post-edit';
 import { getQuotedPost } from '~/api/utils/quote';
 
 import { openModal } from '../../../globals/modals';
@@ -33,6 +35,7 @@ import ThumbDownIcon from '../../../icons/baseline-thumb-down';
 import ThumbUpIcon from '../../../icons/baseline-thumb-up';
 import TranslateIcon from '../../../icons/baseline-translate';
 import DeleteOutlinedIcon from '../../../icons/outline-delete';
+import EditOutlinedIcon from '../../../icons/outline-edit';
 import ReportProblemOutlinedIcon from '../../../icons/outline-report-problem';
 import VisibilityOutlinedIcon from '../../../icons/outline-visibility';
 import VisibilityOffOutlinedIcon from '../../../icons/outline-visibility-off';
@@ -42,6 +45,7 @@ import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout } from '../../Flyout';
 
 const DeletePostConfirmDialog = lazy(() => import('../../dialogs/DeletePostConfirmDialog'));
+const EditPostDialog = lazy(() => import('../../dialogs/EditPostDialog'));
 const DetachQuoteDialog = lazy(() => import('../../dialogs/DetachQuoteDialog'));
 const FeedFeedbackReauthDialog = lazy(() => import('../../dialogs/FeedFeedbackReauthDialog'));
 const HideReplyDialog = lazy(() => import('../../dialogs/HideReplyDialog'));
@@ -82,6 +86,23 @@ const sendFeedback = async (target: FeedFeedbackTarget, kind: FeedFeedbackKind) 
 	if (result === 'not-permitted') {
 		openModal(() => <FeedFeedbackReauthDialog uid={target.uid} />);
 	}
+};
+
+/** Shown while the post can still be edited, with the time that's left. */
+const EditPostItem = (props: { post: SignalizedPost; onClick: () => void }) => {
+	const post = props.post;
+
+	const timeLeft = createEditTimeLeft(post);
+
+	return (
+		<Show when={timeLeft() > 0}>
+			<button onClick={props.onClick} class={/* @once */ MenuItem()}>
+				<EditOutlinedIcon class={/* @once */ MenuItemIcon()} />
+				<span class="grow">Edit post</span>
+				<span class="text-de text-muted-fg">{formatEditTimeLeft(timeLeft())} left</span>
+			</button>
+		</Show>
+	);
 };
 
 const PostOverflowAction = (props: PostOverflowActionProps) => {
@@ -308,6 +329,16 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 								);
 							}
 						})()}
+
+						{isSameAuthor && (
+							<EditPostItem
+								post={post}
+								onClick={() => {
+									close();
+									openModal(() => <EditPostDialog post={post} />);
+								}}
+							/>
+						)}
 
 						{isSameAuthor && (
 							<button

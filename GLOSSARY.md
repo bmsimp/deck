@@ -45,6 +45,10 @@ _Avoid_: Favorite feed
 The versions of a post that Bluesky accepted, from the original to the current one.
 _Avoid_: Version history, revisions
 
+**Edit window**:
+The five minutes after a post is published during which Bluesky accepts one edit to it.
+_Avoid_: Grace period
+
 ### Composing
 
 **Hidden tag**:

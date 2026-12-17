@@ -3,6 +3,7 @@ import TextareaAutosize from 'solid-textarea-autosize';
 
 import { EOF_WS_RE } from '~/api/richtext/composer';
 import { graphemeLen } from '~/api/richtext/intl';
+import { MAX_ALT_LENGTH } from '~/api/utils/post-edit';
 
 import { closeModal } from '~/com/globals/modals';
 
@@ -24,8 +25,6 @@ export interface ImageAltDialogProps {
 	image: { blob: Blob | string | undefined; alt: Signal<string> };
 	title?: string;
 }
-
-const MAX_ALT_LENGTH = 5000;
 
 const ImageAltDialog = (props: ImageAltDialogProps) => {
 	const image = props.image;
