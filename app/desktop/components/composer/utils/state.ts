@@ -9,6 +9,7 @@ import type { PreferencesSchema } from '~/desktop/globals/settings';
 
 import type { ComposedImage } from '~/utils/image';
 import type { Signal } from '~/utils/signals';
+import type { ComposedVideo } from '~/utils/video';
 
 export interface GateStateEveryone {
 	type: 'e';
@@ -50,6 +51,8 @@ export interface PostState {
 	external: string | undefined;
 	/** Can't be combined with images or an external link */
 	gif: ComposedGif | undefined;
+	/** Can't be combined with images, a GIF or an external link */
+	video: ComposedVideo | undefined;
 	record: ResourceUri | undefined;
 	images: ComposedImage[];
 	tags: string[];
@@ -89,6 +92,7 @@ export const createPostState = (preferences: PreferencesSchema): PostState => {
 		text: '',
 		external: undefined,
 		gif: undefined,
+		video: undefined,
 		record: undefined,
 		images: [],
 		tags: [],
@@ -127,7 +131,7 @@ export const isStateFilled = (state: ComposerState) => {
 	for (let i = 0, il = posts.length; i < il; i++) {
 		const draft = posts[i];
 
-		if (draft.images.length > 0 || draft.gif || getRtLength(getPostRt(draft)) > 0) {
+		if (draft.images.length > 0 || draft.gif || draft.video || getRtLength(getPostRt(draft)) > 0) {
 			return true;
 		}
 	}

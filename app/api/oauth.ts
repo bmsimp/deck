@@ -145,3 +145,29 @@ export const hasChatScope = (scope: string): boolean => {
 		);
 	});
 };
+
+const VIDEO_UPLOAD_METHODS = ['app.bsky.video.getUploadLimits', 'com.atproto.repo.uploadBlob'];
+
+/** Whether a granted scope allows service auth tokens for `method`, for any service. */
+const grantsServiceAuth = (scope: string, method: string): boolean => {
+	const [name, query] = scope.split('?');
+	const params = new URLSearchParams(query);
+
+	return (
+		params.get('aud') === '*' &&
+		(name === `rpc:${method}` || (name === 'rpc' && params.getAll('lxm').includes(method)))
+	);
+};
+
+/**
+ * Whether a granted scope string lets the account upload videos. Accounts that
+ * signed in before those scopes were requested have to sign in again for it.
+ */
+export const hasVideoScope = (scope: string): boolean => {
+	const scopes = scope.split(' ');
+
+	return (
+		scopes.includes('transition:generic') ||
+		VIDEO_UPLOAD_METHODS.every((method) => scopes.some((s) => grantsServiceAuth(s, method)))
+	);
+};

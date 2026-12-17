@@ -37,6 +37,15 @@ export const OAUTH_SCOPE = [
 	'rpc:app.bsky.actor.getPreferences?aud=*',
 	'rpc:app.bsky.actor.putPreferences?aud=*',
 	'rpc:com.atproto.moderation.createReport?aud=*',
+	// Service auth tokens for uploading videos. The first is for the video
+	// service, the second lets it store the processed video on the account's PDS.
+	// Both name a bare DID as their audience, which a scope can only match with
+	// `*`. The video itself needs no `blob:` scope, since we never upload it to
+	// the PDS ourselves.
+	'rpc:app.bsky.video.getUploadLimits?aud=*',
+	'rpc:com.atproto.repo.uploadBlob?aud=*',
+	// Video captions
+	'blob:text/vtt',
 ].join(' ');
 
 /** Transitional scopes, requested once if the server rejects {@link OAUTH_SCOPE} with `invalid_scope`. */

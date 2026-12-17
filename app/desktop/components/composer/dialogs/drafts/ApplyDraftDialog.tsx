@@ -20,6 +20,7 @@ const hydratePostState = (state: SerializedPostState): PostState => {
 		text: state.text,
 		external: state.external,
 		gif: state.gif && { ...state.gif, alt: signal(state.gif.alt) },
+		video: state.video && { ...state.video, alt: signal(state.video.alt) },
 		record: state.record,
 		images: state.images.map((img) => {
 			return {

@@ -105,3 +105,12 @@ describe('labelers sent with requests', () => {
 		expect(header).toBe(LABELER_B);
 	});
 });
+
+describe('a connected password account', () => {
+	it('can upload videos, and says which PDS it is on', async () => {
+		const agent = await new Multiagent('accs').connect(ALICE);
+
+		expect(agent.canUploadVideo()).toBe(true);
+		expect(agent.getPds()).toBe('https://pds.test');
+	});
+});

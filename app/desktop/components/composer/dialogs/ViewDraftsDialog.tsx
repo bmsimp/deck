@@ -239,7 +239,11 @@ const ViewDraftsDialog = () => {
 											<p class="line-clamp-[4] whitespace-pre-wrap break-words text-de">
 												{
 													/* @once */ posts
-														.map((post) => post.text || (post.gif ? `GIF: ${post.gif.title}` : ''))
+														.map(
+															(post) =>
+																post.text ||
+																(post.gif ? `GIF: ${post.gif.title}` : post.video ? `Video` : ''),
+														)
 														.join('\n\n') || <span class="text-muted-fg">{'<no contents>'}</span>
 												}
 											</p>
