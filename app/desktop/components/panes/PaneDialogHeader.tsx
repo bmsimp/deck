@@ -11,6 +11,8 @@ export interface PaneDialogHeaderProps {
 	title: string;
 	subtitle?: string;
 	disabled?: boolean;
+	/** Called instead of closing the dialog, to ask first */
+	onClose?: () => void;
 	children?: JSX.Element;
 }
 
@@ -26,7 +28,7 @@ const PaneDialogHeader = (props: PaneDialogHeaderProps) => {
 							type="button"
 							title="Return to previous dialog"
 							disabled={props.disabled}
-							onClick={modal.close}
+							onClick={() => (props.onClose ? props.onClose() : modal.close())}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
 							<ArrowLeftIcon />
@@ -38,7 +40,7 @@ const PaneDialogHeader = (props: PaneDialogHeaderProps) => {
 							type="button"
 							title="Close dialog"
 							disabled={props.disabled}
-							onClick={modal.close}
+							onClick={() => (props.onClose ? props.onClose() : modal.close())}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
 							<CloseIcon />
