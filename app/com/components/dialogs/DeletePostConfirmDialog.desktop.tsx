@@ -1,12 +1,13 @@
 import { createEffect, createSignal } from 'solid-js';
 
-import type { AppBskyEmbedImages, AppBskyFeedThreadgate } from '@atcute/bluesky';
+import type { AppBskyEmbedExternal, AppBskyEmbedImages, AppBskyFeedThreadgate } from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 import type { Blob as AtBlob, ResourceUri } from '@atcute/lexicons';
 import { type InfiniteData, createMutation } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
 import type { ThreadData } from '~/api/models/threads';
+import { getGifUserAlt } from '~/api/queries/get-gifs';
 import { getPost, getPostKey } from '~/api/queries/get-post';
 import type { getPostThreadKey } from '~/api/queries/get-post-thread';
 import type { TimelinePage } from '~/api/queries/get-timeline';
@@ -21,9 +22,10 @@ import { mapDefined } from '~/utils/misc';
 import { signal } from '~/utils/signals';
 
 import { useComposer } from '~/desktop/components/composer/ComposerContext';
-import type { GateState } from '~/desktop/components/composer/utils/state';
+import type { ComposedGif, GateState } from '~/desktop/components/composer/utils/state';
 
 import { closeModal, useModalState } from '../../globals/modals';
+import { SnippetType, detectSnippet } from '../../lib/snippet';
 import { Button } from '../../primitives/button';
 import { DialogActions, DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
 import Checkbox from '../inputs/Checkbox';
@@ -137,7 +139,7 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 				const uid = post.uid;
 				const agent = await multiagent.connect(uid);
 
-				let externalEmbedUri: string | undefined;
+				let externalEmbed: AppBskyEmbedExternal.External | undefined;
 				let recordEmbedUri: ResourceUri | undefined;
 				let imageRefs: AppBskyEmbedImages.Image[] = [];
 
@@ -148,7 +150,7 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 						const type = embed.$type;
 
 						if (type === 'app.bsky.embed.external') {
-							externalEmbedUri = embed.external.uri;
+							externalEmbed = embed.external;
 						} else if (type === 'app.bsky.embed.images') {
 							imageRefs = embed.images;
 						} else if (type === 'app.bsky.embed.record') {
@@ -160,7 +162,7 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 							recordEmbedUri = embed.record.record.uri;
 
 							if (mediaType === 'app.bsky.embed.external') {
-								externalEmbedUri = media.external.uri;
+								externalEmbed = media.external;
 							} else if (mediaType === 'app.bsky.embed.images') {
 								imageRefs = media.images;
 							}
@@ -168,22 +170,36 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 					}
 				}
 
+				const fetchBlob = async (raw: AtBlob) => {
+					const bytes = await ok(
+						agent.rpc.get('com.atproto.sync.getBlob', {
+							as: 'bytes',
+							params: {
+								did: uid,
+								cid: raw.ref.$link,
+							},
+						}),
+					);
+
+					const uint8 = bytes as Uint8Array<ArrayBuffer>;
+					return new Blob([uint8], { type: raw.mimeType });
+				};
+
+				let gif: ComposedGif | undefined;
+				if (externalEmbed && detectSnippet(externalEmbed).t === SnippetType.BLUESKY_GIF) {
+					const { uri, title, description, thumb } = externalEmbed;
+
+					gif = {
+						uri: uri,
+						title: title,
+						preview: thumb && (await fetchBlob(thumb as AtBlob)),
+						alt: signal(getGifUserAlt(description)),
+					};
+				}
+
 				const images = await Promise.all(
 					imageRefs.map(async (data): Promise<ComposedImage> => {
-						const raw = data.image;
-
-						const bytes = await ok(
-							agent.rpc.get('com.atproto.sync.getBlob', {
-								as: 'bytes',
-								params: {
-									did: uid,
-									cid: (raw as AtBlob).ref.$link,
-								},
-							}),
-						);
-
-						const uint8 = bytes as Uint8Array<ArrayBuffer>;
-						const blob = new Blob([uint8], { type: raw.mimeType });
+						const blob = await fetchBlob(data.image as AtBlob);
 
 						const image = await getImageFromBlob(blob);
 
@@ -204,7 +220,8 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 					posts: [
 						{
 							text: serializeRichText(record.text, record.facets, false),
-							external: externalEmbedUri,
+							external: !gif ? externalEmbed?.uri : undefined,
+							gif: gif,
 							images: images,
 							labels: record.labels ? [...record.labels.values.map((label) => label.val)] : [],
 							languages: record.langs ? [...record.langs] : [],
