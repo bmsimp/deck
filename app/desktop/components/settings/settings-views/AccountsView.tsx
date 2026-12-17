@@ -1,7 +1,7 @@
 import { For, type JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
-import { createMutation, useQueryClient } from '@mary/solid-query';
+import { createMutation } from '@mary/solid-query';
 
 import type { MultiagentAccountData } from '~/api/classes/multiagent';
 import { multiagent, renderAccountHandle } from '~/api/globals/agent';
@@ -9,6 +9,8 @@ import { startOAuthLogin } from '~/api/oauth';
 import { formatQueryError } from '~/api/utils/misc';
 
 import { openModal } from '~/com/globals/modals';
+
+import { resetAccountQueries } from '~/desktop/globals/query';
 
 import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
@@ -138,8 +140,6 @@ interface AccountActionMenuProps {
 }
 
 const AccountActionMenu = (props: AccountActionMenuProps) => {
-	const queryClient = useQueryClient();
-
 	const account = props.account;
 	const did = account.did;
 
@@ -169,12 +169,7 @@ const AccountActionMenu = (props: AccountActionMenuProps) => {
 									onConfirm={() => {
 										multiagent.logout(did);
 
-										queryClient.resetQueries({
-											predicate: (query) => {
-												const key = query.queryKey;
-												return key.length >= 2 && key[1] === did && !(key[0] as string).includes('/');
-											},
-										});
+										resetAccountQueries(did);
 									}}
 								/>
 							));

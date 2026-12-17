@@ -3,7 +3,9 @@
 // It's rather ugly, but alas.
 // Previously this was a context, but after a while it didn't seem to be
 // necessary, so now it's been turned into a singleton.
-import { createSignal } from 'solid-js';
+import { type Accessor, createMemo, createRoot, createSignal } from 'solid-js';
+
+import type { Did } from '@atcute/lexicons';
 
 import type { ModerationOptions } from '~/api/moderation';
 import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
@@ -16,24 +18,40 @@ import { assert } from '~/utils/misc';
 // It's not ideal, but not much that can be done until Solid.js offers
 // lazily-computed memoization. (2.0 thing apparently)
 
-// This holds the listener that gets called whenever we need to bust the cache.
-export let bustModeration: () => void;
+// The options differ between accounts, and the same object is returned for an
+// account until something about it changes.
+let _createModerationOptions: ((uid: Did) => ModerationOptions) | undefined;
 
-const [_moderationOptions, setModerationOptions] = createSignal<ModerationOptions>();
+const _moderationOptions = new Map<Did, Accessor<ModerationOptions>>();
+const [_moderationVersion, _setModerationVersion] = createSignal(0);
+
 const [_languagePreferences, setLanguagePreferences] = createSignal<LanguagePreferences>();
 const [_translationPreferences, setTranslationPreferences] = createSignal<TranslationPreferences>();
-const [_displayPreferences, setDisplayPreferences] = createSignal<DisplayPreferences>();
 
-export interface DisplayPreferences {
-	/** Hide verification badges next to names; missing means shown */
-	hideVerificationBadges?: boolean;
-}
+/** Moderation options for content that was loaded by this account. */
+export const getModerationOptions = (uid: Did): ModerationOptions => {
+	let options = _moderationOptions.get(uid);
 
-export const getModerationOptions = (): ModerationOptions => {
-	const $moderationOptions = _moderationOptions();
-	assert($moderationOptions != null);
+	if (!options) {
+		const create = _createModerationOptions;
+		assert(create != null);
 
-	return $moderationOptions;
+		options = createRoot(() => {
+			return createMemo(() => {
+				_moderationVersion();
+				return create(uid);
+			});
+		});
+
+		_moderationOptions.set(uid, options);
+	}
+
+	return options();
+};
+
+/** Call after changing something in the device settings that the options can't see by themselves. */
+export const bustModeration = (): void => {
+	_setModerationVersion((version) => version + 1);
 };
 
 export const getLanguagePreferences = (): LanguagePreferences => {
@@ -50,22 +68,16 @@ export const getTranslationPreferences = (): TranslationPreferences => {
 	return $translationPreferences;
 };
 
-export const getDisplayPreferences = (): DisplayPreferences => {
-	const $displayPreferences = _displayPreferences();
-	assert($displayPreferences != null);
-
-	return $displayPreferences;
-};
-
-export const getTimelineQueryMeta = () => {
+export const getTimelineQueryMeta = (uid: Did) => {
 	return {
-		moderation: getModerationOptions(),
+		moderation: getModerationOptions(uid),
 		language: getLanguagePreferences(),
 	};
 };
 
-export const setBustModerationListener = (fn: () => void): void => {
-	bustModeration = fn;
+/** `fn` is tracked, and runs again for the accounts in use whenever something it read changes. */
+export const setModerationOptionsFactory = (fn: (uid: Did) => ModerationOptions): void => {
+	_createModerationOptions = fn;
 };
 
-export { setDisplayPreferences, setLanguagePreferences, setModerationOptions, setTranslationPreferences };
+export { setLanguagePreferences, setTranslationPreferences };

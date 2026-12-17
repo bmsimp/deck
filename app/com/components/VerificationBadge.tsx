@@ -3,31 +3,31 @@ import { type JSX, lazy } from 'solid-js';
 import type { AppBskyActorDefs } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
 
+import { accountPreferences } from '~/api/globals/preferences';
 import { VERIFICATION_BADGE_LABELS, getVerificationBadge } from '~/api/utils/verification';
 
 import { clsx } from '~/utils/misc';
 
 import { openModal } from '../globals/modals';
-import { getDisplayPreferences } from '../globals/shared';
 import CheckCircleIcon from '../icons/baseline-check-circle';
 import VerifiedIcon from '../icons/baseline-verified';
 
 const VerificationDialog = lazy(() => import('./dialogs/VerificationDialog'));
 
 export interface VerificationBadgeProps {
-	/**
-	 * Account used to look up who verified this profile. Omit it to render a
-	 * plain icon, for use inside links and other interactive elements.
-	 */
-	uid?: Did;
+	/** Account that loaded this profile, its preferences decide whether badges show */
+	uid: Did;
 	verification: AppBskyActorDefs.VerificationState | undefined;
+	/** Opens who verified this profile. Leave it out inside links and other interactive elements. */
+	interactive?: boolean;
 	class?: string;
 }
 
 const VerificationBadge = (props: VerificationBadgeProps) => {
 	return (() => {
+		const uid = props.uid;
 		const verification = props.verification;
-		const kind = getVerificationBadge(verification, !!getDisplayPreferences().hideVerificationBadges);
+		const kind = getVerificationBadge(verification, !!accountPreferences.get(uid)?.hideVerificationBadges);
 
 		if (kind === null) {
 			return;
@@ -37,9 +37,7 @@ const VerificationBadge = (props: VerificationBadgeProps) => {
 		const title = VERIFICATION_BADGE_LABELS[kind];
 		const className = clsx([`shrink-0 text-accent`, props.class]);
 
-		const uid = props.uid;
-
-		if (!uid) {
+		if (!props.interactive) {
 			return (
 				<span title={title} class={className}>
 					<Icon />

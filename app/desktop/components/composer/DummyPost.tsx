@@ -2,7 +2,7 @@ import type { JSX } from 'solid-js';
 
 import type { SignalizedPost } from '~/api/stores/posts';
 
-import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
+import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 export interface DummyPostProps {
 	post: SignalizedPost;
@@ -18,7 +18,13 @@ const DummyPost = (props: DummyPostProps) => {
 		return (
 			<div class="flex min-w-0 gap-3 px-4 pt-3">
 				<div class="flex shrink-0 flex-col items-center">
-					<img src={author.avatar.value || DefaultUserAvatar} class="h-9 w-9 rounded-full" />
+					<ProfileAvatar
+						uid={author.uid}
+						did={author.did}
+						src={author.avatar.value}
+						labels={author.labels.value}
+						class="h-9 w-9 rounded-full"
+					/>
 					<div class="-mb-4 mt-2 grow border-l-2 border-divider" />
 				</div>
 

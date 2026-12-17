@@ -45,12 +45,12 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 		const isSelf = profile.uid === did;
 		const isOwnAccount = createMemo(() => multiagent.accounts.some((account) => account.did === did));
 
-		const isTempMuted = () => isProfileTempMuted(getModerationOptions(), did);
+		const isTempMuted = () => isProfileTempMuted(getModerationOptions(profile.uid), did);
 		const isMuted = () => profile.viewer.muted.value;
 		const isBlocked = () => profile.viewer.blocking.value;
 
 		const isRepostHidden = createMemo(() => {
-			const moderation = getModerationOptions();
+			const moderation = getModerationOptions(profile.uid);
 			const index = moderation.hideReposts.indexOf(did);
 
 			if (index !== -1) {
@@ -114,7 +114,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 						{!isSelf && (
 							<button
 								onClick={() => {
-									const moderation = getModerationOptions();
+									const moderation = getModerationOptions(profile.uid);
 									const array = moderation.hideReposts;
 									const repostHidden = isRepostHidden();
 

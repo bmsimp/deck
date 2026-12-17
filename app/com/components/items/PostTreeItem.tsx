@@ -60,7 +60,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 		rkey: getRecordId(post.uri),
 	};
 
-	const causes = createMemo(() => moderatePost(post, getModerationOptions()));
+	const causes = createMemo(() => moderatePost(post, getModerationOptions(author.uid)));
 	const shouldBlurAvatar = createMemo(() => {
 		const ui = getModerationUI(causes(), ContextProfileMedia);
 		return ui.b.length > 0;
@@ -111,7 +111,12 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 							})()}
 						</Link>
 
-						<VerificationBadge uid={author.uid} verification={author.verification.value} class="ml-1" />
+						<VerificationBadge
+							uid={author.uid}
+							verification={author.verification.value}
+							interactive
+							class="ml-1"
+						/>
 
 						<span aria-hidden="true" class="px-1">
 							·
@@ -242,7 +247,7 @@ const PostContent = ({ post, permalink, causes }: PostContentProps) => {
 								Show more
 							</Link>
 
-							{embed.value && <Embed post={post} />}
+							{embed.value && <Embed post={post} causes={causes()} />}
 						</>
 					);
 				})()}

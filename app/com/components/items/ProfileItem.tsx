@@ -41,7 +41,7 @@ export const ProfileItem = (props: ProfileItemProps) => {
 	const onClick = props.onClick;
 
 	const shouldBlurAvatar = createMemo(() => {
-		const causes = moderateProfile(profile(), getModerationOptions());
+		const causes = moderateProfile(profile(), getModerationOptions(profile().uid));
 		const ui = getModerationUI(causes, ContextProfileMedia);
 		return ui.b.length > 0;
 	});
@@ -76,7 +76,11 @@ export const ProfileItem = (props: ProfileItemProps) => {
 								{profile().displayName.value}
 							</p>
 
-							<VerificationBadge uid={profile().uid} verification={profile().verification.value} />
+							<VerificationBadge
+								uid={profile().uid}
+								verification={profile().verification.value}
+								interactive
+							/>
 						</div>
 						<p class="overflow-hidden text-ellipsis whitespace-nowrap text-muted-fg">
 							{'@' + profile().handle.value}

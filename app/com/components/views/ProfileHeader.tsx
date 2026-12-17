@@ -35,6 +35,7 @@ import {
 	LINK_PROFILE_MESSAGE,
 	Link,
 } from '../Link';
+import ProfileAvatar from '../ProfileAvatar';
 import ProfileFollowButton from '../ProfileFollowButton';
 import VerificationBadge from '../VerificationBadge';
 import ModerationAlerts from '../moderation/ModerationAlerts';
@@ -53,23 +54,22 @@ export interface ProfileHeaderProps {
 
 const ProfileHeader = (props: ProfileHeaderProps) => {
 	const profile = props.profile;
+	const uid = profile.uid;
 	const associated = profile.associated;
 	const viewer = profile.viewer;
 
 	const knownFollowers = viewer.knownFollowers;
 
 	const causes = createMemo(() => {
-		return moderateProfile(profile, getModerationOptions());
+		return moderateProfile(profile, getModerationOptions(profile.uid));
 	});
 
 	const ui = createMemo(() => {
 		return getModerationUI(causes(), ContextProfileView);
 	});
 
-	const shouldBlurMedia = createMemo(() => {
-		const ui = getModerationUI(causes(), ContextProfileMedia);
-		return ui.b.length > 0;
-	});
+	const mediaUi = createMemo(() => getModerationUI(causes(), ContextProfileMedia));
+	const shouldBlurMedia = () => mediaUi().b.length > 0;
 
 	const canMessage = createMemo((): boolean => {
 		if (profile.did === profile.uid || viewer.blocking.value || viewer.blockedBy.value) {
@@ -100,6 +100,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 				if (banner) {
 					return (
 						<button
+							disabled={!mediaUi().o}
 							onClick={() => {
 								openModal(() => <ImageViewerDialog images={[{ fullsize: banner }]} />);
 							}}
@@ -127,6 +128,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 						if (avatar) {
 							return (
 								<button
+									disabled={!mediaUi().o}
 									onClick={() => {
 										openModal(() => <ImageViewerDialog images={[{ fullsize: avatar }]} />);
 									}}
@@ -201,6 +203,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 						<VerificationBadge
 							uid={/* @once */ profile.uid}
 							verification={profile.verification.value}
+							interactive
 							class="text-lg"
 						/>
 					</div>
@@ -286,7 +289,13 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 									}
 									style={{ 'z-index': 3 - index }}
 								>
-									<img src={/* @once */ profile.avatar || DefaultAvatar} class="h-full w-full object-cover" />
+									<ProfileAvatar
+										uid={uid}
+										did={/* @once */ profile.did}
+										src={/* @once */ profile.avatar}
+										labels={/* @once */ profile.labels}
+										class="h-full w-full object-cover"
+									/>
 								</div>
 							))}
 						</div>
@@ -318,7 +327,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 				)}
 
 				{(() => {
-					const isTemporarilyMuted = isProfileTempMuted(getModerationOptions(), profile.did);
+					const isTemporarilyMuted = isProfileTempMuted(getModerationOptions(profile.uid), profile.did);
 					if (isTemporarilyMuted !== null) {
 						return (
 							<div class="text-sm text-muted-fg">

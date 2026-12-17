@@ -40,7 +40,7 @@ const ProfileFollowsPaneDialog = (props: ProfileFollowsPaneDialogProps) => {
 			getNextPageParam: (last) => last.cursor,
 			placeholderData: () => getInitialProfileFollows(key),
 			meta: {
-				moderation: getModerationOptions(),
+				moderation: getModerationOptions(pane.uid),
 			},
 		};
 	});

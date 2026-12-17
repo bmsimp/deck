@@ -1,7 +1,8 @@
+import type { Did } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 
 import { DEFAULT_MODERATION_LABELER } from '~/api/globals/defaults';
-import type { ModerationOptions } from '~/api/moderation';
+import type { DeviceModerationOptions, LabelPreferenceMapping, ModerationService } from '~/api/moderation';
 import type { GifRating } from '~/api/queries/get-gifs';
 import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
 
@@ -10,7 +11,18 @@ import { createReactiveLocalStorage } from '~/utils/storage';
 import { desktopEvents } from './events';
 import { type DeckConfig, type PaneConfig, PaneSize, SpecificPaneSize } from './panes';
 
-export interface ModerationPreferences extends Omit<ModerationOptions, '_filtersCache'> {
+export interface ModerationPreferences extends DeviceModerationOptions {
+	/**
+	 * Accounts that were told which of the old shared labelers they lack, see
+	 * `services`. Optional so existing preferences need no migration.
+	 */
+	labelerNoticeSeen?: Did[];
+
+	/** @deprecated Comes from the account now. Kept so that an older version of the app still works. */
+	labels: LabelPreferenceMapping;
+	/** @deprecated Same as `labels`, and only read to tell accounts which ones they lack. */
+	services: ModerationService[];
+	/** @deprecated Same as `labels` */
 	updatedAt: number;
 }
 
@@ -38,7 +50,7 @@ export interface PreferencesSchema {
 		threadedReplies: boolean;
 		/** Who can reply to your posts */
 		defaultReplyGate: 'e' | 'm' | 'f';
-		/** Hide verification badges; optional so existing preferences need no migration */
+		/** @deprecated Comes from the account now. Kept so that an older version of the app still works. */
 		hideVerificationBadges?: boolean;
 		/** Highest rating in GIF search results, PG-13 if unset; optional for the same reason */
 		gifRating?: GifRating;

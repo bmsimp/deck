@@ -40,7 +40,8 @@ const roundTrip = (gifRating: unknown) => {
 	} as unknown as PreferencesSchema;
 
 	const file = JSON.parse(JSON.stringify(backup.toBackup(preferences)));
-	return backup.fromBackup(backup.backupSchema.parse(file, { mode: 'strict' }), false).ui.gifRating;
+	return backup.fromBackup(backup.backupSchema.parse(file, { mode: 'strict' }), false, preferences).ui
+		.gifRating;
 };
 
 it('keeps the GIF search rating in a settings backup', () => {

@@ -1,7 +1,7 @@
 import { batch, createEffect, createRoot } from 'solid-js';
 import { createMutable, modifyMutable, reconcile, unwrap } from 'solid-js/store';
 
-import { Client, type FetchHandler, type FetchHandlerObject, buildFetchHandler } from '@atcute/client';
+import { Client, type FetchHandler } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
 import {
 	type Session as OAuthSession,
@@ -16,10 +16,10 @@ import {
 	type PasswordSessionLoginCredentials,
 } from '@atcute/password-session';
 
-import { signal } from '~/utils/signals';
-
+import { DEFAULT_MODERATION_LABELER } from '../globals/defaults';
 import { hasChatScope, isOAuthSupported, resolveActor, setupOAuth } from '../oauth';
 import { decodeJwt } from '../utils/jwt';
+import { attachLabelerHeaders } from '../utils/labeler-header';
 
 import {
 	type MultiagentState,
@@ -89,7 +89,8 @@ export class MultiagentError extends Error {
 
 export class Multiagent {
 	store: MultiagentState;
-	services = signal<Labeler[]>([]);
+	/** Labelers to ask for labels from, in requests made by this account. */
+	getLabelers: (did: Did) => Did[] = () => [DEFAULT_MODERATION_LABELER];
 
 	#agents: Record<Did, StoredAgent> = {};
 
@@ -409,7 +410,7 @@ export class Multiagent {
 		};
 
 		return new Client({
-			handler: attachLabelerHeaders(handler, () => this.services.value),
+			handler: attachLabelerHeaders(handler, () => this.getLabelers(did)),
 		});
 	}
 
@@ -464,9 +465,10 @@ export class Multiagent {
 
 	#createPasswordAgent(auth: PasswordSession, state: { ignore: boolean }) {
 		const $accounts = this.store.accounts!;
+		const did = auth.session.did;
 
 		const rpc = new Client({
-			handler: attachLabelerHeaders(auth, () => this.services.value),
+			handler: attachLabelerHeaders(auth, () => this.getLabelers(did)),
 		});
 
 		return {
@@ -534,31 +536,4 @@ const isInvalidTokenResponse = (response: Response): boolean => {
 
 	const auth = response.headers.get('www-authenticate');
 	return auth !== null && auth.includes('error="invalid_token"');
-};
-
-interface Labeler {
-	did: Did;
-	redact?: boolean;
-}
-
-const attachLabelerHeaders = (
-	handler: FetchHandler | FetchHandlerObject,
-	labelers: () => Labeler[],
-): FetchHandler => {
-	const next = buildFetchHandler(handler);
-
-	return (pathname, init) => {
-		const headers = new Headers(init.headers);
-
-		if (!headers.has('atproto-accept-labelers')) {
-			headers.set(
-				'atproto-accept-labelers',
-				labelers()
-					.map((labeler) => labeler.did + (labeler.redact ? `;redact` : ``))
-					.join(', '),
-			);
-		}
-
-		return next(pathname, { ...init, headers });
-	};
 };

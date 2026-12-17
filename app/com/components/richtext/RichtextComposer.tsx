@@ -26,7 +26,8 @@ import { createDebouncedValue } from '~/utils/hooks';
 import { isCtrlKeyPressed } from '~/utils/interaction';
 import { assert, clsx } from '~/utils/misc';
 
-import DefaultUserAvatar from '../../assets/default-user-avatar.svg?url';
+import ProfileAvatar from '~/com/components/ProfileAvatar';
+
 import CircularProgress from '../CircularProgress';
 
 export interface RichtextComposerProps {
@@ -532,7 +533,13 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 											node = (
 												<div class="contents">
 													<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
-														<img src={/* @once */ user.avatar || DefaultUserAvatar} class="h-full w-full" />
+														<ProfileAvatar
+															uid={props.uid!}
+															did={/* @once */ user.did}
+															src={/* @once */ user.avatar}
+															labels={/* @once */ user.labels}
+															class="h-full w-full"
+														/>
 													</div>
 
 													<div class="flex grow flex-col text-sm">

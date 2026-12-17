@@ -8,6 +8,7 @@ import { BoxedIconButton } from '~/com/primitives/boxed-icon-button';
 import { Button } from '~/com/primitives/button';
 
 import { LINK_PROFILE, Link } from '~/com/components/Link';
+import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
 
@@ -15,7 +16,6 @@ import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
 import EditOutlinedIcon from '~/com/icons/outline-edit';
 
 import DefaultListAvatar from '~/com/assets/default-list-avatar.svg?url';
-import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
 import { usePaneContext } from '../PaneContext';
 
@@ -79,7 +79,13 @@ const ListHeader = (props: ListHeaderProps) => {
 								to={/* @once */ { type: LINK_PROFILE, actor: creator.did }}
 								class="group mt-1 flex items-center"
 							>
-								<img src={creator.avatar.value || DefaultUserAvatar} class="mr-2 h-5 w-5 rounded-full" />
+								<ProfileAvatar
+									uid={creator.uid}
+									did={creator.did}
+									src={creator.avatar.value}
+									labels={creator.labels.value}
+									class="mr-2 h-5 w-5 rounded-full"
+								/>
 								<span class="mr-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-bold empty:hidden group-hover:underline">
 									{creator.displayName.value}
 								</span>

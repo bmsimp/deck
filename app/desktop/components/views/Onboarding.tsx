@@ -1,5 +1,5 @@
 import { For, Show, batch, createResource, createSignal, lazy } from 'solid-js';
-import { modifyMutable, reconcile } from 'solid-js/store';
+import { modifyMutable, reconcile, unwrap } from 'solid-js/store';
 
 import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 
@@ -8,7 +8,12 @@ import { openModal } from '~/com/globals/modals';
 import { createRadioModel, modelChecked } from '~/utils/input';
 import { clsx, getUniqueId } from '~/utils/misc';
 
-import { backupSchema, fromBackup } from '~/desktop/lib/settings/backup';
+import {
+	SKIPPED_SETTINGS_NOTE,
+	backupSchema,
+	fromBackup,
+	hasSkippedSettings,
+} from '~/desktop/lib/settings/backup';
 
 import { BoxedIconButton } from '~/com/primitives/boxed-icon-button';
 import { Button } from '~/com/primitives/button';
@@ -75,7 +80,7 @@ const Onboarding = () => {
 					throw new Error(`missing backup`);
 				}
 
-				const merging = fromBackup($backup, true);
+				const merging = fromBackup($backup, true, unwrap(preferences));
 				modifyMutable(preferences, reconcile(merging, { merge: true }));
 			}
 
@@ -178,6 +183,10 @@ const Onboarding = () => {
 									</label>
 									<div hidden={startWith() !== StartWith.LOCAL_BACKUP} class="ml-4 px-4 pb-3 pt-1">
 										<FileInput file={backupFile()} onChange={setBackupFile} />
+
+										<Show when={backupFile() && backup.state === 'ready' && hasSkippedSettings(backup())}>
+											<p class="mt-3 text-de text-muted-fg">{SKIPPED_SETTINGS_NOTE}</p>
+										</Show>
 
 										<Show when={backup.error}>
 											{(err) => (

@@ -11,6 +11,8 @@ import { createQuery, useQueryClient } from '@mary/solid-query';
 
 import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 import type { ThreadData } from '~/api/models/threads';
+import { ContextContentList, getModerationUI } from '~/api/moderation';
+import { moderatePost } from '~/api/moderation/entities/post';
 import { getUploadedBlob, uploadBlob } from '~/api/mutations/upload-blob';
 import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/get-feed-info';
 import {
@@ -35,6 +37,7 @@ import { extractAppLink } from '~/api/utils/links';
 import { formatQueryError, getCollectionId, isDid } from '~/api/utils/misc';
 
 import { openModal } from '~/com/globals/modals';
+import { getModerationOptions } from '~/com/globals/shared';
 
 import { preferences } from '~/desktop/globals/settings';
 
@@ -58,6 +61,7 @@ import { EmbedListContent } from '~/com/components/embeds/EmbedList';
 import { EmbedQuoteContent } from '~/com/components/embeds/EmbedQuote';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
 import GifFlyout from '~/com/components/gifs/GifFlyout';
+import ContentWarning from '~/com/components/moderation/ContentWarning';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
 
 import AddIcon from '~/com/icons/baseline-add';
@@ -1496,25 +1500,31 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 
 				const author = data.author;
 				const record = data.record;
+				const causes = createMemo(() => moderatePost(data, getModerationOptions(props.uid)));
 
 				return (
-					<EmbedQuoteContent
-						record={{
-							// @ts-expect-error
-							author: {
-								avatar: author.avatar.value,
-								handle: author.handle.value,
-								displayName: author.displayName.value,
-							},
-							embeds: data.embed.value ? [data.embed.value!] : [],
-							value: {
-								createdAt: record.value.createdAt,
-								text: record.value.text,
-							},
-							editedAt: data.editedAt.value,
-						}}
-						mod={null}
-					/>
+					<ContentWarning ui={getModerationUI(causes(), ContextContentList)} ignoreMute innerClass="mt-2">
+						<EmbedQuoteContent
+							uid={props.uid}
+							// @ts-expect-error: only has what gets shown
+							record={{
+								author: {
+									avatar: author.avatar.value,
+									handle: author.handle.value,
+									displayName: author.displayName.value,
+									did: author.did,
+									labels: author.labels.value,
+								},
+								embeds: data.embed.value ? [data.embed.value!] : [],
+								value: {
+									createdAt: record.value.createdAt,
+									text: record.value.text,
+								},
+								editedAt: data.editedAt.value,
+							}}
+							causes={causes()}
+						/>
+					</ContentWarning>
 				);
 			}
 
