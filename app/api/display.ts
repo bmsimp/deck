@@ -13,6 +13,10 @@ export const renderListPurpose = (purpose: AppBskyGraphDefs.ListPurpose) => {
 	return ListPurposeLabels[purpose] ?? 'Unknown list';
 };
 
+export const renderPeopleCount = (count: number) => {
+	return count === 1 ? `1 person` : `${count} people`;
+};
+
 /** @deprecated */
 export const LabelNames: Record<string, string> = {
 	// system

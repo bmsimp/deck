@@ -23,6 +23,8 @@ export const LINK_QUOTE = 15;
 export const LINK_REPLY = 16;
 export const LINK_TAG = 17;
 export const LINK_POST_QUOTED_BY = 18;
+export const LINK_STARTER_PACK = 19;
+export const LINK_PROFILE_STARTER_PACKS = 20;
 
 export interface ExternalLinking {
 	type: typeof LINK_EXTERNAL;
@@ -107,6 +109,11 @@ export interface ProfileListsLinking {
 	actor: Did;
 }
 
+export interface ProfileStarterPacksLinking {
+	type: typeof LINK_PROFILE_STARTER_PACKS;
+	actor: Did;
+}
+
 export interface ProfileMessageLinking {
 	type: typeof LINK_PROFILE_MESSAGE;
 	actor: Did;
@@ -120,6 +127,12 @@ export interface QuoteLinking {
 
 export interface ReplyLinking {
 	type: typeof LINK_REPLY;
+	actor: Did;
+	rkey: string;
+}
+
+export interface StarterPackLinking {
+	type: typeof LINK_STARTER_PACK;
 	actor: Did;
 	rkey: string;
 }
@@ -144,9 +157,11 @@ export type Linking =
 	| ProfileFollowersLinking
 	| ProfileKnownFollowersLinking
 	| ProfileListsLinking
+	| ProfileStarterPacksLinking
 	| ProfileMessageLinking
 	| QuoteLinking
 	| ReplyLinking
+	| StarterPackLinking
 	| TagLinking
 	| PostQuotedByLinking;
 
