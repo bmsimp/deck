@@ -1,22 +1,16 @@
 import { type JSX, createRenderEffect, createSignal, lazy, untrack } from 'solid-js';
 
-import {
-	type InfiniteData,
-	createInfiniteQuery,
-	createMutation,
-	createQuery,
-	useQueryClient,
-} from '@mary/solid-query';
+import { createInfiniteQuery, createMutation, createQuery, useQueryClient } from '@mary/solid-query';
 
 import { updateNotificationsSeen } from '~/api/mutations/update-notifications-seen';
 import {
 	type NotificationsLatestResult,
-	type NotificationsPage,
 	filterNotificationSlices,
 	getNotifications,
 	getNotificationsKey,
 	getNotificationsLatest,
 	getNotificationsLatestKey,
+	isNotificationsStale,
 } from '~/api/queries/get-notifications';
 import { resetInfiniteData } from '~/api/utils/query';
 
@@ -36,13 +30,6 @@ import { usePaneContext } from '../PaneContext';
 
 const GenericPaneSettings = lazy(() => import('../settings/GenericPaneSettings'));
 const NotificationsPaneSettings = lazy(() => import('../settings/NotificationsPaneSettings'));
-
-const isNotificationsStale = (
-	listingData: InfiniteData<NotificationsPage> | undefined,
-	latestData: NotificationsLatestResult | undefined,
-) => {
-	return listingData && latestData?.cid ? latestData.cid !== listingData.pages[0].cid : false;
-};
 
 const NotificationsPane = () => {
 	const [isSettingsOpen, setIsSettingsOpen] = createSignal(false);
@@ -132,7 +119,7 @@ const NotificationsPane = () => {
 			if (length === 1) {
 				queryClient.setQueryData<NotificationsLatestResult>(
 					getNotificationsLatestKey(pane.uid),
-					(prev) => ({ ...prev!, cid: pages[0].cid }),
+					(prev) => ({ ...prev!, topId: pages[0].topId }),
 					{ updatedAt: untrack(() => notifications.dataUpdatedAt) },
 				);
 			}

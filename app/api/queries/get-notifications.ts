@@ -1,6 +1,7 @@
+import type { AppBskyNotificationListNotifications } from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
-import type { QueryFunctionContext as QC } from '@mary/solid-query';
+import type { InfiniteData, QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
 import {
@@ -64,11 +65,20 @@ export const filterNotificationSlices = (slices: NotificationSlice[], mask: numb
 	});
 };
 
+/**
+ * Identifies a notification by its URI and reason. Not its CID, which changes
+ * when the post is edited, and not its URI alone, which notifications can share:
+ * `unverified` has the URI of the `verified` it undoes.
+ */
+const getNotificationId = (notif: AppBskyNotificationListNotifications.Notification) => {
+	return `${notif.reason} ${notif.uri}`;
+};
+
 export interface NotificationsPage {
 	cursor: string | undefined;
 	slices: NotificationSlice[];
 	date: string | undefined;
-	cid: string | undefined;
+	topId: string | undefined;
 }
 
 export const getNotificationsKey = (uid: Did, limit: number = 30) => {
@@ -97,7 +107,7 @@ export const getNotifications = wrapInfiniteQuery(
 		const page: NotificationsPage = {
 			cursor: data.cursor,
 			slices: createNotificationSlices(notifications),
-			cid: first?.cid,
+			topId: first && getNotificationId(first),
 			date: first?.indexedAt,
 		};
 
@@ -106,7 +116,7 @@ export const getNotifications = wrapInfiniteQuery(
 );
 
 export interface NotificationsLatestResult {
-	cid: string | undefined;
+	topId: string | undefined;
 	read: boolean;
 }
 
@@ -132,8 +142,16 @@ export const getNotificationsLatest = async (ctx: QC<ReturnType<typeof getNotifi
 	if (notifications.length > 0) {
 		const notif = notifications[0];
 
-		return { cid: notif.cid, read: notif.isRead };
+		return { topId: getNotificationId(notif), read: notif.isRead };
 	}
 
-	return { cid: undefined, read: true };
+	return { topId: undefined, read: true };
+};
+
+/** Whether there are notifications newer than the ones the column is showing */
+export const isNotificationsStale = (
+	listingData: InfiniteData<NotificationsPage> | undefined,
+	latestData: NotificationsLatestResult | undefined,
+) => {
+	return listingData && latestData?.topId ? latestData.topId !== listingData.pages[0].topId : false;
 };
