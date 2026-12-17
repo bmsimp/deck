@@ -1,5 +1,8 @@
 import type { AppBskyActorDefs } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
+import * as TID from '@atcute/tid';
+
+import { dequal } from '~/utils/dequal';
 
 /**
  * Reading and editing the raw list of account preferences.
@@ -8,6 +11,8 @@ import type { Did } from '@atcute/lexicons';
  * return a full list: members that we don't use, don't recognise, or that carry
  * extra fields have to come out the other side unchanged.
  */
+
+export type MutedWord = AppBskyActorDefs.MutedWord;
 
 /** A member of the preferences list, possibly of a type we don't know about. */
 export interface RawPreference {
@@ -29,7 +34,7 @@ export interface AccountPreferences {
 	/** The adult content switch, off unless the account turned it on. */
 	adultContentEnabled: boolean;
 	/** Muted words, including expired ones. */
-	mutedWords: AppBskyActorDefs.MutedWord[];
+	mutedWords: MutedWord[];
 	/** Hide verification badges next to names. */
 	hideVerificationBadges: boolean;
 }
@@ -107,7 +112,7 @@ const isLabelerItem = (item: unknown): item is { did: Did } => {
 	return isObject(item) && typeof item.did === 'string';
 };
 
-const isMutedWord = (item: unknown): item is AppBskyActorDefs.MutedWord => {
+const isMutedWord = (item: unknown): item is MutedWord => {
 	return isObject(item) && typeof item.value === 'string' && Array.isArray(item.targets);
 };
 
@@ -277,6 +282,157 @@ export const setLabelVisibility = (
 		}
 
 		return next;
+	};
+};
+
+/** The choices that can be made about a muted word. */
+export interface MutedWordFields {
+	value: string;
+	/** Whether to look at tags only, rather than at the text as well */
+	tagsOnly: boolean;
+	/** Whether to leave out people that the account follows */
+	excludeFollowing: boolean;
+	/** ISO date, without one the word is muted until it's removed */
+	expiresAt?: string | undefined;
+}
+
+export const getMutedWordFields = (word: MutedWord): MutedWordFields => {
+	return {
+		value: word.value,
+		tagsOnly: !word.targets.includes('content'),
+		excludeFollowing: word.actorTarget === 'exclude-following',
+		expiresAt: word.expiresAt,
+	};
+};
+
+/** Same as Bluesky's SDK. Nothing might be left, such a word can't be muted. */
+export const sanitizeMutedWordValue = (value: string): string => {
+	return (
+		value
+			.trim()
+			// Tags are muted without their hash, but leave the emoji that starts with one
+			.replace(/^#(?!\ufe0f)/, '')
+			.replace(/\r|\n|\u00ad|\u2060|\u200d|\u200c|\u200b/g, '')
+	);
+};
+
+/** Words keep whatever we don't know about, `changes` only has what should be different. */
+const applyMutedWordFields = (word: MutedWord, changes: Partial<MutedWordFields>): MutedWord => {
+	const current = getMutedWordFields(word);
+	const next = { ...word };
+
+	const value = sanitizeMutedWordValue(changes.value ?? '');
+	if (value !== '' && changes.value !== current.value) {
+		next.value = value;
+	}
+
+	if (changes.tagsOnly !== undefined && changes.tagsOnly !== current.tagsOnly) {
+		const unknown = word.targets.filter((target) => target !== 'tag' && target !== 'content');
+		// Like the official app, which always has `tag` in here
+		next.targets = [...unknown, 'tag', ...(changes.tagsOnly ? [] : ['content'])];
+	}
+
+	if (changes.excludeFollowing !== undefined && changes.excludeFollowing !== current.excludeFollowing) {
+		next.actorTarget = changes.excludeFollowing ? 'exclude-following' : 'all';
+	}
+
+	if ('expiresAt' in changes) {
+		if (changes.expiresAt !== undefined) {
+			next.expiresAt = changes.expiresAt as MutedWord['expiresAt'];
+		} else {
+			delete next.expiresAt;
+		}
+	}
+
+	return next;
+};
+
+const getMutedWordItems = (prefs: RawPreference[]): unknown[] => {
+	return (prefs.findLast(isMutedWords)?.items as unknown[] | undefined) ?? [];
+};
+
+/**
+ * Older words have no ID and are found by their value. That includes ones that
+ * got an ID from another app since we last read them.
+ */
+const findMutedWordIndex = (items: unknown[], word: MutedWord): number => {
+	const findIndex = (predicate: (item: MutedWord) => boolean) => {
+		return items.findIndex((item) => isMutedWord(item) && predicate(item));
+	};
+
+	if (word.id) {
+		const index = findIndex((item) => item.id === word.id);
+
+		if (index !== -1) {
+			return index;
+		}
+	}
+
+	// Several can have the same value, prefer the one that's the same in everything
+	const index = findIndex((item) => dequal(item, word));
+
+	return index !== -1 ? index : findIndex((item) => item.value === word.value && (!item.id || !word.id));
+};
+
+/** Does nothing if there's nothing left of the value after {@link sanitizeMutedWordValue}. */
+export const addMutedWord = (fields: MutedWordFields): PreferencesEdit => {
+	// Has to be the same word each time that the edit is applied
+	const word = applyMutedWordFields(
+		{ id: TID.now(), value: '', targets: ['tag', 'content'], actorTarget: 'all' },
+		fields,
+	);
+
+	return (prefs) => {
+		const items = getMutedWordItems(prefs);
+
+		if (word.value === '' || items.some((item) => isMutedWord(item) && item.id === word.id)) {
+			return prefs;
+		}
+
+		return replaceSingle(prefs, TYPE_MUTED_WORDS, isMutedWords, { items: [...items, word] });
+	};
+};
+
+/** Saves the word with these changes, also if another app removed it in the meantime. */
+export const updateMutedWord = (word: MutedWord, changes: Partial<MutedWordFields>): PreferencesEdit => {
+	// Older words get an ID along the way, as they can't be found by a value that changes
+	const target = { ...word, id: word.id || TID.now() };
+
+	if (dequal(applyMutedWordFields(word, changes), word)) {
+		return (prefs) => prefs;
+	}
+
+	return (prefs) => {
+		const items = getMutedWordItems(prefs);
+
+		let index = items.findIndex((item) => isMutedWord(item) && item.id === target.id);
+		if (index === -1) {
+			index = findMutedWordIndex(items, word);
+		}
+
+		const existing = index !== -1 ? (items[index] as MutedWord) : target;
+		const next = applyMutedWordFields({ ...existing, id: existing.id || target.id }, changes);
+
+		if (dequal(next, existing) && index !== -1) {
+			return prefs;
+		}
+
+		return replaceSingle(prefs, TYPE_MUTED_WORDS, isMutedWords, {
+			items: index !== -1 ? items.with(index, next) : [...items, next],
+		});
+	};
+};
+
+export const removeMutedWord = (word: MutedWord): PreferencesEdit => {
+	return (prefs) => {
+		const items = getMutedWordItems(prefs);
+		const index = findMutedWordIndex(items, word);
+
+		if (index === -1) {
+			return prefs;
+		}
+
+		return replaceSingle(prefs, TYPE_MUTED_WORDS, isMutedWords, { items: items.toSpliced(index, 1) });
 	};
 };
 

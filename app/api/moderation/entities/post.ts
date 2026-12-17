@@ -8,6 +8,7 @@ import {
 } from '..';
 import type { SignalizedPost } from '../../stores/posts';
 import { unwrapPostEmbedText } from '../../utils/post';
+import { decideMutedWordModeration } from '../muted-words';
 
 import { moderateProfile } from './profile';
 
@@ -25,6 +26,7 @@ export const moderatePost = (post: SignalizedPost, opts: ModerationOptions) => {
 
 	decideLabelModeration(accu, TargetContent, labels, did, opts);
 	decideMutedKeywordModeration(accu, text, !!isFollowing, PreferenceWarn, opts);
+	decideMutedWordModeration(accu, did, { record, embed: post.embed.value, following: !!isFollowing }, opts);
 
 	return accu.concat(moderateProfile(author, opts));
 };

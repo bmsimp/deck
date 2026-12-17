@@ -32,6 +32,7 @@ import {
 	decideProfileLabelModeration,
 	getModerationUI,
 } from '../moderation';
+import { decideMutedWordModeration } from '../moderation/muted-words';
 import type { LanguagePreferences } from '../types';
 import { unwrapPostEmbedText } from '../utils/post';
 import { wrapInfiniteQuery } from '../utils/query';
@@ -431,6 +432,7 @@ const createLabelPostFilter = (opts?: ModerationOptions, profileDid?: Did): Post
 			}
 		}
 		decideMutedKeywordModeration(accu, text, isFollowing, PreferenceHide, opts);
+		decideMutedWordModeration(accu, author.did, { record, embed: post.embed, following: isFollowing }, opts);
 
 		const decision = getModerationUI(accu, ContextContentList);
 

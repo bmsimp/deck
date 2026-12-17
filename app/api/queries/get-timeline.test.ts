@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppBskyFeedDefs } from '@atcute/bluesky';
 
 import { DEFAULT_MODERATION_LABELER } from '../globals/defaults';
+import { type KeywordFilter, PreferenceHide } from '../moderation';
 import { createModerationOptions } from '../moderation/options';
+import { type MutedWord, parsePreferences } from '../preferences';
 
 import {
 	type TimelineParams,
@@ -168,5 +170,102 @@ describe('labels on the author', () => {
 
 	it('leave their posts on their own profile', async () => {
 		expect(await load({ type: 'profile', actor: DID, tab: 'media' })).toBe(1);
+	});
+});
+
+describe('muted words', () => {
+	const OTHER_UID = 'did:plc:otherotherotherotherothe';
+
+	const mute = (value: string, extra?: Partial<MutedWord>): MutedWord => {
+		return { value, targets: ['tag', 'content'], ...extra };
+	};
+
+	const load = async (
+		uid: typeof UID | typeof OTHER_UID,
+		words: MutedWord[],
+		keywords: KeywordFilter[] = [],
+		timeline: TimelineParams = params,
+	) => {
+		const prefs = parsePreferences([{ $type: 'app.bsky.actor.defs#mutedWordsPref', items: words }]);
+		const device = { keywords, hideReposts: [], tempMutes: {} };
+
+		const page = await getTimeline({
+			queryKey: getTimelineKey(uid, timeline),
+			signal: new AbortController().signal,
+			pageParam: undefined,
+			direction: 'forward',
+			meta: { moderation: createModerationOptions(uid, prefs, device, () => undefined) },
+		} as any);
+
+		return page.slices.flatMap((slice) => slice.items.map((item) => item.post.record.value.text));
+	};
+
+	const feed = () => [item('cats', ORIGINAL_CID), item('dogs', ORIGINAL_CID)];
+
+	it('hide posts only for the account that muted them', async () => {
+		server.feed = feed();
+
+		expect(await load(UID, [mute('cats')])).toEqual(['dogs']);
+		expect(await load(OTHER_UID, [mute('dogs')])).toEqual(['cats']);
+		expect(await load(OTHER_UID, [])).toEqual(['cats', 'dogs']);
+	});
+
+	it.each<TimelineParams>([
+		{
+			type: 'home',
+			algorithm: 'reverse-chronological',
+			showReplies: true,
+			showReposts: true,
+			showQuotes: true,
+		},
+		{ type: 'search', query: 'x', sort: 'top' },
+		{ type: 'profile', actor: DID, tab: 'media' },
+	])('hide posts in $type columns', async (timeline) => {
+		server.feed = feed();
+		expect(await load(UID, [mute('cats')], [], timeline)).toEqual(['dogs']);
+	});
+
+	it('bring posts back once they expire', async () => {
+		server.feed = feed();
+
+		const expiresAt = new Date(Date.now() - 1_000).toISOString();
+		expect(await load(UID, [mute('cats', { expiresAt })])).toEqual(['cats', 'dogs']);
+	});
+
+	it('can leave out people that the account follows', async () => {
+		const [followed, stranger] = feed();
+		followed.post.author.viewer = { following: `at://${UID}/app.bsky.graph.follow/1` };
+		server.feed = [followed, stranger];
+
+		const words = ['cats', 'dogs'].map((value) => mute(value, { actorTarget: 'exclude-following' }));
+		expect(await load(UID, words)).toEqual(['cats']);
+	});
+
+	it("never hide the account's own posts", async () => {
+		const [own, other] = feed();
+		own.post.author.did = UID;
+		server.feed = [own, other];
+
+		expect(await load(UID, [mute('cats'), mute('dogs')])).toEqual(['cats']);
+	});
+
+	it('work next to keyword filters, which still cover every account and own posts', async () => {
+		const filter: KeywordFilter = {
+			id: '1',
+			name: 'Filter',
+			pref: PreferenceHide,
+			match: 'dog',
+			noFollows: false,
+			expires: undefined,
+			matchers: [['dog', false]],
+		};
+
+		const [cats, dogs] = feed();
+		dogs.post.author.did = UID;
+		server.feed = [cats, dogs];
+
+		expect(await load(UID, [], [filter])).toEqual(['cats']);
+		expect(await load(OTHER_UID, [], [filter])).toEqual(['cats']);
+		expect(await load(UID, [mute('cats')], [filter])).toEqual([]);
 	});
 });

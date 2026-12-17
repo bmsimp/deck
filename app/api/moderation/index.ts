@@ -1,6 +1,8 @@
 import type { ComAtprotoLabelDefs } from '@atcute/atproto';
 import type { Did } from '@atcute/lexicons';
 
+import type { MutedWord } from '../preferences';
+
 type Label = ComAtprotoLabelDefs.Label;
 
 /** Ignore this label */
@@ -298,7 +300,7 @@ export interface MutedKeywordModerationCause extends BaseModerationCause {
 	t: typeof CauseMutedKeyword;
 	p: 6;
 
-	/** Name of keyword muting in effect */
+	/** Tells which keyword filter or muted word is in effect */
 	n: string;
 	/** User's set preference for this cause */
 	v: KeywordPreference;
@@ -373,6 +375,8 @@ export interface ModerationOptions extends DeviceModerationOptions {
 	adultContentEnabled: boolean;
 	/** Preferences for global-defined labels */
 	labels: LabelPreferenceMapping;
+	/** Words muted by the account, including expired ones */
+	mutedWords: MutedWord[];
 	/** Labelers that apply to the account, always includes Bluesky's own */
 	services: ModerationService[];
 }

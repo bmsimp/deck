@@ -82,8 +82,8 @@ const StatusNotice = ({ did }: { did: Did }) => {
 				<p class="min-w-0 grow basis-60">
 					<Switch>
 						<Match when={status() === 'defaults'}>
-							The preferences of @{getAccountHandle(did)} couldn't be read from Bluesky. They aren't applied
-							yet, and its columns use Bluesky's defaults.
+							The preferences of @{getAccountHandle(did)} couldn't be read from Bluesky. Its muted words and
+							label settings aren't applied yet, and its columns use Bluesky's defaults.
 						</Match>
 						<Match when={status() === 'incomplete'}>
 							Some labelers of @{getAccountHandle(did)} couldn't be read, so their labels aren't applied yet.

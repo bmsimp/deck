@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
 	type RawPreference,
 	addLabeler,
+	addMutedWord,
 	parsePreferences,
 	removeLabeler,
+	removeMutedWord,
+	sanitizeMutedWordValue,
 	setAdultContentEnabled,
 	setHideVerificationBadges,
 	setLabelVisibility,
+	updateMutedWord,
 } from './preferences';
 
 const LABELER = 'did:plc:labelerlabelerlabelerla';
@@ -130,12 +134,16 @@ describe('preference edits', () => {
 		['addLabeler', addLabeler(LABELER)],
 		['removeLabeler', removeLabeler(OTHER_LABELER)],
 		['setLabelVisibility', setLabelVisibility('porn', 'warn')],
+		['addMutedWord', addMutedWord({ value: 'new', tagsOnly: false, excludeFollowing: false })],
+		['updateMutedWord', updateMutedWord({ value: 'old', targets: ['tag'] }, { value: 'new' })],
+		['removeMutedWord', removeMutedWord({ value: 'old', targets: ['tag'] })],
 	])('%s keeps every other member unchanged and leaves its input alone', (_name, edit) => {
 		const list = [
 			...UNRELATED,
 			defs('labelersPref', { labelers: [{ did: OTHER_LABELER }] }),
 			label('spam', 'hide', LABELER),
 			label('porn', 'hide', LABELER),
+			defs('mutedWordsPref', { items: [{ value: 'old', targets: ['tag'] }] }),
 		];
 		const before = structuredClone(list);
 
@@ -204,5 +212,167 @@ describe('preference edits', () => {
 		expect(removeLabeler(OTHER_LABELER)(list)).toBe(list);
 		expect(setLabelVisibility('nudity', 'warn')(list)).toBe(list);
 		expect(setLabelVisibility('spam', undefined, LABELER)(list)).toBe(list);
+	});
+});
+
+describe('muted word edits', () => {
+	const words = (...items: unknown[]) => defs('mutedWordsPref', { items });
+
+	const ONE = { id: '1', value: 'one', targets: ['tag', 'content'], actorTarget: 'all', future: { a: [1] } };
+	const TWO = { id: '2', value: 'two', targets: ['tag', 'somewhere'], actorTarget: 'some-people', future: 2 };
+	const LEGACY = { value: 'legacy', targets: ['content'], future: 3 };
+
+	/** Things in the list that we can't read, but that aren't ours to throw away. */
+	const ODD = [{ text: 'from the future' }, null, 'what'];
+
+	it('adds a word in the form that Bluesky uses', () => {
+		const add = addMutedWord({ value: ' #Spoilers ', tagsOnly: false, excludeFollowing: false });
+		const [pref] = add([]);
+
+		expect(pref).toEqual(
+			words({ id: expect.any(String), value: 'Spoilers', targets: ['tag', 'content'], actorTarget: 'all' }),
+		);
+		expect((pref.items as any[])[0].id).not.toBe('');
+
+		const expiresAt = '2027-01-01T00:00:00.000Z';
+		expect(addMutedWord({ value: 'a', tagsOnly: true, excludeFollowing: true, expiresAt })([])).toEqual([
+			words({
+				id: expect.any(String),
+				value: 'a',
+				targets: ['tag'],
+				actorTarget: 'exclude-following',
+				expiresAt,
+			}),
+		]);
+	});
+
+	it('adds to the end and leaves what is there unchanged', () => {
+		const pref = { ...words(ONE, ...ODD, LEGACY), future: 4 };
+		const [next] = addMutedWord({ value: 'new', tagsOnly: false, excludeFollowing: false })([pref]);
+
+		expect(next).toEqual({
+			...pref,
+			items: [ONE, ...ODD, LEGACY, expect.objectContaining({ value: 'new' })],
+		});
+	});
+
+	it('gives the same result each time it is applied', () => {
+		const add = addMutedWord({ value: 'new', tagsOnly: false, excludeFollowing: false });
+
+		expect(add([])).toEqual(add([]));
+		expect(add(add([]))).toEqual(add([]));
+
+		const update = updateMutedWord(LEGACY, { value: 'renamed' });
+		const once = update([words(LEGACY)]);
+
+		expect(update(once)).toEqual(once);
+	});
+
+	it('changes only what was asked for', () => {
+		const list = [...UNRELATED, { ...words(ONE, ...ODD, TWO, LEGACY), future: 4 }];
+		const edit = (changes: Parameters<typeof updateMutedWord>[1]) => {
+			const next = updateMutedWord(TWO, changes)(list);
+
+			expect(next.slice(0, -1)).toEqual(UNRELATED);
+			expect(next.at(-1)).toEqual({
+				...words(ONE, ...ODD, expect.anything(), LEGACY),
+				future: 4,
+			});
+
+			return (next.at(-1)!.items as any[])[1 + ODD.length];
+		};
+
+		const expiresAt = '2027-01-01T00:00:00.000Z';
+
+		expect(edit({ value: 'three' })).toEqual({ ...TWO, value: 'three' });
+		expect(edit({ excludeFollowing: true })).toEqual({ ...TWO, actorTarget: 'exclude-following' });
+		expect(edit({ expiresAt })).toEqual({ ...TWO, expiresAt });
+		expect(edit({ tagsOnly: false })).toEqual({ ...TWO, targets: ['somewhere', 'tag', 'content'] });
+	});
+
+	it('can take the expiry off again, and go back to tags only', () => {
+		const word = { ...ONE, expiresAt: '2027-01-01T00:00:00.000Z' };
+
+		expect(updateMutedWord(word, { expiresAt: undefined })([words(word)])).toEqual([words(ONE)]);
+		expect(updateMutedWord(ONE, { tagsOnly: true })([words(ONE)])).toEqual([
+			words({ ...ONE, targets: ['tag'] }),
+		]);
+	});
+
+	it('keeps the old value when the new one has nothing in it', () => {
+		const list = [words(ONE)];
+		expect(updateMutedWord(ONE, { value: ' # ' })(list)).toBe(list);
+	});
+
+	it('goes by the ID, also when the word was changed elsewhere', () => {
+		const list = [words({ ...ONE, value: 'changed' }, { ...TWO, value: 'one' })];
+
+		expect(updateMutedWord(ONE, { excludeFollowing: true })(list)).toEqual([
+			words({ ...ONE, value: 'changed', actorTarget: 'exclude-following' }, { ...TWO, value: 'one' }),
+		]);
+		expect(removeMutedWord(ONE)(list)).toEqual([words({ ...TWO, value: 'one' })]);
+	});
+
+	it('goes by the value for older words, which get an ID once they are edited', () => {
+		const other = { ...LEGACY, value: 'other' };
+
+		expect(updateMutedWord(LEGACY, { value: 'renamed' })([words(other, LEGACY)])).toEqual([
+			words(other, { ...LEGACY, id: expect.any(String), value: 'renamed' }),
+		]);
+		expect(removeMutedWord(LEGACY)([words(other, LEGACY)])).toEqual([words(other)]);
+	});
+
+	it('finds an older word that another app gave an ID in the meantime', () => {
+		const list = [words({ ...LEGACY, id: 'given' })];
+
+		expect(updateMutedWord(LEGACY, { excludeFollowing: true })(list)).toEqual([
+			words({ ...LEGACY, id: 'given', actorTarget: 'exclude-following' }),
+		]);
+		expect(removeMutedWord(LEGACY)(list)).toEqual([words()]);
+	});
+
+	it('tells older words with the same value apart', () => {
+		const tag = { value: 'legacy', targets: ['tag'] };
+
+		expect(removeMutedWord(tag)([words(LEGACY, tag)])).toEqual([words(LEGACY)]);
+		expect(updateMutedWord(tag, { excludeFollowing: true })([words(LEGACY, tag)])).toEqual([
+			words(LEGACY, { ...tag, id: expect.any(String), actorTarget: 'exclude-following' }),
+		]);
+	});
+
+	it('saves an edited word even if it was removed elsewhere', () => {
+		expect(updateMutedWord(ONE, { excludeFollowing: true })([words(TWO)])).toEqual([
+			words(TWO, { ...ONE, actorTarget: 'exclude-following' }),
+		]);
+	});
+
+	it('returns the same list when there is nothing to change', () => {
+		const list = [words(ONE, LEGACY)];
+
+		expect(updateMutedWord(ONE, {})(list)).toBe(list);
+		expect(updateMutedWord(LEGACY, {})(list)).toBe(list);
+		expect(updateMutedWord(ONE, { value: 'one', tagsOnly: false, excludeFollowing: false })(list)).toBe(list);
+		expect(removeMutedWord(TWO)(list)).toBe(list);
+		expect(addMutedWord({ value: '#', tagsOnly: false, excludeFollowing: false })(list)).toBe(list);
+	});
+});
+
+// Cases and outcomes from the tests of Bluesky's SDK:
+// https://github.com/bluesky-social/atproto/blob/main/packages/api/src/agent-muted-words.test.ts
+describe('sanitizeMutedWordValue', () => {
+	it.each([
+		['#', ''],
+		['##', '#'],
+		['##hashtag', '#hashtag'],
+		['#\ufe0f\u20e3', '#\ufe0f\u20e3'],
+		['##\ufe0f\u20e3', '#\ufe0f\u20e3'],
+		["Bluesky's", "Bluesky's"],
+		['#\u200b', ''],
+		['#\u200bab', 'ab'],
+		['test value\n\r with newline', 'test value with newline'],
+		[' ', ''],
+		[' trim ', 'trim'],
+	])('turns %j into %j', (value, expected) => {
+		expect(sanitizeMutedWordValue(value)).toBe(expected);
 	});
 });

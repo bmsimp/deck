@@ -373,6 +373,11 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 										value: {
 											createdAt: record().createdAt,
 											text: record().text,
+											// Not shown, but muted words are looked for in these
+											tags: record().tags,
+											facets: record().facets,
+											langs: record().langs,
+											embed: record().embed,
 										},
 									}}
 								/>
