@@ -230,6 +230,38 @@ class SweepTest(unittest.TestCase):
         self.sweep()
         self.assertEqual(len(self.world.removed), 2)
 
+    def sweep_now(self):
+        """Run `--now`. Return (exit code, stdout text, stderr text)."""
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch("os.getcwd", lambda: MAIN), mock.patch("sys.stdin", io.StringIO("")), \
+                redirect_stdout(out), redirect_stderr(err):
+            code = hook.main(["--now"])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_now_ignores_the_throttle(self):
+        self.sweep()  # claims the 10-minute slot
+        self.world.add("gallery-embed")
+        self.world.add("open-one", pr_state="OPEN")
+        code, out, _ = self.sweep_now()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.world.removed, [wt_path("gallery-embed")])
+        self.assertIn("removed gallery-embed (PR #30)", out)
+        self.assertIn("kept open-one (PR #30 is open)", out)
+        self.assertTrue(self.pulled())
+
+    def test_now_leaves_the_throttle_slot_free(self):
+        self.sweep_now()
+        self.assertFalse(os.path.exists(self.stamp))
+
+    def test_now_reports_a_tool_error(self):
+        self.world.add("gallery-embed")
+        self.world.fail = "gh"
+        code, out, err = self.sweep_now()
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertIn("gh exploded", err)
+        self.assertEqual(self.world.removed, [])
+
     def test_tool_error_fails_open(self):
         for tool in ("gh", "orca", "git"):
             with self.subTest(tool=tool):

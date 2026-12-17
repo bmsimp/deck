@@ -20,6 +20,18 @@ When a PR merges, its Orca worktree and local branch should go, and the main che
 5. **Removes** what's left with `orca worktree rm --worktree path:<path> --force --delete-branch --json`. `--force` is there only to discard those caches and stop the retained worker terminals. If Orca keeps the local branch because it can't prove it merged, the hook deletes it with `git branch -D`. That's safe: the PR merged at exactly that commit.
 6. If it removed anything, and the main checkout is on `trunk` with no tracked changes, it runs `git pull --ff-only` there.
 
+## After you merge a PR
+
+Sweep right away, from the main checkout:
+
+```sh
+python -I .claude/hooks/sweep-merged-worktrees.py --now
+```
+
+The Stop hook alone can miss the last merge of a session: if a sweep ran less than 10 minutes earlier, the Stop after the merge is throttled, and the worktree stays until another session finishes a turn. `--now` ignores the throttle and doesn't use up its slot. It keeps everything the hook would keep, prints the full line (including routine keeps), and exits 1 with the error if `gh`, `git` or `orca` fails.
+
+It fast-forwards `trunk` only when it removed a worktree. Otherwise, run `git pull --ff-only` yourself.
+
 ## What you see
 
 The hook never blocks the Stop. It always exits 0 and never prints a `decision`.

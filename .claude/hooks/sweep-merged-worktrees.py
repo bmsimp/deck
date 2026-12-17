@@ -22,6 +22,7 @@ gh, git or orca error it prints a note to stderr and stops sweeping.
 
 Usage: python -I sweep-merged-worktrees.py             (reads the Stop JSON on stdin)
        python -I sweep-merged-worktrees.py --dry-run   (report only; no throttle, removes nothing)
+       python -I sweep-merged-worktrees.py --now       (sweep right away; no throttle. Run after merging a PR)
 """
 import hashlib
 import json
@@ -195,14 +196,14 @@ def dirt(path):
 
 # --- sweep ------------------------------------------------------------------
 
-def sweep(cwd, dry_run=False):
+def sweep(cwd, dry_run=False, now=False):
     """Return (removed, kept, notes), or None when throttled. Raises ToolError on any tool failure.
 
     `kept` lists (name, reason, notable). A notable keep is a merged PR whose
     worktree could not be removed, which a human may want to look at.
     """
     main = main_checkout(cwd)
-    if not dry_run and throttled(main):
+    if not (dry_run or now) and throttled(main):
         return None
     removed, skipped, notes = [], [], []
     worktrees = orca_json(["worktree", "list", "--repo", f"path:{main}"]).get("worktrees") or []
@@ -303,6 +304,14 @@ def main(argv=()):
     if "--dry-run" in argv:
         # Report what a sweep would remove, ignoring the throttle; remove nothing.
         print(summary(*sweep(os.getcwd(), dry_run=True)) or "Worktree sweep: nothing to report.")
+        return 0
+    if "--now" in argv:
+        # Run by hand after a merge, so report the result and any failure plainly.
+        try:
+            print(summary(*sweep(os.getcwd(), now=True)) or "Worktree sweep: nothing to report.")
+        except (ToolError, ValueError, KeyError, TypeError, AttributeError) as e:
+            print(f"Worktree sweep stopped: {e}", file=sys.stderr)
+            return 1
         return 0
     try:
         hook = json.load(sys.stdin)
