@@ -86,6 +86,11 @@ export const reaction = (value: string, sender: Did, createdAt = '2026-12-10T12:
 	createdAt,
 });
 
+/** Throw from an answer to fail with a named error */
+class FakeError {
+	constructor(readonly error: string) {}
+}
+
 export interface FakeRequest {
 	nsid: string;
 	params: Record<string, string>;
@@ -124,8 +129,75 @@ export const createFakeChatServer = () => {
 		return { items: items.slice(start, end), cursor: end < items.length ? '' + end : undefined };
 	};
 
+	const findConvo = (convoId: string) => {
+		const convo = server.convos.find((c) => c.id === convoId);
+		if (!convo) {
+			throw new FakeError('InvalidConvo');
+		}
+
+		return convo;
+	};
+
+	const groupInfo = (convo: ConvoView) => {
+		if (convo.kind?.$type !== 'chat.bsky.convo.defs#groupConvo') {
+			throw new FakeError('InvalidConvo');
+		}
+
+		return convo.kind;
+	};
+
+	const changed = (convo: ConvoView) => {
+		convo.rev = '' + (Number(convo.rev) + 1);
+		return { convo };
+	};
+
 	const answer = ({ nsid, params, input }: FakeRequest): unknown => {
 		switch (nsid) {
+			case 'chat.bsky.group.createGroup': {
+				const convo = group(`group${server.convos.length + 1}`, {
+					members: [groupMember(ME, 'owner'), ...input.members.map((did: Did) => groupMember(did))],
+				});
+
+				Object.assign(groupInfo(convo), { name: input.name, memberCount: input.members.length + 1 });
+				server.convos.push(convo);
+
+				return { convo };
+			}
+			case 'chat.bsky.group.editGroup': {
+				const convo = findConvo(input.convoId);
+				groupInfo(convo).name = input.name;
+
+				return changed(convo);
+			}
+			case 'chat.bsky.group.addMembers': {
+				const convo = findConvo(input.convoId);
+				const added = input.members.map((did: Did) => groupMember(did));
+
+				convo.members = [...convo.members, ...added];
+				groupInfo(convo).memberCount += added.length;
+
+				return { ...changed(convo), addedMembers: added };
+			}
+			case 'chat.bsky.group.removeMembers': {
+				const convo = findConvo(input.convoId);
+				const before = convo.members.length;
+
+				convo.members = convo.members.filter((m) => !input.members.includes(m.did));
+				groupInfo(convo).memberCount -= before - convo.members.length;
+
+				return changed(convo);
+			}
+			case 'chat.bsky.convo.lockConvo':
+			case 'chat.bsky.convo.unlockConvo': {
+				const convo = findConvo(input.convoId);
+				groupInfo(convo).lockStatus = nsid === 'chat.bsky.convo.lockConvo' ? 'locked' : 'unlocked';
+
+				return changed(convo);
+			}
+			case 'chat.bsky.convo.getConvoMembers': {
+				const { items, cursor } = paginate(findConvo(params.convoId).members, params);
+				return { members: items, cursor };
+			}
 			case 'chat.bsky.convo.listConvos': {
 				const matches = server.convos.filter((c) => !params.status || c.status === params.status);
 				const { items, cursor } = paginate(matches, params);
@@ -164,8 +236,19 @@ export const createFakeChatServer = () => {
 			case 'chat.bsky.convo.removeReaction': {
 				return { message: server.messages.find((m) => m.id === input.messageId) };
 			}
-			case 'chat.bsky.convo.acceptConvo':
 			case 'chat.bsky.convo.leaveConvo': {
+				const convo = server.convos.find((c) => c.id === input.convoId);
+				const self = convo?.members.find((m) => m.did === ME);
+				const isOwner =
+					self?.kind?.$type === 'chat.bsky.actor.defs#groupConvoMember' && self.kind.role === 'owner';
+
+				if (convo && isOwner && groupInfo(convo).lockStatus === 'unlocked') {
+					throw new FakeError('OwnerCannotLeave');
+				}
+
+				return { convoId: input.convoId, rev: '2' };
+			}
+			case 'chat.bsky.convo.acceptConvo': {
 				return { convoId: input.convoId, rev: '2' };
 			}
 		}
@@ -183,7 +266,19 @@ export const createFakeChatServer = () => {
 
 			server.requests.push(request);
 
-			const result = structuredClone(answer(request));
+			let result: unknown;
+			let error = server.error;
+
+			try {
+				result = structuredClone(answer(request));
+			} catch (err) {
+				if (!(err instanceof FakeError)) {
+					throw err;
+				}
+
+				error = err.error;
+			}
+
 			await server.before?.(request);
 
 			if (init.signal?.aborted) {
@@ -191,7 +286,7 @@ export const createFakeChatServer = () => {
 			}
 
 			if (server.failing.has(request.nsid) || result === undefined) {
-				return Response.json({ error: server.error, message: 'nope' }, { status: 400 });
+				return Response.json({ error, message: 'nope' }, { status: 400 });
 			}
 
 			return Response.json(result);

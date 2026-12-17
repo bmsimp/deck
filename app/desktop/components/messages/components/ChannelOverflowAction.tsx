@@ -14,10 +14,14 @@ import { Flyout } from '~/com/components/Flyout';
 
 import BlockIcon from '~/com/icons/baseline-block';
 import DoorOpenOutlinedIcon from '~/com/icons/outline-door-open';
+import InfoOutlinedIcon from '~/com/icons/outline-info';
 import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 import VolumeUpOutlinedIcon from '~/com/icons/outline-volume-up';
 
 import { useChatPane } from '../contexts/chat';
+import { ViewKind } from '../contexts/router';
+
+import { openLeaveGroupDialog } from './leave-group';
 
 const BlockConfirmDialog = lazy(() => import('~/com/components/dialogs/BlockConfirmDialog'));
 const ConfirmDialog = lazy(() => import('~/com/components/dialogs/ConfirmDialog'));
@@ -30,7 +34,7 @@ export interface ChannelOverflowAction {
 }
 
 const ChannelOverflowAction = (props: ChannelOverflowAction) => {
-	const { did, firehose, rpc, channels } = useChatPane();
+	const { did, firehose, rpc, channels, router } = useChatPane();
 
 	const convo = props.convo;
 	const onDeleteConfirm = props.onDeleteConfirm;
@@ -76,6 +80,19 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 						<span>{!isMuted() ? `Mute conversation` : `Unmute conversation`}</span>
 					</button>
 
+					<Show when={convo.isGroup}>
+						<button
+							onClick={() => {
+								close();
+								router.to({ kind: ViewKind.GROUP_DETAILS, id: convo.id });
+							}}
+							class={/* @once */ MenuItem()}
+						>
+							<InfoOutlinedIcon class={/* @once */ MenuItemIcon()} />
+							<span>Group details</span>
+						</button>
+					</Show>
+
 					<hr class="mx-2 my-1 border-divider" />
 
 					<Show
@@ -110,6 +127,12 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 						onClick={() => {
 							close();
 
+							if (convo.isGroup) {
+								// An open conversation closes itself once it's left
+								openLeaveGroupDialog({ convo, firehose, rpc }, () => channels.delete(convo.id));
+								return;
+							}
+
 							openModal(() => (
 								<ConfirmDialog
 									title="Leave this conversation?"
@@ -129,7 +152,7 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 						class={/* @once */ MenuItem()}
 					>
 						<DoorOpenOutlinedIcon class={/* @once */ MenuItemIcon()} />
-						<span>Leave this conversation</span>
+						<span>{convo.isGroup ? `Leave this group` : `Leave this conversation`}</span>
 					</button>
 				</div>
 			)}

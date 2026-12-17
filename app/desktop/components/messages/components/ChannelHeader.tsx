@@ -1,3 +1,5 @@
+import { Dynamic } from 'solid-js/web';
+
 import { IconButton } from '~/com/primitives/icon-button';
 
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
@@ -6,6 +8,7 @@ import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 
 import { useChannel } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
+import { ViewKind } from '../contexts/router';
 import { formatMemberCount, getChatName } from '../utils/chat';
 
 import ChannelOverflowAction from './ChannelOverflowAction';
@@ -25,7 +28,12 @@ const ChannelHeader = () => {
 				<ArrowLeftIcon />
 			</button>
 
-			<div class="flex min-w-0 grow items-center">
+			<Dynamic
+				component={convo.isGroup ? 'button' : 'div'}
+				title={convo.isGroup ? 'Group details' : undefined}
+				onClick={convo.isGroup ? () => router.to({ kind: ViewKind.GROUP_DETAILS, id: convo.id }) : undefined}
+				class="flex min-w-0 grow items-center rounded-md text-left"
+			>
 				<ConvoAvatar convo={convo} class="-ml-2 mr-3 h-6 w-6" />
 
 				<div class="flex min-w-0 flex-col gap-0.5">
@@ -52,7 +60,7 @@ const ChannelHeader = () => {
 						return <VolumeOffOutlinedIcon class="ml-1 shrink-0 text-sm text-muted-fg" />;
 					}
 				})()}
-			</div>
+			</Dynamic>
 
 			<div class="flex min-w-0 shrink-0 gap-1 empty:hidden">
 				<ChannelOverflowAction convo={convo} onDeleteConfirm={router.back}>

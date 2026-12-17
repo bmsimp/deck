@@ -7,6 +7,9 @@ export const enum ViewKind {
 	NEW_CHANNEL,
 	RESOLVE_CHANNEL,
 	SETTINGS,
+	NEW_GROUP,
+	GROUP_DETAILS,
+	ADD_GROUP_MEMBERS,
 }
 
 export type View =
@@ -15,6 +18,9 @@ export type View =
 	| { kind: ViewKind.CHANNEL; id: string }
 	| { kind: ViewKind.NEW_CHANNEL }
 	| { kind: ViewKind.RESOLVE_CHANNEL; members: Did[] }
-	| { kind: ViewKind.SETTINGS };
+	| { kind: ViewKind.SETTINGS }
+	| { kind: ViewKind.NEW_GROUP }
+	| { kind: ViewKind.GROUP_DETAILS; id: string }
+	| { kind: ViewKind.ADD_GROUP_MEMBERS; id: string };
 
 export type ViewParams<K extends ViewKind, V = View> = V extends { kind: K } ? Omit<V, 'kind'> : never;
