@@ -36,8 +36,13 @@ import {
 	useViewRouter,
 } from './settings-views/_router';
 
-const SettingsDialog = () => {
-	const [views, setViews] = createSignal<View[]>([{ type: VIEW_ACCOUNTS }]);
+export interface SettingsDialogProps {
+	/** Views to start with, the last one being shown. Expected to be static */
+	initialViews?: View[];
+}
+
+const SettingsDialog = ({ initialViews }: SettingsDialogProps) => {
+	const [views, setViews] = createSignal<View[]>(initialViews ?? [{ type: VIEW_ACCOUNTS }]);
 	const current = createMemo(() => views().at(-1)!);
 
 	const router: RouterState = {
