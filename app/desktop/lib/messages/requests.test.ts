@@ -16,7 +16,7 @@ import {
 	settle,
 } from './fake-chat-server';
 import { type ChatFirehose, createChatFirehose } from './firehose';
-import { acceptRequest, blockAndLeave, getInviter, leaveConvo } from './requests';
+import { acceptRequest, blockAndLeave, getReportedProfile, leaveConvo } from './requests';
 
 const pds = vi.hoisted(() => ({ records: [] as any[], fails: false }));
 
@@ -97,23 +97,23 @@ it('declines by leaving, without blocking anyone', async () => {
 
 describe('who a request is from', () => {
 	it('is the other person, or the owner of the group', () => {
-		expect(getInviter(request())?.did).toBe(ALICE);
+		expect(getReportedProfile(request())?.did).toBe(ALICE);
 
 		const members = [groupMember(BOB), groupMember(ALICE, 'owner'), groupMember(ME)];
-		expect(getInviter(mergeConvo(ME, group('g', { members })))?.did).toBe(ALICE);
+		expect(getReportedProfile(mergeConvo(ME, group('g', { members })))?.did).toBe(ALICE);
 	});
 
 	it('is nobody if the owner left, or the account is gone', () => {
 		const members = [groupMember(BOB), groupMember(ME)];
-		expect(getInviter(mergeConvo(ME, group('g', { members })))).toBeUndefined();
+		expect(getReportedProfile(mergeConvo(ME, group('g', { members })))).toBeUndefined();
 
 		const gone = member(ALICE, { handle: 'missing.invalid' });
-		expect(getInviter(mergeConvo(ME, direct('a', { members: [member(ME), gone] })))).toBeUndefined();
+		expect(getReportedProfile(mergeConvo(ME, direct('a', { members: [member(ME), gone] })))).toBeUndefined();
 	});
 });
 
 describe('blocking and leaving', () => {
-	const run = (convo: SignalizedConvo) => blockAndLeave(context(convo), getInviter(convo)!);
+	const run = (convo: SignalizedConvo) => blockAndLeave(context(convo), getReportedProfile(convo)!);
 
 	it('does both', async () => {
 		const convo = request();

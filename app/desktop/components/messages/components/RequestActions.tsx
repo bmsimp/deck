@@ -2,7 +2,7 @@ import { Show, createSignal, lazy } from 'solid-js';
 
 import { openModal } from '~/com/globals/modals';
 
-import { acceptRequest, blockAndLeave, getInviter, leaveConvo } from '~/desktop/lib/messages/requests';
+import { acceptRequest, blockAndLeave, getReportedProfile, leaveConvo } from '~/desktop/lib/messages/requests';
 
 import { Button } from '~/com/primitives/button';
 
@@ -24,8 +24,7 @@ const RequestActions = () => {
 	const [isPending, setIsPending] = createSignal(false);
 	const [error, setError] = createSignal<string>();
 
-	const inviter = () => getInviter(convo);
-	const canAccept = () => inviter() !== undefined && convo.lockStatus === 'unlocked';
+	const sender = () => getReportedProfile(convo);
 
 	const run = async (action: () => Promise<void>, failure: string) => {
 		setIsPending(true);
@@ -41,7 +40,7 @@ const RequestActions = () => {
 	};
 
 	const blockAndReport = () => {
-		const profile = inviter()!;
+		const profile = sender()!;
 		const name = getChatName(profile);
 
 		const onSent = async (): Promise<ReportFollowUp[]> => {
@@ -70,30 +69,31 @@ const RequestActions = () => {
 		<div class="border-t border-divider px-3 py-4">
 			<p class="text-sm font-bold">
 				{(() => {
-					const profile = inviter();
+					const profile = sender();
 
-					if (!profile) {
-						return `The person who sent this request is gone`;
+					if (convo.isGroup) {
+						return profile
+							? `You were invited to ${getChatName(profile)}'s group`
+							: `You were invited to this group`;
 					}
 
-					const name = getChatName(profile);
-					return convo.isGroup ? `${name} added you to this group` : `${name} wants to chat with you`;
+					return profile
+						? `${getChatName(profile)} wants to chat with you`
+						: `The person who sent this request is gone`;
 				})()}
 			</p>
 
-			<Show when={canAccept()}>
+			<Show when={convo.lockStatus === 'unlocked'}>
 				<p class="text-de text-muted-fg">Sending a message also accepts the request.</p>
 			</Show>
 
 			<fieldset disabled={isPending()} class="mt-3 flex flex-wrap gap-2">
-				<Show when={canAccept()}>
-					<button
-						onClick={() => run(() => acceptRequest(context), `Couldn't accept this request, try again.`)}
-						class={/* @once */ Button({ variant: 'primary' })}
-					>
-						Accept
-					</button>
-				</Show>
+				<button
+					onClick={() => run(() => acceptRequest(context), `Couldn't accept this request, try again.`)}
+					class={/* @once */ Button({ variant: 'primary' })}
+				>
+					Accept
+				</button>
 
 				<button
 					onClick={() => run(() => leaveConvo(context), `Couldn't decline this request, try again.`)}
@@ -102,7 +102,7 @@ const RequestActions = () => {
 					Decline
 				</button>
 
-				<Show when={inviter()}>
+				<Show when={sender()}>
 					<button onClick={blockAndReport} class={/* @once */ Button({ variant: 'outline' })}>
 						Block and report
 					</button>

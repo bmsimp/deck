@@ -91,6 +91,11 @@ export const createChannelListing = ({
 			});
 		};
 
+		const isInOtherList = (channelId: string) => {
+			const status = getCachedConvo(did, channelId)?.status.peek();
+			return status !== undefined && (status === 'request') !== isRequests;
+		};
+
 		const processFirehoseEvents = (channels: SignalizedConvo[], events: ChannelEvent[]) => {
 			const removedChannels = new Map<string, SignalizedConvo>();
 
@@ -175,7 +180,7 @@ export const createChannelListing = ({
 
 							removedChannels.delete(channelId);
 							moveToTop(convo);
-						} else {
+						} else if (!isInOtherList(channelId)) {
 							lookUp(channelId);
 						}
 

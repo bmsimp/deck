@@ -33,7 +33,10 @@ export class SignalizedConvo {
 	/** Who owns the group, if they're still in it */
 	owner: Signal<SignalizedProfile | undefined>;
 	kind: Signal<Convo['kind']>;
-	/** Whether the viewer has accepted this conversation, or it's still a request */
+	/**
+	 * Whether the viewer has accepted this conversation, or it's still a request.
+	 * Not known once they've left it.
+	 */
 	status: Signal<Convo['status']>;
 	muted: Signal<boolean>;
 	unread: Signal<boolean>;
@@ -57,6 +60,11 @@ export class SignalizedConvo {
 		this.unread = signal(convo.unreadCount > 0);
 		this.lastMessage = signal(convo.lastMessage);
 		this.disabled = signal(!!self.chatDisabled);
+	}
+
+	markAccepted(rev = this.rev) {
+		this.rev = maxRev(this.rev, rev);
+		this.status.value = 'accepted';
 	}
 
 	get group(): GroupConvo | undefined {
@@ -113,11 +121,15 @@ export const mergeConvo = (uid: Did, convo: Convo, key?: number) => {
 		val._key = key;
 		mergeProfile(uid, self, key);
 
-		val.rev = convo.rev;
+		// A response from before the viewer accepted can still come in after it
+		if (val.status.peek() !== 'accepted' || convo.status !== 'request' || convo.rev > val.rev) {
+			val.status.value = convo.status;
+		}
+
+		val.rev = maxRev(val.rev, convo.rev);
 		val.recipients.value = mapMembers(uid, convo.members, key);
 		val.owner.value = findOwner(uid, convo.members, key);
 		val.kind.value = convo.kind;
-		val.status.value = convo.status;
 		val.muted.value = convo.muted;
 		val.unread.value = convo.unreadCount > 0;
 		val.lastMessage.value = convo.lastMessage;
@@ -130,6 +142,8 @@ export const mergeConvo = (uid: Did, convo: Convo, key?: number) => {
 export const mergeConvoMember = (uid: Did, member: ConvoMember, key?: number): SignalizedProfile => {
 	return mergeProfile(uid, member as ConvoProfile, key);
 };
+
+const maxRev = (a: string, b: string) => (a > b ? a : b);
 
 const mapMembers = (uid: Did, members: ConvoMember[], key?: number): SignalizedProfile[] => {
 	return members.filter((m) => m.did !== uid).map((m) => mergeConvoMember(uid, m, key));

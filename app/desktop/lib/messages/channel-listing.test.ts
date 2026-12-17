@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { convos } from '~/api/stores/convo';
+import { convos, mergeConvo } from '~/api/stores/convo';
 
 import { type ChannelListing, type ChannelListingSource, createChannelListing } from './channel-listing';
 import { type ConvoRefresher, createConvoRefresher } from './convo-refresher';
@@ -125,6 +125,21 @@ describe('when a request is accepted', () => {
 		expect(ids(inbox)).toEqual(['b', 'a']);
 	});
 
+	it("doesn't turn back into a request when older data arrives late", async () => {
+		const before = direct('b', { status: 'request', rev: '1' });
+		server.convos = [before];
+		const requests = await open('requests');
+		const [convo] = requests.channels();
+
+		await receive({ ...accepted, rev: '2' });
+		mergeConvo(ME, before);
+		expect(convo.isRequest).toBe(false);
+
+		// They left since, and got a new request
+		mergeConvo(ME, { ...before, rev: '3' });
+		expect(convo.isRequest).toBe(true);
+	});
+
 	it("gets added to the inbox even if the request hasn't been loaded", async () => {
 		const inbox = await open('inbox');
 
@@ -185,6 +200,29 @@ describe('when something new comes in', () => {
 		expect(inbox.hasNew()).toBe(false);
 		expect(ids(requests)).toEqual(['b']);
 		expect(server.calls('chat.bsky.convo.getConvo')).toHaveLength(1);
+	});
+
+	it("doesn't look up conversations it knows to be in the other list", async () => {
+		server.convos = [direct('a'), direct('b', { status: 'request' })];
+		const inbox = await open('inbox');
+		const requests = await open('requests');
+
+		await receive(created('a', message('5', ALICE)), created('b', message('6', ALICE)));
+
+		expect(server.calls('chat.bsky.convo.getConvo')).toEqual([]);
+		expect([ids(inbox), ids(requests)]).toEqual([['a'], ['b']]);
+	});
+
+	it('shows a conversation as a request if it comes back after being left', async () => {
+		server.convos = [direct('a')];
+		const inbox = await open('inbox');
+		const requests = await open('requests');
+
+		firehose.emitter.emit('left', 'a');
+		server.convos = [direct('a', { status: 'request', rev: '5' })];
+		await receive(created('a', message('5', ALICE)));
+
+		expect([ids(inbox), ids(requests)]).toEqual([[], ['a']]);
 	});
 
 	it('puts a new message from an accepted conversation in the inbox', async () => {

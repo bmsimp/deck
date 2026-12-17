@@ -31,7 +31,7 @@ export const leaveConvo = async ({ rpc, firehose, convo }: ConvoActionContext): 
  * Who to report and block for a request: the other person, or the owner of the
  * group. Nobody if they're gone.
  */
-export const getInviter = (convo: SignalizedConvo): SignalizedProfile | undefined => {
+export const getReportedProfile = (convo: SignalizedConvo): SignalizedProfile | undefined => {
 	const profile = convo.isGroup ? convo.owner.value : convo.recipients.value[0];
 	return profile?.handle.value !== 'missing.invalid' ? profile : undefined;
 };

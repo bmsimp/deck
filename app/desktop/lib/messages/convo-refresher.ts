@@ -88,21 +88,32 @@ export const createConvoRefresher = ({ did, rpc, firehose }: ConvoRefresherOptio
 		return promise;
 	};
 
-	const markAccepted = (convoId: string) => {
+	const markAccepted = (convoId: string, rev?: string) => {
+		getCachedConvo(did, convoId)?.markAccepted(rev);
+	};
+
+	const markLeft = (convoId: string) => {
 		const convo = getCachedConvo(did, convoId);
 
 		if (convo) {
-			convo.status.value = 'accepted';
+			// It could come back as either a request or an accepted conversation
+			convo.status.value = undefined;
 		}
 	};
 
 	const cleanups = [
-		firehose.emitter.on('accepted', markAccepted),
+		firehose.emitter.on('accepted', (convoId) => markAccepted(convoId)),
+		firehose.emitter.on('left', markLeft),
 		firehose.emitter.on('read', (convoId, messageId) => void lastRead.set(convoId, messageId)),
 		firehose.emitter.on('event', (event) => {
 			switch (event.$type) {
 				case 'chat.bsky.convo.defs#logAcceptConvo': {
-					markAccepted(event.convoId);
+					markAccepted(event.convoId, event.rev);
+					break;
+				}
+
+				case 'chat.bsky.convo.defs#logLeaveConvo': {
+					markLeft(event.convoId);
 					break;
 				}
 
