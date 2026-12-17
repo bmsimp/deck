@@ -20,7 +20,7 @@ export const moderatePost = (post: SignalizedPost, opts: ModerationOptions) => {
 	const accu: ModerationCause[] = [];
 	const did = author.did;
 
-	const record = post.record.peek();
+	const record = post.record.value;
 	const text = record.text + unwrapPostEmbedText(record.embed);
 
 	decideLabelModeration(accu, TargetContent, labels, did, opts);
