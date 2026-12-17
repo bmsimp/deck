@@ -12,7 +12,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
 
-This repo is a fork: issues live on **`bmsimp/deck`** (`origin`), never on `mary-ext/skeetdeck` (`upstream`). `gh repo set-default bmsimp/deck` is configured for this clone; if you're in a fresh clone or worktree where it isn't, pass `-R bmsimp/deck` explicitly.
+This repo is a fork: issues live on **`bmsimp/deck`** (`origin`), never on `mary-ext/skeetdeck` (the `mary-ext` remote; its push URL is disabled). `gh repo set-default bmsimp/deck` is configured for this clone; if you're in a fresh clone or worktree where it isn't, pass `-R bmsimp/deck` explicitly.
 
 ## Pull requests as a triage surface
 

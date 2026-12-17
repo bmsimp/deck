@@ -158,7 +158,7 @@ cd app && ./scripts/publish-prod.sh
 
 ## Repo conventions
 
-- Read `CLAUDE.md` and `docs/agents/`. Issues go on **`bmsimp/deck`**, never on `mary-ext/skeetdeck` (the `upstream` remote). Never push to `upstream`.
+- Read `CLAUDE.md` and `docs/agents/`. Issues go on **`bmsimp/deck`**, never on `mary-ext/skeetdeck` (the `mary-ext` remote). Never push to `mary-ext`.
 - Use Conventional Commits (`type(scope): subject`) with the Co-Authored-By trailer.
 - Default branch is `trunk`.
 
