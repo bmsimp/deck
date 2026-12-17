@@ -13,7 +13,7 @@ When a PR merges, its Orca worktree and local branch should go, and the main che
    - the main worktree, or the worktree the session is in (the hook's `cwd`);
    - on a detached HEAD, or on `dev` or `trunk`;
    - the workspace of a worker dispatch that hasn't settled. Settled means `succeeded`, `failed`, `canceled`, `abandoned`, `stopped` or `blocked`; any other state counts as running. A finished worker keeps its terminal open (`terminalState: retained`), so terminal accounting alone isn't used;
-   - showing a live terminal (`liveTerminalCount > 0`) or an agent that isn't `done` in `orca worktree ps`;
+   - showing a live terminal (`liveTerminalCount > 0`) or an agent that isn't `done` in `orca worktree ps`. One unused terminal doesn't count, because Orca can open one in every new worktree. Unused means it's the worktree's only terminal and its screen (`orca terminal read`) shows nothing but a PowerShell prompt at the worktree's root. If it has any other output, or can't be read, the worktree is kept;
    - on a branch with no PR on `bmsimp/deck`, an open PR, or a PR closed unmerged (`gh pr list --head <branch> --state all`);
    - on a branch whose PR merged at a different commit than the local `HEAD`, so work was added after the merge;
    - dirty: `git status --porcelain` shows tracked changes, or untracked files other than install caches (`node_modules/`, `.pnpm-store/`, `node-compile-cache/`).
@@ -48,6 +48,8 @@ python -I .claude/hooks/sweep-merged-worktrees.py --dry-run
 
 ## Limits
 
+- Only a PowerShell prompt counts as unused. A Git Bash, WSL or customised prompt still keeps the worktree.
+- A session that moved into the worktree from another checkout may not show up in `orca worktree ps`. Another session's sweep can then remove the worktree after its PR merges. Uncommitted work still keeps it.
 - `worker-list` is scoped to the Run bound to the calling terminal, if there is one. Workers from other Runs are then invisible to it, but their agents still show as working in `orca worktree ps`, which the hook also checks.
 - A Stop takes a few seconds more when the throttle lets a sweep through (about 3 seconds with five worktrees, plus about 1 second per PR lookup). The hook's `timeout` is 180 seconds.
 
