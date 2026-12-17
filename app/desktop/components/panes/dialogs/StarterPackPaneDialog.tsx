@@ -162,7 +162,6 @@ const StarterPackPeople = ({ uid, list }: { uid: Did; list: string }) => {
 			hasNextPage={members.hasNextPage}
 			isFetchingNextPage={members.isFetching}
 			onEndReached={() => members.fetchNextPage()}
-			onRefresh={() => members.refetch()}
 		/>
 	);
 };

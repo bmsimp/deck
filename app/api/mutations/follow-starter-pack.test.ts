@@ -5,6 +5,7 @@ import type { Did } from '@atcute/lexicons';
 
 import { getCachedProfile } from '../stores/profiles';
 
+import { updateProfileFollow } from './follow-profile';
 import { createStarterPackFollower } from './follow-starter-pack';
 
 const UID = 'did:plc:mememememememememememe';
@@ -64,6 +65,10 @@ vi.mock('../globals/agent', () => ({
 					};
 				},
 				post: async (name: string, { input }: { input: { repo: string; writes: Write[] } }) => {
+					if (name === 'com.atproto.repo.deleteRecord') {
+						return { ok: true, status: 200, headers: new Headers(), data: {} };
+					}
+
 					expect(name).toBe('com.atproto.repo.applyWrites');
 					server.writes.push(input);
 
@@ -214,14 +219,55 @@ describe('following them', () => {
 		expect(dids(people).every(isFollowing)).toBe(true);
 	});
 
+	describe('opened again before Bluesky has caught up', () => {
+		const followAll = async () => {
+			const follower = createStarterPackFollower(UID, PACK);
+			const people = await follower.load();
+			await follower.follow(people);
+			return people;
+		};
+
+		beforeEach(() => {
+			server.members = createMembers(3);
+			server.indexing = false;
+		});
+
+		it('still knows who was followed', async () => {
+			const people = await followAll();
+
+			expect(await createStarterPackFollower(UID, PACK).load()).toEqual([]);
+			expect(people.every((profile) => !!profile.viewer.following.value)).toBe(true);
+		});
+
+		it('includes someone who was unfollowed in the meantime', async () => {
+			const people = await followAll();
+			await updateProfileFollow(people[1], false);
+
+			expect(dids(await createStarterPackFollower(UID, PACK).load())).toEqual([people[1].did]);
+		});
+
+		it('goes by what Bluesky says after a while', async () => {
+			vi.useFakeTimers();
+
+			try {
+				const people = await followAll();
+				vi.advanceTimersByTime(5 * 60_000);
+
+				expect(dids(await createStarterPackFollower(UID, PACK).load())).toEqual(dids(people));
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+	});
+
 	it('leaves out anyone who was followed some other way since', async () => {
 		server.members = createMembers(3);
 
 		const follower = createStarterPackFollower(UID, PACK);
 		const people = await follower.load();
 		people[1].viewer.following.value = `at://${UID}/app.bsky.graph.follow/1`;
-		await follower.follow(people);
 
+		expect(await follower.follow(people)).toBe(2);
 		expect(written()).toEqual([[people[0].did, people[2].did]]);
 	});
 

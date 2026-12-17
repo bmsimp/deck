@@ -8,6 +8,7 @@ import { chunked } from '~/utils/misc';
 
 import { multiagent } from '../globals/agent';
 import { type SignalizedProfile, mergeProfile } from '../stores/profiles';
+import { rememberFollow, restoreRecentFollow } from '../stores/recent-follows';
 import { getCurrentDate, waitForRatelimit } from '../utils/misc';
 
 const FOLLOW_COLLECTION = 'app.bsky.graph.follow';
@@ -35,10 +36,6 @@ const canFollow = ({ uid, did, viewer }: SignalizedProfile) => {
 };
 
 export const createStarterPackFollower = (uid: Did, pack: FollowableStarterPack) => {
-	// Bluesky takes a moment to know about new follows, so what it returns can't be
-	// relied on to leave these people out when running it again.
-	const followed = new Map<Did, ResourceUri>();
-
 	return {
 		/** Goes through the whole pack, and returns the people in it that the account could follow */
 		async load(signal?: AbortSignal): Promise<SignalizedProfile[]> {
@@ -57,9 +54,8 @@ export const createStarterPackFollower = (uid: Did, pack: FollowableStarterPack)
 
 				for (const { subject } of data.items) {
 					const profile = mergeProfile(uid, subject);
-					const following = profile.viewer.following;
 
-					following.value ||= followed.get(profile.did);
+					restoreRecentFollow(profile);
 					people.add(profile);
 				}
 
@@ -70,10 +66,11 @@ export const createStarterPackFollower = (uid: Did, pack: FollowableStarterPack)
 		},
 
 		/**
-		 * Follows the people returned by `load`. If it throws, the ones counted by
+		 * Follows the people returned by `load`, except for those who can't be followed
+		 * anymore, and returns how many were followed. If it throws, the ones counted by
 		 * `onProgress` were followed, and loading again returns the rest.
 		 */
-		async follow(people: SignalizedProfile[], onProgress?: (followed: number) => void): Promise<void> {
+		async follow(people: SignalizedProfile[], onProgress?: (followed: number) => void): Promise<number> {
 			const { rpc } = await multiagent.connect(uid);
 
 			const chunks = chunked(people.filter(canFollow), CHUNK_SIZE);
@@ -109,7 +106,7 @@ export const createStarterPackFollower = (uid: Did, pack: FollowableStarterPack)
 					const profile = chunk[j];
 					const uri: ResourceUri = `at://${uid}/${FOLLOW_COLLECTION}/${writes[j].rkey!}`;
 
-					followed.set(profile.did, uri);
+					rememberFollow(uid, profile.did, uri);
 					profile.viewer.following.value = uri;
 					profile.followersCount.value++;
 				}
@@ -121,6 +118,8 @@ export const createStarterPackFollower = (uid: Did, pack: FollowableStarterPack)
 					await waitForRatelimit(response.headers, CHUNK_SIZE * 3);
 				}
 			}
+
+			return count;
 		},
 	};
 };

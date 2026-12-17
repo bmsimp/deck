@@ -25,7 +25,7 @@ type State =
 	| { type: 'confirm'; people: SignalizedProfile[] }
 	| { type: 'following'; followed: number; total: number }
 	| { type: 'follow-error'; followed: number; total: number; error: unknown }
-	| { type: 'done'; total: number };
+	| { type: 'done'; followed: number };
 
 const FollowStarterPackDialog = (props: FollowStarterPackDialogProps) => {
 	const { close, disableBackdropClose } = useModalState();
@@ -63,12 +63,12 @@ const FollowStarterPackDialog = (props: FollowStarterPackDialogProps) => {
 		setState({ type: 'following', followed, total });
 
 		try {
-			await follower.follow(people, (count) => {
+			const count = await follower.follow(people, (count) => {
 				followed = count;
 				setState({ type: 'following', followed, total });
 			});
 
-			setState({ type: 'done', total });
+			setState({ type: 'done', followed: count });
 		} catch (error) {
 			console.error(error);
 			setState({ type: 'follow-error', followed, total, error });
@@ -194,9 +194,9 @@ const FollowStarterPackDialog = (props: FollowStarterPackDialogProps) => {
 					</Match>
 
 					<Match when={stateOf('done')} keyed>
-						{({ total }) => [
+						{({ followed }) => [
 							<div class={/* @once */ DialogBody()}>
-								<p class="text-sm">{`Followed ${renderPeopleCount(total)}.`}</p>
+								<p class="text-sm">{`Followed ${renderPeopleCount(followed)}.`}</p>
 							</div>,
 							renderActions('Close'),
 						]}
