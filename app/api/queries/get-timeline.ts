@@ -33,11 +33,13 @@ import {
 	getModerationUI,
 } from '../moderation';
 import { decideMutedWordModeration } from '../moderation/muted-words';
+import type { SearchFilters } from '../search-filters';
 import type { LanguagePreferences } from '../types';
 import { unwrapPostEmbedText } from '../utils/post';
 import { wrapInfiniteQuery } from '../utils/query';
 
 import _getDid from './_did';
+import { searchPosts } from './search-posts';
 
 export interface HomeTimelineParams {
 	type: 'home';
@@ -78,6 +80,7 @@ export interface SearchTimelineParams {
 	type: 'search';
 	query: string;
 	sort: 'top' | 'latest';
+	filters?: SearchFilters;
 }
 
 /** The account's bookmarks, newest first */
@@ -314,17 +317,14 @@ const fetchPage = async (
 			return data;
 		}
 	} else if (type === 'search') {
-		const data = await ok(
-			rpc.get('app.bsky.feed.searchPosts', {
-				signal: signal,
-				params: {
-					sort: params.sort,
-					q: params.query,
-					cursor: cursor,
-					limit: limit,
-				},
-			}),
-		);
+		const data = await searchPosts(rpc, {
+			query: params.query,
+			sort: params.sort,
+			filters: params.filters,
+			limit: limit,
+			cursor: cursor,
+			signal: signal,
+		});
 
 		return { cursor: data.cursor, feed: data.posts.map((view) => ({ post: view })) };
 	} else if (type === 'quote') {

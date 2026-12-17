@@ -1,7 +1,8 @@
 import * as v from '@badrap/valita';
 import emojiRegex from 'emoji-regex-xs';
 
-import type { Did } from '@atcute/lexicons';
+import type { ActorIdentifier, Did } from '@atcute/lexicons';
+import { isActorIdentifier } from '@atcute/lexicons/syntax';
 
 import {
 	type KeywordFilter,
@@ -26,6 +27,7 @@ import {
 	FILTER_UNVERIFIED,
 	FILTER_VERIFIED,
 } from '~/api/queries/get-notifications';
+import { getActiveSearchFilters } from '~/api/search-filters';
 
 import {
 	type DeckConfig,
@@ -37,6 +39,7 @@ import {
 	PANE_TYPE_PROFILE,
 	PANE_TYPE_SEARCH,
 	PANE_TYPE_THREAD,
+	PANE_TYPE_USER_SEARCH,
 	type PaneConfig,
 	PaneSize,
 	ProfilePaneTab,
@@ -64,6 +67,11 @@ const didString = v.string().assert((str): str is Did => DID_RE.test(str), `expe
 const handleString = v.string().assert((str) => HANDLE_RE.test(str), `expected handle`);
 const recordKeyString = v.string().assert((str) => RECORD_KEY_RE.test(str), `expected record key`);
 const tidString = v.string().assert((str) => TID_RE.test(str), `expected tid`);
+
+const isDay = (str: string): boolean => {
+	const date = new Date(str);
+	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === str;
+};
 
 const integer = v.number().assert((num) => Number.isSafeInteger(num) && num >= 0, `expected integer`);
 
@@ -165,10 +173,29 @@ const listPane = basePane.extend({
 	infoVisible: v.boolean(),
 });
 
+const actorString = v
+	.string()
+	.assert((str): str is ActorIdentifier => isActorIdentifier(str), `expected handle or did`);
+const dayString = v.string().assert(isDay, `expected date`);
+
 const searchPane = basePane.extend({
 	type: v.literal('search'),
 	query: v.string(),
 	sort: v.union(v.literal('top'), v.literal('latest')),
+	/** Missing from backups made before post searches had filters */
+	filters: v
+		.object({
+			authors: v.array(actorString).optional(),
+			mentions: v.array(actorString).optional(),
+			domains: v.array(v.string()).optional(),
+			since: dayString.optional(),
+			until: dayString.optional(),
+			languages: v.array(v.string()).optional(),
+			hasMedia: v.boolean().optional(),
+			hasVideo: v.boolean().optional(),
+			following: v.boolean().optional(),
+		})
+		.optional(),
 });
 
 const threadPane = basePane.extend({
@@ -183,6 +210,11 @@ const bookmarksPane = basePane.extend({
 	type: v.literal('bookmarks'),
 });
 
+const userSearchPane = basePane.extend({
+	type: v.literal('user-search'),
+	query: v.string(),
+});
+
 const pane = v.union(
 	homePane,
 	notificationPane,
@@ -192,6 +224,7 @@ const pane = v.union(
 	searchPane,
 	threadPane,
 	bookmarksPane,
+	userSearchPane,
 );
 
 type Pane = v.Infer<typeof pane>;
@@ -613,6 +646,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 
 				query: pane.query,
 				sort: pane.sort,
+				filters: getActiveSearchFilters(pane.filters),
 			};
 		}
 		case 'thread': {
@@ -638,6 +672,18 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				title: pane.title,
 				size: fromBackupSpecificPaneSize(pane.size),
 				uid: pane.uid,
+			};
+		}
+		case 'user-search': {
+			return {
+				type: PANE_TYPE_USER_SEARCH,
+
+				id: pane.id,
+				title: pane.title,
+				size: fromBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+
+				query: pane.query,
 			};
 		}
 	}
@@ -781,6 +827,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 
 				query: pane.query,
 				sort: pane.sort,
+				filters: getActiveSearchFilters(pane.filters),
 			};
 		}
 		case PANE_TYPE_THREAD: {
@@ -806,6 +853,18 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				title: pane.title,
 				size: toBackupSpecificPaneSize(pane.size),
 				uid: pane.uid,
+			};
+		}
+		case PANE_TYPE_USER_SEARCH: {
+			return {
+				type: 'user-search',
+
+				id: pane.id,
+				title: pane.title,
+				size: toBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+
+				query: pane.query,
 			};
 		}
 	}

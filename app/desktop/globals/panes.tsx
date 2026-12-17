@@ -1,5 +1,7 @@
 import type { Did } from '@atcute/lexicons';
 
+import type { SearchFilters } from '~/api/search-filters';
+
 export const PANE_TYPE_HOME = 'home';
 export const PANE_TYPE_NOTIFICATIONS = 'notifications';
 export const PANE_TYPE_PROFILE = 'profile';
@@ -8,6 +10,7 @@ export const PANE_TYPE_LIST = 'list';
 export const PANE_TYPE_SEARCH = 'search';
 export const PANE_TYPE_THREAD = 'thread';
 export const PANE_TYPE_BOOKMARKS = 'bookmarks';
+export const PANE_TYPE_USER_SEARCH = 'user-search';
 
 export type PaneType =
 	| typeof PANE_TYPE_HOME
@@ -17,7 +20,8 @@ export type PaneType =
 	| typeof PANE_TYPE_LIST
 	| typeof PANE_TYPE_SEARCH
 	| typeof PANE_TYPE_THREAD
-	| typeof PANE_TYPE_BOOKMARKS;
+	| typeof PANE_TYPE_BOOKMARKS
+	| typeof PANE_TYPE_USER_SEARCH;
 
 export const labelizePaneType = (type: PaneType) => {
 	switch (type) {
@@ -35,6 +39,8 @@ export const labelizePaneType = (type: PaneType) => {
 			return 'Thread';
 		case PANE_TYPE_BOOKMARKS:
 			return 'Bookmarks';
+		case PANE_TYPE_USER_SEARCH:
+			return 'User search';
 		default:
 			return 'N/A';
 	}
@@ -118,6 +124,8 @@ export interface SearchPaneConfig extends BasePaneConfig {
 	readonly type: typeof PANE_TYPE_SEARCH;
 	query: string;
 	sort: 'top' | 'latest';
+	/** Optional so existing columns need no migration */
+	filters?: SearchFilters;
 }
 
 export interface ThreadPaneConfig extends BasePaneConfig {
@@ -132,6 +140,11 @@ export interface BookmarksPaneConfig extends BasePaneConfig {
 	readonly type: typeof PANE_TYPE_BOOKMARKS;
 }
 
+export interface UserSearchPaneConfig extends BasePaneConfig {
+	readonly type: typeof PANE_TYPE_USER_SEARCH;
+	query: string;
+}
+
 export type PaneConfig =
 	| HomePaneConfig
 	| NotificationsPaneConfig
@@ -140,7 +153,8 @@ export type PaneConfig =
 	| CustomListPaneConfig
 	| SearchPaneConfig
 	| ThreadPaneConfig
-	| BookmarksPaneConfig;
+	| BookmarksPaneConfig
+	| UserSearchPaneConfig;
 
 export interface DeckConfig {
 	readonly id: string;

@@ -9,6 +9,7 @@ import {
 	PANE_TYPE_PROFILE,
 	PANE_TYPE_SEARCH,
 	PANE_TYPE_THREAD,
+	PANE_TYPE_USER_SEARCH,
 	type PaneConfig,
 	type PaneType,
 } from '../../globals/panes';
@@ -26,6 +27,7 @@ const components: Record<PaneType, Component> = {
 	[PANE_TYPE_SEARCH]: lazy(() => import('./views/SearchPane')),
 	[PANE_TYPE_THREAD]: lazy(() => import('./views/ThreadPane')),
 	[PANE_TYPE_BOOKMARKS]: lazy(() => import('./views/BookmarksPane')),
+	[PANE_TYPE_USER_SEARCH]: lazy(() => import('./views/UserSearchPane')),
 };
 
 const PaneRouter = (props: PaneRouterProps) => {
