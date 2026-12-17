@@ -48,6 +48,8 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 
 		const isTempMuted = () => isProfileTempMuted(getModerationOptions(profile.uid), did);
 		const isMuted = () => profile.viewer.muted.value;
+		const isMuteScoped = () =>
+			profile.viewer.mutedOnlyReposts.value || profile.viewer.mutedOnlyQuoteposts.value;
 		const isBlocked = () => profile.viewer.blocking.value;
 
 		const isRepostHidden = createMemo(() => {
@@ -146,7 +148,9 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 									const Icon = !isRepostHidden() ? RepeatOffIcon : RepeatIcon;
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
-								<span>{isRepostHidden() ? `Turn on reposts` : `Turn off reposts`}</span>
+								<span>
+									{isRepostHidden() ? `Show reposts in all accounts` : `Hide reposts in all accounts`}
+								</span>
 							</button>
 						)}
 
@@ -185,7 +189,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">
-									{isMuted() ? `Unmute user` : `Mute user`}
+									{isMuted() ? `Unmute user` : isMuteScoped() ? `Change mute` : `Mute user`}
 								</span>
 							</button>
 						)}

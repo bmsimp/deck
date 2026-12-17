@@ -52,6 +52,10 @@ export class SignalizedProfile {
 		readonly muted: Signal<ProfileViewer['muted']>;
 		// @todo: perhaps change this to reference SignalizedList?
 		readonly mutedByList: Signal<ProfileViewer['mutedByList']>;
+		/** Only someone's reposts are muted. False while `muted` is true */
+		readonly mutedOnlyReposts: Signal<ProfileViewer['mutedOnlyReposts']>;
+		/** Only someone's quote posts are muted. False while `muted` is true */
+		readonly mutedOnlyQuoteposts: Signal<ProfileViewer['mutedOnlyQuoteposts']>;
 		readonly blockedBy: Signal<ProfileViewer['blockedBy']>;
 		readonly blocking: Signal<ProfileViewer['blocking']>;
 		// @todo: perhaps change this to reference SignalizedList?
@@ -89,6 +93,8 @@ export class SignalizedProfile {
 		this.viewer = {
 			muted: signal(profile.viewer?.muted),
 			mutedByList: signal(profile.viewer?.mutedByList),
+			mutedOnlyReposts: signal(profile.viewer?.mutedOnlyReposts),
+			mutedOnlyQuoteposts: signal(profile.viewer?.mutedOnlyQuoteposts),
 			blockedBy: signal(profile.viewer?.blockedBy),
 			blocking: signal(profile.viewer?.blocking),
 			blockingByList: signal(profile.viewer?.blockingByList),
@@ -138,6 +144,8 @@ export const mergeProfile = (uid: Did, profile: Profile | ProfileBasic | Profile
 
 		val.viewer.muted.value = profile.viewer?.muted;
 		val.viewer.mutedByList.value = profile.viewer?.mutedByList;
+		val.viewer.mutedOnlyReposts.value = profile.viewer?.mutedOnlyReposts;
+		val.viewer.mutedOnlyQuoteposts.value = profile.viewer?.mutedOnlyQuoteposts;
 		val.viewer.blockedBy.value = profile.viewer?.blockedBy;
 		val.viewer.blocking.value = profile.viewer?.blocking;
 		val.viewer.blockingByList.value = profile.viewer?.blockingByList;
