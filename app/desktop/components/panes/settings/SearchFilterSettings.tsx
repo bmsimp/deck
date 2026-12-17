@@ -81,7 +81,11 @@ const SearchFilterSettings = () => {
 				/>
 
 				<div class="flex flex-col gap-2">
-					<DateField label="From date" value={filters().since} onChange={(next) => setFilter('since', next)} />
+					<DateField
+						label="From date"
+						value={filters().since}
+						onChange={(next) => setFilter('since', next)}
+					/>
 					<DateField label="To date" value={filters().until} onChange={(next) => setFilter('until', next)} />
 
 					<Show when={isBackwards()}>
@@ -183,6 +187,9 @@ const ListField = <T extends string>(props: ListFieldProps<T>) => {
 	const id = getUniqueId();
 	const [invalid, setInvalid] = createSignal<string[]>([]);
 
+	// Changing another filter would otherwise reset what's typed here, as the list is a new one by then
+	const text = createMemo(() => props.value?.join(' ') ?? '');
+
 	return (
 		<div class="flex flex-col gap-2">
 			<label for={id}>{props.label}</label>
@@ -191,7 +198,7 @@ const ListField = <T extends string>(props: ListFieldProps<T>) => {
 				id={id}
 				type="text"
 				autocomplete="off"
-				value={props.value?.join(' ') ?? ''}
+				value={text()}
 				placeholder={props.placeholder}
 				aria-invalid={invalid().length > 0}
 				aria-describedby={invalid().length > 0 ? `${id}-error` : undefined}
@@ -232,6 +239,7 @@ const DateField = (props: DateFieldProps) => {
 			<input
 				type="date"
 				min={MIN_DATE}
+				max="9999-12-31"
 				value={props.value ?? ''}
 				onChange={(ev) => {
 					// Also happens while it's still being typed
