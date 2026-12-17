@@ -1,7 +1,7 @@
 import type { AppBskyFeedGetTimeline, AppBskyFeedPost } from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 import type { Did, ResourceUri } from '@atcute/lexicons';
-import type { QueryFunctionContext as QC } from '@mary/solid-query';
+import type { InfiniteData, QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { assert } from '~/utils/misc';
 
@@ -83,12 +83,13 @@ export type TimelineParams =
 
 export interface TimelinePage {
 	cursor: string | undefined;
-	cid: string | undefined;
+	/** URI of the top post. Not its CID, which changes when the post is edited. */
+	topUri: string | undefined;
 	slices: TimelineSlice[];
 }
 
 export interface TimelineLatestResult {
-	cid: string | undefined;
+	topUri: string | undefined;
 }
 
 type PostRecord = AppBskyFeedPost.Main;
@@ -165,7 +166,7 @@ export const getTimeline = wrapInfiniteQuery(
 
 		const page: TimelinePage = {
 			cursor: timeline.cursor,
-			cid: feed.length > 0 ? feed[0].post.cid : undefined,
+			topUri: feed.length > 0 ? feed[0].post.uri : undefined,
 			slices: result,
 		};
 
@@ -185,7 +186,15 @@ export const getTimelineLatest = async (ctx: QC<ReturnType<typeof getTimelineLat
 	const timeline = await fetchPage(agent, params, 1, undefined, ctx);
 	const feed = timeline.feed;
 
-	return { cid: feed.length > 0 ? feed[0].post.cid : undefined };
+	return { topUri: feed.length > 0 ? feed[0].post.uri : undefined };
+};
+
+/// Whether there are posts newer than the ones the timeline is showing
+export const isTimelineStale = (
+	timelineData: InfiniteData<TimelinePage> | undefined,
+	latestData: TimelineLatestResult | undefined,
+) => {
+	return latestData?.topUri && timelineData ? latestData.topUri !== timelineData.pages[0].topUri : false;
 };
 
 //// Raw fetch
