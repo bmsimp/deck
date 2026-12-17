@@ -11,7 +11,8 @@ It keeps:
   - the main worktree and the caller's own worktree (the hook's cwd);
   - detached-HEAD worktrees, and worktrees on dev or trunk;
   - worktrees with a live terminal, a working agent, or an Orca worker
-    dispatch that has not settled;
+    dispatch that has not settled. One unused PowerShell terminal doesn't
+    count: Orca can open one in every new worktree;
   - worktrees whose PR is open, closed unmerged, missing, or merged at a
     different commit than the local HEAD (work added after the merge);
   - worktrees with tracked changes, or untracked files other than install
@@ -146,11 +147,32 @@ def activity():
         path = w.get("path")
         if not path:
             continue
-        if (w.get("liveTerminalCount") or 0) > 0:
-            busy[norm(path)] = "live terminal"
-        elif any((a.get("state") or "").lower() not in IDLE_AGENT_STATES for a in w.get("agents") or []):
+        if any((a.get("state") or "").lower() not in IDLE_AGENT_STATES for a in w.get("agents") or []):
             busy[norm(path)] = "agent working"
+        elif (w.get("liveTerminalCount") or 0) > 0 and not only_unused_terminal(path):
+            busy[norm(path)] = "live terminal"
     return busy
+
+
+def only_unused_terminal(path):
+    """True if the worktree's one terminal shows nothing but a PowerShell prompt at its root.
+
+    Any other output, a second terminal, or a failed lookup means it may be in use.
+    """
+    try:
+        listed = orca_json(["terminal", "list", "--worktree", f"path:{path}"])
+        terminals = listed.get("terminals") or []
+        if len(terminals) != 1 or listed.get("truncated"):
+            return False
+        screen = orca_json(["terminal", "read", "--terminal", terminals[0]["handle"]]).get("terminal") or {}
+        if screen.get("truncated") or screen.get("limited"):
+            return False
+        lines = [line.strip() for line in screen.get("tail") or [] if line.strip()]
+        if len(lines) != 1 or not (lines[0].startswith("PS ") and lines[0].endswith(">")):
+            return False
+        return norm(lines[0][len("PS "):-1]) == norm(path)
+    except (ToolError, ValueError, KeyError, TypeError, AttributeError):
+        return False
 
 
 def merged_pr(branch, head):

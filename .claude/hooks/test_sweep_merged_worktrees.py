@@ -39,6 +39,8 @@ class World:
         self.prs = {}
         self.workers = []
         self.ps = []
+        self.screens = {}  # normalized path -> one list of screen lines per terminal
+        self.read_extra = {}
         self.main_branch = "trunk"
         self.main_status = ""
         self.fail = None
@@ -62,6 +64,13 @@ class World:
             return {"worktrees": self.worktrees}
         if args[:2] == ["worktree", "ps"]:
             return {"worktrees": self.ps}
+        if args[:2] == ["terminal", "list"]:
+            path = hook.norm(args[3][len("path:"):])
+            return {"terminals": [{"handle": f"{path}#{i}"} for i in range(len(self.screens.get(path, [])))]}
+        if args[:2] == ["terminal", "read"]:
+            path, i = args[3].rsplit("#", 1)
+            return {"terminal": {"tail": self.screens[path][int(i)], "truncated": False, "limited": False,
+                                 **self.read_extra}}
         if args[:2] == ["orchestration", "worker-list"]:
             return {"workers": self.workers}
         if args[:2] == ["worktree", "rm"]:
@@ -175,6 +184,63 @@ class SweepTest(unittest.TestCase):
         out, err = self.sweep()
         self.assertEqual(self.world.removed, [])
         self.assertIn("busy (live terminal)", err)
+
+    def add_with_terminals(self, name, *screens, agents=()):
+        path = self.world.add(name)
+        self.world.ps.append({"path": path, "liveTerminalCount": len(screens), "agents": list(agents)})
+        self.world.screens[hook.norm(path)] = list(screens)
+        return path
+
+    def test_unused_terminal_is_removed(self):
+        path = self.add_with_terminals("unused", [f"PS {wt_path('unused')}>"])
+        out, _ = self.sweep()
+        self.assertEqual(self.world.removed, [path])
+        self.assertIn("removed unused (PR #30)", out["systemMessage"])
+
+    def test_used_terminals_are_kept(self):
+        prompt = f"PS {wt_path('busy')}>"
+        for label, screens in {
+            "command running": [[f"{prompt} pnpm dev"]],
+            "earlier output": [[f"{prompt} git status", "nothing to commit", prompt]],
+            "text typed at the prompt": [[f"{prompt} echo a > b>"]],
+            "another directory": [[f"PS {MAIN}>"]],
+            "not a prompt": [["Building..."]],
+            "blank screen": [[]],
+            "two unused terminals": [[prompt], [prompt]],
+        }.items():
+            with self.subTest(label):
+                if os.path.exists(self.stamp):
+                    os.remove(self.stamp)
+                self.world.worktrees, self.world.ps = self.world.worktrees[:1], []
+                self.add_with_terminals("busy", *screens)
+                _, err = self.sweep()
+                self.assertEqual(self.world.removed, [])
+                self.assertIn("busy (live terminal)", err)
+
+    def test_partly_read_terminal_is_kept(self):
+        self.add_with_terminals("busy", [f"PS {wt_path('busy')}>"])
+        self.world.read_extra = {"truncated": True}
+        self.sweep()
+        self.assertEqual(self.world.removed, [])
+
+    def test_unused_terminal_with_working_agent_is_kept(self):
+        self.add_with_terminals("busy", [f"PS {wt_path('busy')}>"], agents=[{"state": "working"}])
+        _, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("busy (agent working)", err)
+
+    def test_unreadable_terminal_is_kept_and_the_sweep_goes_on(self):
+        self.add_with_terminals("busy", [f"PS {wt_path('busy')}>"])
+        other = self.world.add("other")
+        orca = self.world.orca
+
+        def flaky(args):
+            if args[:2] == ["terminal", "read"]:
+                raise hook.ToolError("terminal gone")
+            return orca(args)
+        self.world.orca = flaky
+        self.sweep()
+        self.assertEqual(self.world.removed, [other])
 
     def test_working_agent_is_kept(self):
         path = self.world.add("busy")
