@@ -1,6 +1,9 @@
+import { Show, createSignal } from 'solid-js';
+
 import type { SignalizedConvo } from '~/api/stores/convo';
 
 import type { ChannelMessage } from '~/desktop/lib/messages/channel';
+import { getReactionError } from '~/desktop/lib/messages/reactions';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
@@ -8,8 +11,10 @@ import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import TimeAgo from '~/com/components/TimeAgo';
+import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
 
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
+import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions';
 
 import { useChannel } from '../contexts/channel';
 import { findMember, getChatName } from '../utils/chat';
@@ -17,6 +22,8 @@ import { formatChatReltime } from '../utils/intl';
 
 import JoinLinkCard from './JoinLinkCard';
 import MessageOverflowAction from './MessageOverflowAction';
+import MessageReactions from './MessageReactions';
+import ReplyPreview from './ReplyPreview';
 
 /** All props are expected to be static */
 export interface MessageItemProps {
@@ -42,6 +49,18 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 
 	const isDraft = isSender && item.rev === '';
 	const failure = isDraft && item.$failure;
+
+	const [reactionError, setReactionError] = createSignal<string>();
+
+	const react = async (value: string) => {
+		setReactionError();
+
+		try {
+			await channel.toggleReaction(item, value);
+		} catch (err) {
+			setReactionError(getReactionError(err));
+		}
+	};
 
 	return (
 		<div class={`px-3` + (tail ? ` mb-1.5` : ` mb-6`)}>
@@ -75,7 +94,7 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 				{isSender && (
 					<>
 						<div class="grow"></div>
-						<MessageAccessory item={item} draft={isDraft} />
+						<MessageAccessory item={item} draft={isDraft} onReact={react} />
 					</>
 				)}
 
@@ -87,6 +106,13 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 						(isDraft ? ` opacity-60` : ``)
 					}
 				>
+					{item.replyTo && (
+						<ReplyPreview
+							replyTo={item.replyTo}
+							class={`mb-1.5` + (isSender ? ` border-white/60` : ` border-muted-fg`)}
+						/>
+					)}
+
 					<div class="whitespace-pre-wrap break-words text-sm empty:hidden">
 						{(item.text || !joinLink) && (
 							<RichTextRenderer text={/* @once */ item.text} facets={/* @once */ item.facets} />
@@ -102,18 +128,36 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 
 				{!isSender && (
 					<>
-						<MessageAccessory item={item} />
+						<MessageAccessory item={item} onReact={react} />
 						<div class="grow"></div>
 					</>
 				)}
 			</div>
 
+			<MessageReactions
+				item={item}
+				onReact={react}
+				class={(isSender ? `justify-end` : ``) + (isAttributed ? ` pl-10` : ``)}
+			/>
+
+			<Show when={reactionError()}>
+				<p
+					class={
+						`mt-1.5 text-xs text-red-500` + (isSender ? ` text-right` : ``) + (isAttributed ? ` pl-10` : ``)
+					}
+				>
+					{reactionError()}
+				</p>
+			</Show>
+
 			{failure ? (
 				<div class="mt-1.5 text-right text-xs text-muted-fg">
-					<span class="text-red-500">Failed to send</span>
+					<span class="text-red-500">
+						{failure.isReplyTargetGone ? `The message you replied to is gone` : `Failed to send`}
+					</span>
 					<span class="px-1">·</span>
 					<button onClick={failure.retry} class="text-accent hover:underline">
-						Retry
+						{failure.isReplyTargetGone ? `Send without reply` : `Retry`}
 					</button>
 					<span class="px-1">·</span>
 					<button onClick={failure.remove} class="text-accent hover:underline">
@@ -146,17 +190,31 @@ export interface MessageAccessoryProps {
 	item: ChannelMessage;
 	/** Expected to be static */
 	draft?: boolean;
+	/** Expected to be static */
+	onReact: (value: string) => void;
 }
 
-const MessageAccessory = ({ item, draft }: MessageAccessoryProps) => {
+const MessageAccessory = ({ item, draft, onReact }: MessageAccessoryProps) => {
+	const { canSend } = useChannel();
+
 	return (
 		<div class="flex shrink-0 gap-1 px-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
 			{!draft ? (
-				<MessageOverflowAction item={item}>
-					<button title="Actions" class={/* @once */ IconButton({ color: 'muted' })}>
-						<MoreHorizIcon />
-					</button>
-				</MessageOverflowAction>
+				<>
+					<Show when={canSend()}>
+						<EmojiFlyout onPick={(emoji) => onReact(emoji.picked)}>
+							<button title="Add reaction" class={/* @once */ IconButton({ color: 'muted' })}>
+								<EmojiEmotionsOutlinedIcon />
+							</button>
+						</EmojiFlyout>
+					</Show>
+
+					<MessageOverflowAction item={item}>
+						<button title="Actions" class={/* @once */ IconButton({ color: 'muted' })}>
+							<MoreHorizIcon />
+						</button>
+					</MessageOverflowAction>
+				</>
 			) : (
 				<div class="w-8"></div>
 			)}

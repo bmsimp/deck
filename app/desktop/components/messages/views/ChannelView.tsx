@@ -4,6 +4,10 @@ import { ok } from '@atcute/client';
 
 import { type SignalizedConvo, getCachedConvo, mergeConvo } from '~/api/stores/convo';
 
+import { signal } from '~/utils/signals';
+
+import type { ChannelMessage } from '~/desktop/lib/messages/channel';
+
 import ChannelHeader from '../components/ChannelHeader';
 import ChannelMessages, { type ChannelMessagesRef } from '../components/ChannelMessages';
 import Composition from '../components/Composition';
@@ -12,7 +16,7 @@ import CompositionDisabled from '../components/CompositionDisabled';
 import CompositionLocked from '../components/CompositionLocked';
 import FirehoseIndicator from '../components/FirehoseStatus';
 import RequestActions from '../components/RequestActions';
-import { ChannelContext } from '../contexts/channel';
+import { ChannelContext, type ChannelState } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
 import type { ViewKind, ViewParams } from '../contexts/router';
 
@@ -69,6 +73,13 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 					});
 				};
 
+				const state: ChannelState = {
+					convo,
+					channel,
+					canSend: () => !convo.disabled.value && !isBlocking() && convo.lockStatus === 'unlocked',
+					replyTarget: signal<ChannelMessage | undefined>(undefined),
+				};
+
 				const handleKeyDown = (ev: KeyboardEvent) => {
 					if (!ev.defaultPrevented) {
 						if (ev.key === 'Escape') {
@@ -87,7 +98,7 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 
 				return (
 					<div onKeyDown={handleKeyDown} class="contents">
-						<ChannelContext.Provider value={{ convo, channel }}>
+						<ChannelContext.Provider value={state}>
 							<ChannelHeader />
 							<FirehoseIndicator />
 
