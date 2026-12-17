@@ -1,0 +1,114 @@
+import { build } from 'vite';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { oauthClientMetadata } from './oauth-client-metadata';
+
+const ENTRY = 'virtual:entry';
+
+/** Builds a tiny app with the plugin, as Cloudflare would for `branch`. */
+const buildOnBranch = async (branch: string | undefined) => {
+	vi.stubEnv('WORKERS_CI_BRANCH', branch);
+
+	// The plugin sets these on `process.env`; stubbing them restores them afterwards.
+	for (const name of ['CLIENT_ID', 'REDIRECT_URI', 'SCOPE', 'FALLBACK_SCOPE']) {
+		vi.stubEnv(`VITE_OAUTH_${name}`, undefined);
+	}
+
+	const result = await build({
+		configFile: false,
+		envFile: false,
+		logLevel: 'silent',
+		plugins: [
+			oauthClientMetadata(),
+			{
+				name: 'entry',
+				resolveId: (id) => (id === ENTRY ? id : undefined),
+				load: (id) =>
+					id === ENTRY
+						? `export const clientId = import.meta.env.VITE_OAUTH_CLIENT_ID;
+							export const redirectUri = import.meta.env.VITE_OAUTH_REDIRECT_URI;
+							export const scope = import.meta.env.VITE_OAUTH_SCOPE;`
+						: undefined,
+			},
+		],
+		build: {
+			write: false,
+			minify: false,
+			rollupOptions: { input: ENTRY, preserveEntrySignatures: 'strict' },
+		},
+	});
+
+	const { output } = result as Extract<typeof result, { output: unknown }>;
+
+	const asset = output.find((file) => file.fileName === 'oauth-client-metadata.json');
+	const chunk = output.find((file) => file.type === 'chunk');
+	if (asset?.type !== 'asset' || chunk?.type !== 'chunk') {
+		throw new Error(`build is missing the metadata file or the entry`);
+	}
+
+	const app = await import(`data:text/javascript,${encodeURIComponent(chunk.code)}`);
+
+	return { file: String(asset.source), app };
+};
+
+/** What `deck.rhinoautomator.com` served on 2026-12-17, byte for byte. */
+const PRODUCTION_FILE = `{
+	"client_id": "https://deck.rhinoautomator.com/oauth-client-metadata.json",
+	"client_name": "Skeetdeck",
+	"client_uri": "https://deck.rhinoautomator.com",
+	"redirect_uris": [
+		"https://deck.rhinoautomator.com/oauth/callback"
+	],
+	"scope": "atproto include:app.bsky.authFullApp?aud=did:web:api.bsky.app%23bsky_appview include:chat.bsky.authFullChatClient?aud=did:web:api.bsky.chat%23bsky_chat blob:image/* rpc:app.bsky.actor.getPreferences?aud=* rpc:app.bsky.actor.putPreferences?aud=* rpc:com.atproto.moderation.createReport?aud=* transition:generic transition:chat.bsky",
+	"grant_types": [
+		"authorization_code",
+		"refresh_token"
+	],
+	"response_types": [
+		"code"
+	],
+	"token_endpoint_auth_method": "none",
+	"application_type": "web",
+	"dpop_bound_access_tokens": true
+}
+`;
+
+afterEach(() => {
+	vi.unstubAllEnvs();
+});
+
+describe('OAuth client of a build', () => {
+	it('is the dev client on the dev branch', async () => {
+		const { file, app } = await buildOnBranch('dev');
+		const production = JSON.parse(PRODUCTION_FILE);
+
+		expect(JSON.parse(file)).toEqual({
+			...production,
+			client_id: 'https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json',
+			client_name: 'Skeetdeck (dev)',
+			client_uri: 'https://dev-deck.simpson-brian-m.workers.dev',
+			redirect_uris: ['https://dev-deck.simpson-brian-m.workers.dev/oauth/callback'],
+		});
+		expect(app.clientId).toBe('https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json');
+		expect(app.redirectUri).toBe('https://dev-deck.simpson-brian-m.workers.dev/oauth/callback');
+	});
+
+	it.each([
+		['trunk', 'trunk'],
+		['a feature branch', 'feat/dev-signin'],
+		['no branch', undefined],
+	])('is the production client on %s', async (_name, branch) => {
+		const { file, app } = await buildOnBranch(branch);
+
+		expect(file).toBe(PRODUCTION_FILE);
+		expect(app.clientId).toBe('https://deck.rhinoautomator.com/oauth-client-metadata.json');
+		expect(app.redirectUri).toBe('https://deck.rhinoautomator.com/oauth/callback');
+	});
+
+	it('requests the same scopes on both', async () => {
+		const dev = await buildOnBranch('dev');
+		const trunk = await buildOnBranch('trunk');
+
+		expect(dev.app.scope).toBe(trunk.app.scope);
+	});
+});
