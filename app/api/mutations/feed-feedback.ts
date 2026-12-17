@@ -12,7 +12,7 @@ export interface FeedFeedbackTarget {
 	/** URI of the feed */
 	feed: string;
 	/** DID of the service that runs the feed, not of the account that made it */
-	service: string;
+	service: Did;
 	/** URI of the post */
 	post: string;
 	feedContext: string | undefined;
