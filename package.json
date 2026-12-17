@@ -16,7 +16,8 @@
 			"solid-js@1.9.10": "patches/solid-js@1.9.10.patch",
 			"solid-textarea-autosize@0.0.5": "patches/solid-textarea-autosize@0.0.5.patch",
 			"vite-plugin-pwa@1.1.0": "patches/vite-plugin-pwa@1.1.0.patch",
-			"workbox-precaching@7.3.0": "patches/workbox-precaching@7.3.0.patch"
+			"workbox-precaching@7.3.0": "patches/workbox-precaching@7.3.0.patch",
+			"@atcute/oauth-browser-client@6.0.1": "patches/@atcute__oauth-browser-client@6.0.1.patch"
 		},
 		"overrides": {
 			"hasown": "npm:@nolyfill/hasown@latest",

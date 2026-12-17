@@ -35,6 +35,8 @@ Check that CI on `trunk` and the Cloudflare production build succeeded, then loa
 
 Roll back to the previous version in the Cloudflare dashboard (Workers > `deck` > Deployments). That is quickest, but the next push to `trunk` deploys over it. Then fix `dev` and release again, or revert the release on `trunk` with a PR. After reverting on `trunk`, revert that revert on `dev` before the next release, or the reverted changes won't ship again.
 
+**Never roll back past the first release that made the live site a confidential OAuth client** (the release that includes bmsimp/deck#43). Older builds are public clients, and every account that has refreshed its session since would be signed out on its next refresh. Rolling back to a later release is fine. See `docs/adr/0003-confidential-oauth-client.md`.
+
 ## Hotfixes
 
 For something broken in production that can't wait for what's on `dev`: branch from `trunk`, open a PR to `trunk`, and Brian merges it. Then bring it back with a PR from `trunk` to `dev`.

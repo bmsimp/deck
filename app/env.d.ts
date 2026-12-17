@@ -18,6 +18,8 @@ interface ImportMetaEnv {
 	readonly VITE_OAUTH_REDIRECT_URI: string;
 	readonly VITE_OAUTH_SCOPE: string;
 	readonly VITE_OAUTH_FALLBACK_SCOPE: string;
+	/** Where to get client assertions from, or empty if the client is public. */
+	readonly VITE_OAUTH_CLIENT_ASSERTION_URL: string;
 
 	// readonly VITE_GIT_SOURCE: string;
 	// readonly VITE_GIT_COMMIT: string;

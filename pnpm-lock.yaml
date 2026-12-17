@@ -9,6 +9,9 @@ overrides:
   string.prototype.matchall: npm:@nolyfill/string.prototype.matchall@latest
 
 patchedDependencies:
+  '@atcute/oauth-browser-client@6.0.1':
+    hash: 2sn7tij5l2wbdtpy6jkbht4itu
+    path: patches/@atcute__oauth-browser-client@6.0.1.patch
   '@tanstack/query-core@5.17.19':
     hash: awbultf4ireponibwpeauh7wxm
     path: patches/@tanstack__query-core@5.17.19.patch
@@ -76,7 +79,7 @@ importers:
         version: 3.0.0
       '@atcute/oauth-browser-client':
         specifier: ^6.0.1
-        version: 6.0.1(@atcute/identity-resolver@3.0.1(@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3)
+        version: 6.0.1(patch_hash=2sn7tij5l2wbdtpy6jkbht4itu)(@atcute/identity-resolver@3.0.1(@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3)
       '@atcute/password-session':
         specifier: ^2.0.0
         version: 2.0.0(@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3)
@@ -3230,7 +3233,7 @@ snapshots:
     dependencies:
       '@atcute/uint8array': 1.2.1
 
-  '@atcute/oauth-browser-client@6.0.1(@atcute/identity-resolver@3.0.1(@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3)':
+  '@atcute/oauth-browser-client@6.0.1(patch_hash=2sn7tij5l2wbdtpy6jkbht4itu)(@atcute/identity-resolver@3.0.1(@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3)':
     dependencies:
       '@atcute/client': 6.0.0(@atcute/lexicons@3.0.0)(typescript@5.9.3)
       '@atcute/identity-resolver': 3.0.1(@atcute/identity@3.0.1(@atcute/lexicons@3.0.0)(typescript@5.9.3))(@atcute/lexicons@3.0.0)(typescript@5.9.3)

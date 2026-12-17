@@ -1,0 +1,16 @@
+diff --git a/dist/agents/server-agent.js b/dist/agents/server-agent.js
+index f0bdefc563fa75bbcb07d497087c98eba6c1ac5a..f1fbcf052b8dc608ac59f0adb4d538d85ab5bf49 100644
+--- a/dist/agents/server-agent.js
++++ b/dist/agents/server-agent.js
+@@ -19,7 +19,10 @@ export class OAuthServerAgent {
+         if (!url) {
+             throw new Error(`no endpoint for ${endpoint}`);
+         }
+-        if ((endpoint === 'token' || endpoint === 'pushed_authorization_request') &&
++        // patched: confidential clients must authenticate to the revocation endpoint too
++        if ((endpoint === 'token' ||
++            endpoint === 'pushed_authorization_request' ||
++            endpoint === 'revocation') &&
+             fetchClientAssertion !== undefined) {
+             const sign = createDpopProofSigner(this.#dpopKey);
+             const assertion = await fetchClientAssertion({
