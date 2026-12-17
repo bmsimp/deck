@@ -97,6 +97,14 @@ export class LabelerDefinitions {
 	async refresh(dids: Did[]): Promise<void> {
 		// Before reading, as others can be added while that's going on
 		this.#write(dids, false);
+		batch(() => {
+			for (const [did, entry] of this.#entries) {
+				if (!dids.includes(did)) {
+					entry.value.value = undefined;
+				}
+			}
+		});
+
 		await this.#fetch(dids.filter((did) => !this.#entry(did).loading));
 
 		this.#updatedAt.value = this.#now();

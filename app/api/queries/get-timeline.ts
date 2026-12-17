@@ -1,4 +1,9 @@
-import type { AppBskyFeedGetTimeline, AppBskyFeedPost } from '@atcute/bluesky';
+import type {
+	AppBskyEmbedRecord,
+	AppBskyFeedDefs,
+	AppBskyFeedGetTimeline,
+	AppBskyFeedPost,
+} from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 import type { Did, ResourceUri } from '@atcute/lexicons';
 import type { InfiniteData, QueryFunctionContext as QC } from '@mary/solid-query';
@@ -384,6 +389,20 @@ const createInvalidReplyFilter = (): PostFilter => {
 	};
 };
 
+/** The post that's being quoted, if there's one that we can see. */
+const getQuotedPost = (
+	embed: AppBskyFeedDefs.PostView['embed'],
+): AppBskyEmbedRecord.ViewRecord | undefined => {
+	const record =
+		embed?.$type === 'app.bsky.embed.record#view'
+			? embed.record
+			: embed?.$type === 'app.bsky.embed.recordWithMedia#view'
+				? embed.record.record
+				: undefined;
+
+	return record?.$type === 'app.bsky.embed.record#viewRecord' ? record : undefined;
+};
+
 /** @param profileDid Whose profile this is, as labels on the account shouldn't leave its own profile empty */
 const createLabelPostFilter = (opts?: ModerationOptions, profileDid?: Did): PostFilter | undefined => {
 	if (!opts) {
@@ -403,6 +422,13 @@ const createLabelPostFilter = (opts?: ModerationOptions, profileDid?: Did): Post
 		decideLabelModeration(accu, TargetContent, post.labels, author.did, opts);
 		if (author.did !== profileDid) {
 			decideProfileLabelModeration(accu, author.labels, author.did, opts);
+
+			// Quoting something doesn't get around its labels
+			const quote = getQuotedPost(post.embed);
+			if (quote) {
+				decideLabelModeration(accu, TargetContent, quote.labels, quote.author.did, opts);
+				decideProfileLabelModeration(accu, quote.author.labels, quote.author.did, opts);
+			}
 		}
 		decideMutedKeywordModeration(accu, text, isFollowing, PreferenceHide, opts);
 

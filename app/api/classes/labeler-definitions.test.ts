@@ -125,6 +125,16 @@ describe('LabelerDefinitions', () => {
 		expect(createTab().get(B)).toEqual(create(B));
 	});
 
+	it('stores a labeler again that was forgotten before', async () => {
+		const { createTab } = setup();
+		const tab = createTab();
+		await tab.ensure([A, B]);
+		await tab.refresh([A]);
+		await tab.ensure([B]);
+
+		expect(createTab().get(B)).toEqual(create(B));
+	});
+
 	it('keeps what it has if an update fails', async () => {
 		const { env, createTab } = setup();
 		const tab = createTab();

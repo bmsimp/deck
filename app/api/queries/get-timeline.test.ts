@@ -105,17 +105,34 @@ describe('isTimelineStale', () => {
 });
 
 describe('labels on the author', () => {
-	const load = async (params: TimelineParams) => {
-		const labeled = item('labeled', ORIGINAL_CID);
-		labeled.post.author.labels = [
-			{
-				src: DEFAULT_MODERATION_LABELER,
-				uri: DID,
-				val: 'porn',
-				cts: '2026-12-16T10:00:00.000Z',
-			},
-		];
-		server.feed = [labeled];
+	const label = {
+		src: DEFAULT_MODERATION_LABELER,
+		uri: DID,
+		val: 'porn',
+		cts: '2026-12-16T10:00:00.000Z',
+	} as const;
+
+	const labeled = () => {
+		const post = item('labeled', ORIGINAL_CID);
+		post.post.author.labels = [label];
+		return post;
+	};
+
+	const quoting = (withMedia: boolean, quoted: object) => {
+		const post = item('quote', ORIGINAL_CID);
+		const record = {
+			$type: 'app.bsky.embed.record#view',
+			record: { $type: 'app.bsky.embed.record#viewRecord', ...quoted },
+		};
+
+		post.post.embed = (
+			withMedia ? { $type: 'app.bsky.embed.recordWithMedia#view', record, media: {} } : record
+		) as any;
+		return post;
+	};
+
+	const load = async (params: TimelineParams, post = labeled()) => {
+		server.feed = [post];
 
 		const device = { keywords: [], hideReposts: [], tempMutes: {} };
 		const page = await getTimeline({
@@ -132,6 +149,14 @@ describe('labels on the author', () => {
 	it('hide their posts from feeds', async () => {
 		expect(await load(params)).toBe(0);
 		expect(await load({ type: 'search', query: 'x', sort: 'top' })).toBe(0);
+	});
+
+	it.each([false, true])('hide posts that quote them (with media: %s)', async (withMedia) => {
+		const author = { did: 'did:plc:quotedquotedquotedquoted', handle: 'quoted.test' };
+
+		expect(await load(params, quoting(withMedia, { author }))).toBe(1);
+		expect(await load(params, quoting(withMedia, { author: { ...author, labels: [label] } }))).toBe(0);
+		expect(await load(params, quoting(withMedia, { author, labels: [label] }))).toBe(0);
 	});
 
 	it('leave their posts on their own profile', async () => {

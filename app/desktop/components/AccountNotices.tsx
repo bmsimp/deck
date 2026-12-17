@@ -11,6 +11,7 @@ import {
 	getMissingLabelers,
 	isLabelerLimitReached,
 } from '~/api/moderation/options';
+import type { ModerationStatus } from '~/api/moderation/status';
 import { addLabeler } from '~/api/preferences';
 import { formatQueryError } from '~/api/utils/misc';
 
@@ -54,19 +55,20 @@ const StatusNotice = ({ did }: { did: Did }) => {
 
 	// The server only sends labels from labelers that we asked for, and posts that
 	// the defaults hide aren't kept around. So what's on screen has to be loaded
-	// again after adding a labeler, or once the preferences are known after all.
-	createEffect((prev: { defaults: boolean; labelers: Did[] } | undefined) => {
+	// again after adding a labeler, or once we know more than we did before.
+	createEffect((prev: { status: ModerationStatus; labelers: Did[] } | undefined) => {
 		const current = status();
 
 		if (current === 'loading' || current === 'signed-out') {
 			return prev;
 		}
 
-		const next = { defaults: current === 'defaults', labelers: labelers() };
+		const next = { status: current, labelers: labelers() };
 
 		if (
 			prev &&
-			((prev.defaults && !next.defaults) || next.labelers.some((labeler) => !prev.labelers.includes(labeler)))
+			((prev.status !== 'ready' && prev.status !== next.status) ||
+				next.labelers.some((labeler) => !prev.labelers.includes(labeler)))
 		) {
 			resetAccountQueries(did);
 		}

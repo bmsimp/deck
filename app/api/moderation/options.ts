@@ -100,10 +100,14 @@ export const createModerationOptions = (
 	device: DeviceModerationOptions,
 	getLabeler: (did: Did) => ModerationService | undefined,
 ): ModerationOptions => {
+	const labels = toPreferenceMapping(prefs?.labels);
+	// Content can still have the old name, while preferences only go by the new one
+	labels.gore = labels['graphic-media'];
+
 	return {
 		uid: uid,
 		adultContentEnabled: prefs?.adultContentEnabled ?? false,
-		labels: toPreferenceMapping(prefs?.labels),
+		labels: labels,
 		services: getAccountLabelers(prefs).map((did) => ({
 			...(getLabeler(did) ?? createUnknownLabeler(did)),
 			prefs: toPreferenceMapping(prefs?.labelerLabels[did]),

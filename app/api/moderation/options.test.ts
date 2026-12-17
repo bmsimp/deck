@@ -184,6 +184,15 @@ describe('the adult content switch', () => {
 		expect(look(opts, 'sexual')).toEqual(HIDDEN);
 	});
 
+	it.each([
+		['ignore', SHOWN],
+		['hide', HIDDEN],
+	])('has gore follow graphic-media when that is set to %s', (visibility, expected) => {
+		const opts = createOptions(ALICE, [ADULT_ON, setLabel('graphic-media', visibility)]);
+
+		expect(look(opts, 'gore')).toEqual(expected);
+	});
+
 	it('never keeps people from their own posts', () => {
 		expect(look(createOptions(AUTHOR, []), 'porn')).toEqual(WARNED);
 	});
