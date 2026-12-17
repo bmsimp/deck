@@ -29,6 +29,12 @@ A feed, list or the Following timeline that one account keeps in its Bluesky pre
 A saved feed that the account shows as a tab in the official app.
 _Avoid_: Favorite feed
 
+### Posts
+
+**Edit history**:
+The versions of a post that Bluesky accepted, from the original to the current one.
+_Avoid_: Version history, revisions
+
 ### Composing
 
 **Hidden tag**:

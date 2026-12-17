@@ -154,7 +154,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 			<div class="mb-3 text-sm text-muted-fg">
 				<span>{formatAbsDateTime(record.value.createdAt)}</span>
-				<EditedMarker editedAt={post.editedAt.value} />
+				<EditedMarker editedAt={post.editedAt.value} post={post} />
 			</div>
 
 			<hr class="border-divider" />

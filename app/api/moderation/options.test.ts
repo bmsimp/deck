@@ -24,7 +24,7 @@ import {
 	decideLabelModeration,
 	getModerationUI,
 } from '.';
-import { moderatePost } from './entities/post';
+import { moderatePost, moderatePostVersion } from './entities/post';
 import { decideQuote } from './entities/quote';
 import {
 	MAX_LABELERS,
@@ -313,6 +313,40 @@ describe('muted words', () => {
 
 		// Someone who opens a post wants to read it, same as for keyword filters
 		expect(getModerationUI(moderate(ALICE, [muted]), ContextContentView).b).toEqual([]);
+	});
+
+	it('cover an earlier version of an edited post by its own text and alt text', () => {
+		const record = (text: string, alt = '') => ({
+			$type: 'app.bsky.feed.post',
+			text,
+			createdAt: '2026-12-16T10:00:00.000Z',
+			embed: {
+				$type: 'app.bsky.embed.images',
+				images: [
+					{ alt, image: { $type: 'blob', ref: { $link: 'bafkreib' }, mimeType: 'image/png', size: 1 } },
+				],
+			},
+		});
+
+		const post = mergePost(ALICE, {
+			uri: `at://${AUTHOR}/app.bsky.feed.post/edited`,
+			cid: 'cid',
+			author,
+			record: record('no more of that'),
+			indexedAt: '2026-12-16T10:00:00.000Z',
+			editedAt: '2026-12-16T10:02:00.000Z',
+		} as any);
+
+		const opts = createOptions(ALICE, [muted]);
+
+		expect(coversOf(moderatePost(post, opts))).toEqual([]);
+		expect(coversOf(moderatePostVersion(post, record('huge spoilers') as any, opts))).toMatchObject(COVERED);
+		expect(coversOf(moderatePostVersion(post, record('a picture', 'spoilers') as any, opts))).toMatchObject(
+			COVERED,
+		);
+		expect(coversOf(moderatePostVersion(post, record('no more of that') as any, opts))).toEqual([]);
+		// The current version wasn't touched
+		expect(post.record.value.text).toBe('no more of that');
 	});
 
 	it('cover quotes, going by everything that is in them', () => {
