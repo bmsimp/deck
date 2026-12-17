@@ -95,3 +95,7 @@ _Avoid_: Temporary mute
 
 **Hidden reposter**:
 Someone whose reposts, but not their own posts, are hidden in every account's timelines. It is a device setting.
+
+**Scoped mute**:
+A mute that hides only someone's reposts, only their quote posts, or both, for one account. Bluesky stores it, so it also applies in other Bluesky apps.
+_Avoid_: Partial mute, hidden reposter

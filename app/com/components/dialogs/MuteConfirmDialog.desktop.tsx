@@ -1,23 +1,35 @@
-import { createEffect, createSignal } from 'solid-js';
+import { createEffect, createSignal, untrack } from 'solid-js';
 
 import type { AppBskyGraphDefs } from '@atcute/bluesky';
 import { type InfiniteData, createQuery, useQueryClient } from '@mary/solid-query';
 
 import { getAccountHandle, multiagent } from '~/api/globals/agent.ts';
-import { updateProfileMute } from '~/api/mutations/mute-profile.ts';
+import {
+	type ProfileMute,
+	getProfileMute,
+	isMutingQuoteposts,
+	isMutingReposts,
+	toProfileMute,
+	updateProfileMute,
+} from '~/api/mutations/mute-profile.ts';
 import { getInitialProfile, getProfile, getProfileKey } from '~/api/queries/get-profile.ts';
 import type { TimelinePage, getTimelineKey } from '~/api/queries/get-timeline.ts';
 import type { SignalizedProfile } from '~/api/stores/profiles.ts';
-import { produceTimelineFilter } from '~/api/updaters/timeline-filter.ts';
+import { produceTimelineFilter, removeScopedMutedPosts } from '~/api/updaters/timeline-filter.ts';
 import { formatQueryError } from '~/api/utils/misc.ts';
+
+import { getUniqueId } from '~/utils/misc';
 
 import SwitchAccountAction from '~/desktop/components/flyouts/SwitchAccountAction.tsx';
 
 import { closeModal } from '../../globals/modals.tsx';
 import { Button } from '../../primitives/button.ts';
 import { DialogActions, DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog.ts';
+import { ListBox, ListBoxItemReadonly } from '../../primitives/list-box.ts';
 import CircularProgress from '../CircularProgress.tsx';
 import { EmbedListContent } from '../embeds/EmbedList.tsx';
+import Checkbox from '../inputs/Checkbox.tsx';
+import Radio from '../inputs/Radio.tsx';
 
 import DialogOverlay from './DialogOverlay.tsx';
 import type { MuteConfirmDialogProps } from './MuteConfirmDialog.tsx';
@@ -62,6 +74,10 @@ const MuteConfirmDialog = (props: MuteConfirmDialogProps) => {
 						const mutedByList = profile.viewer.mutedByList.value;
 						if (mutedByList) {
 							return renderMutedByListDialog(profile, mutedByList);
+						}
+
+						if (profile.viewer.muted.value) {
+							return renderUnmuteDialog(profile);
 						}
 
 						return renderMuteConfirmDialog(profile);
@@ -138,21 +154,57 @@ const renderMutedByListDialog = (profile: SignalizedProfile, list: ListViewBasic
 	);
 };
 
+const renderUnmuteDialog = (profile: SignalizedProfile) => {
+	return (
+		<div class="contents">
+			<div class={/* @once */ DialogHeader()}>
+				<h1 class={/* @once */ DialogTitle()}>{`Unmute @${profile.handle.value}?`}</h1>
+			</div>
+
+			<div class={/* @once */ DialogBody({ padded: true, class: 'flex flex-col gap-4' })}>
+				<p class="text-sm">Their posts will be allowed to show in your timeline.</p>
+			</div>
+
+			<div class={/* @once */ DialogActions()}>
+				<button onClick={closeModal} class={/* @once */ Button({ variant: 'ghost' })}>
+					Cancel
+				</button>
+				<button
+					onClick={() => {
+						closeModal();
+						updateProfileMute(profile, 'none');
+					}}
+					class={/* @once */ Button({ variant: 'primary' })}
+				>
+					Unmute
+				</button>
+			</div>
+		</div>
+	);
+};
+
 const renderMuteConfirmDialog = (profile: SignalizedProfile) => {
 	const queryClient = useQueryClient();
+	const radioName = getUniqueId();
 
-	const muted = () => profile.viewer.muted.value;
+	// The choice starts from the mute as it was when the dialog opened, and is then the user's to change.
+	const initial = untrack(() => getProfileMute(profile));
+	const isScoped = initial !== 'none';
 
-	const handleConfirm = () => {
-		const next = !muted();
+	const [everything, setEverything] = createSignal(!isScoped);
+	const [reposts, setReposts] = createSignal(isMutingReposts(initial));
+	const [quoteposts, setQuoteposts] = createSignal(isMutingQuoteposts(initial));
+
+	const choice = (): ProfileMute => (everything() ? 'everything' : toProfileMute(reposts(), quoteposts()));
+
+	const handleConfirm = (next: ProfileMute) => {
+		const uid = profile.uid;
+		const did = profile.did;
 
 		closeModal();
 		updateProfileMute(profile, next);
 
-		if (next) {
-			const uid = profile.uid;
-			const did = profile.did;
-
+		if (next === 'everything') {
 			const updateTimeline = produceTimelineFilter(did);
 
 			queryClient.setQueriesData<InfiniteData<TimelinePage>>(
@@ -172,27 +224,53 @@ const renderMuteConfirmDialog = (profile: SignalizedProfile) => {
 					return updateTimeline(data);
 				},
 			);
+		} else if (next !== 'none') {
+			removeScopedMutedPosts(queryClient, uid, did, next);
 		}
 	};
+
+	const scope = (label: string, checked: () => boolean, setChecked: (next: boolean) => void) => (
+		<label class={ListBoxItemReadonly}>
+			<span class="grow font-medium">{label}</span>
+			<Checkbox
+				checked={checked()}
+				onInput={(ev) => {
+					setChecked(ev.target.checked);
+					setEverything(false);
+				}}
+			/>
+		</label>
+	);
 
 	return (
 		<div class="contents">
 			<div class={/* @once */ DialogHeader()}>
-				<h1
-					class={/* @once */ DialogTitle()}
-				>{`${!muted() ? `Mute` : `Unmute`} @${profile.handle.value}?`}</h1>
+				<h1 class={/* @once */ DialogTitle()}>
+					{isScoped ? `Change mute for @${profile.handle.value}` : `Mute @${profile.handle.value}?`}
+				</h1>
 			</div>
 
 			<div class={/* @once */ DialogBody({ padded: true, class: 'flex flex-col gap-4' })}>
-				<p class="text-sm">
-					{!muted() ? (
-						<>
-							Their posts will no longer show up in your timeline, but it will still allow them to see your
-							posts and follow you.
-						</>
-					) : (
-						<>Their posts will be allowed to show in your timeline.</>
-					)}
+				<div class={ListBox}>
+					<label class={ListBoxItemReadonly}>
+						<span class="grow font-medium">Everything</span>
+						<Radio name={radioName} checked={everything()} onInput={() => setEverything(true)} />
+					</label>
+					<label class={ListBoxItemReadonly}>
+						<span class="grow font-medium">Only some posts</span>
+						<Radio name={radioName} checked={!everything()} onInput={() => setEverything(false)} />
+					</label>
+				</div>
+
+				<div class={ListBox}>
+					{scope(`Reposts`, () => !everything() && reposts(), setReposts)}
+					{scope(`Quote posts`, () => !everything() && quoteposts(), setQuoteposts)}
+				</div>
+
+				<p class="text-sm text-muted-fg">
+					{everything()
+						? `Their posts will no longer show up in your timeline, but they can still see your posts and follow you.`
+						: `The posts you pick won't show in your home timeline, feeds or lists. Bluesky keeps this mute, so it also applies in other Bluesky apps.`}
 				</p>
 			</div>
 
@@ -200,14 +278,17 @@ const renderMuteConfirmDialog = (profile: SignalizedProfile) => {
 				<button onClick={closeModal} class={/* @once */ Button({ variant: 'ghost' })}>
 					Cancel
 				</button>
+				{isScoped && (
+					<button onClick={() => handleConfirm('none')} class={/* @once */ Button({ variant: 'outline' })}>
+						Unmute
+					</button>
+				)}
 				<button
-					onClick={() => {
-						closeModal();
-						handleConfirm();
-					}}
+					disabled={choice() === 'none'}
+					onClick={() => handleConfirm(choice())}
 					class={/* @once */ Button({ variant: 'primary' })}
 				>
-					{!muted() ? `Mute` : `Unmute`}
+					{isScoped ? `Save` : `Mute`}
 				</button>
 			</div>
 		</div>

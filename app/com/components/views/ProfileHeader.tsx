@@ -429,6 +429,32 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							</div>
 						);
 					}
+
+					const mutedReposts = viewer.mutedOnlyReposts.value;
+					const mutedQuoteposts = viewer.mutedOnlyQuoteposts.value;
+					if (mutedReposts || mutedQuoteposts) {
+						return (
+							<div class="text-sm text-muted-fg">
+								<p>
+									{mutedReposts && mutedQuoteposts
+										? `You've muted reposts and quote posts from this user.`
+										: mutedReposts
+											? `You've muted reposts from this user.`
+											: `You've muted quote posts from this user.`}{' '}
+									<button
+										onClick={() => {
+											openModal(() => (
+												<MuteConfirmDialog uid={/* @once */ profile.uid} did={/* @once */ profile.did} />
+											));
+										}}
+										class="text-accent hover:underline"
+									>
+										Change
+									</button>
+								</p>
+							</div>
+						);
+					}
 				})()}
 			</div>
 		</div>
