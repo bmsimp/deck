@@ -1,8 +1,8 @@
 import type { Did } from '@atcute/lexicons';
 
-import type { PaneConfig } from '../../../globals/panes';
+import type { NewPane, PaneConfig } from '../../../globals/panes';
 
-export type AddFn = <T extends PaneConfig>(partial: Omit<T, 'id' | 'size' | 'title' | 'uid'>) => void;
+export type AddFn = <T extends PaneConfig>(partial: NewPane<T>) => void;
 
 export interface PaneCreatorProps {
 	uid: Did;

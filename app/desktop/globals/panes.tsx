@@ -11,6 +11,7 @@ export const PANE_TYPE_SEARCH = 'search';
 export const PANE_TYPE_THREAD = 'thread';
 export const PANE_TYPE_BOOKMARKS = 'bookmarks';
 export const PANE_TYPE_USER_SEARCH = 'user-search';
+export const PANE_TYPE_TRENDS = 'trends';
 
 export type PaneType =
 	| typeof PANE_TYPE_HOME
@@ -21,7 +22,8 @@ export type PaneType =
 	| typeof PANE_TYPE_SEARCH
 	| typeof PANE_TYPE_THREAD
 	| typeof PANE_TYPE_BOOKMARKS
-	| typeof PANE_TYPE_USER_SEARCH;
+	| typeof PANE_TYPE_USER_SEARCH
+	| typeof PANE_TYPE_TRENDS;
 
 export const labelizePaneType = (type: PaneType) => {
 	switch (type) {
@@ -41,6 +43,8 @@ export const labelizePaneType = (type: PaneType) => {
 			return 'Bookmarks';
 		case PANE_TYPE_USER_SEARCH:
 			return 'User search';
+		case PANE_TYPE_TRENDS:
+			return 'Trending topics';
 		default:
 			return 'N/A';
 	}
@@ -145,6 +149,10 @@ export interface UserSearchPaneConfig extends BasePaneConfig {
 	query: string;
 }
 
+export interface TrendsPaneConfig extends BasePaneConfig {
+	readonly type: typeof PANE_TYPE_TRENDS;
+}
+
 export type PaneConfig =
 	| HomePaneConfig
 	| NotificationsPaneConfig
@@ -154,7 +162,14 @@ export type PaneConfig =
 	| SearchPaneConfig
 	| ThreadPaneConfig
 	| BookmarksPaneConfig
-	| UserSearchPaneConfig;
+	| UserSearchPaneConfig
+	| TrendsPaneConfig;
+
+/** What has to be given to add a column, besides the account it's for */
+export type NewPane<T extends PaneConfig> = Omit<T, 'id' | 'size' | 'title' | 'uid'> & {
+	/** Shown instead of the name that this type of column normally has */
+	title?: string;
+};
 
 export interface DeckConfig {
 	readonly id: string;
