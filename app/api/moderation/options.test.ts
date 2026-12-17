@@ -18,6 +18,7 @@ import {
 	type ModerationContext,
 	type ModerationOptions,
 	type ModerationService,
+	PreferenceWarn,
 	TargetContent,
 	TargetProfile,
 	decideLabelModeration,
@@ -345,6 +346,46 @@ describe('muted words', () => {
 
 	it('are not applied without preferences', () => {
 		expect(createOptions(ALICE, undefined).mutedWords).toEqual([]);
+	});
+});
+
+describe('keyword filters', () => {
+	const quote: any = { author: { did: AUTHOR, handle: 'author.test' }, value: { text: 'spoilers' } };
+	const followed = { ...quote, author: { ...quote.author, viewer: { following: 'at://follow' } } };
+
+	const COVERED = [{ n: 'Plot' }];
+
+	const coversOf = (noFollows: boolean, record: any, following?: boolean) => {
+		const opts = createOptions(ALICE, []);
+
+		opts.keywords = [
+			{
+				id: 'plot',
+				name: 'Plot',
+				pref: PreferenceWarn,
+				match: 'spoilers',
+				noFollows,
+				expires: undefined,
+				matchers: [],
+			},
+		];
+
+		return getModerationUI(decideQuote(record, opts, following), ContextContentList).b;
+	};
+
+	it('for people you do not follow leave out followed authors, if the quote itself does not tell', () => {
+		expect(coversOf(true, quote, true)).toEqual([]);
+		expect(coversOf(true, quote, false)).toMatchObject(COVERED);
+	});
+
+	it('go by what the quote itself tells otherwise', () => {
+		expect(coversOf(true, followed)).toEqual([]);
+		expect(coversOf(true, quote)).toMatchObject(COVERED);
+	});
+
+	it('for everyone cover followed authors too', () => {
+		expect(coversOf(false, quote, true)).toMatchObject(COVERED);
+		expect(coversOf(false, followed)).toMatchObject(COVERED);
 	});
 });
 
