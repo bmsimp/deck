@@ -6,8 +6,39 @@ const REGISTER_SW = true;
 /** How long to wait for the new worker to take control before reloading anyway. */
 export const RELOAD_FALLBACK_MS = 3_000;
 
+/** How often an open page looks for a new version. */
+export const UPDATE_CHECK_INTERVAL_MS = 10 * 60_000;
+
 const [updateStatus, setUpdateStatus] = createSignal<0 | 1 | 2>(0);
 const [registration, setRegistration] = createSignal<ServiceWorkerRegistration>();
+
+/**
+ * Browsers look for a new worker when a page loads, but not while it stays
+ * open, and a deck can stay open for days.
+ */
+const keepLookingForUpdates = (reg: ServiceWorkerRegistration) => {
+	let lastCheck = Date.now();
+
+	const check = () => {
+		if (
+			document.hidden ||
+			!navigator.onLine ||
+			updateStatus() !== 0 ||
+			Date.now() - lastCheck < UPDATE_CHECK_INTERVAL_MS
+		) {
+			return;
+		}
+
+		lastCheck = Date.now();
+
+		// Fails if the server can't be reached, the next check tries again.
+		reg.update().catch(() => {});
+	};
+
+	// Runs more often than it checks, to catch up soon after being offline.
+	setInterval(check, 60_000);
+	document.addEventListener('visibilitychange', check);
+};
 
 // The plugin's update function: posts SKIP_WAITING to the waiting worker, if any.
 const activateWaitingWorker = REGISTER_SW
@@ -23,6 +54,10 @@ const activateWaitingWorker = REGISTER_SW
 			},
 			onRegisteredSW(_swScriptUrl, reg) {
 				setRegistration(reg);
+
+				if (reg) {
+					keepLookingForUpdates(reg);
+				}
 			},
 		})
 	: () => {};
