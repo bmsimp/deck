@@ -33,6 +33,14 @@ A reply that the thread's author has collapsed for everyone. Anyone can still op
 **Detached quote**:
 A quote post that the quoted author has removed their post from.
 
+**Synced draft**:
+A draft stored on Bluesky for one account, available in the other apps that account uses.
+_Avoid_: Server draft, cloud draft
+
+**Device draft**:
+A draft kept only in this browser.
+_Avoid_: Local draft
+
 ### Moderation
 
 **Muted word**:

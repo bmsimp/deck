@@ -17,6 +17,8 @@ export interface AsyncConfirmDialogProps {
 	/** Whether it can't be confirmed yet */
 	disabled?: boolean;
 	onConfirm: () => Promise<void>;
+	/** For errors that need their own explanation */
+	formatError?: (err: unknown) => string;
 }
 
 /** Stays open until it's done, so that it can tell when something went wrong. */
@@ -24,6 +26,8 @@ const AsyncConfirmDialog = (props: AsyncConfirmDialogProps) => {
 	const { close, disableBackdropClose } = useModalState();
 
 	const mutation = createMutation(() => ({
+		// Fail while offline, instead of waiting for the connection to come back
+		networkMode: 'always',
 		mutationFn: () => props.onConfirm(),
 		onSuccess: () => close(),
 	}));
@@ -44,7 +48,7 @@ const AsyncConfirmDialog = (props: AsyncConfirmDialogProps) => {
 
 					{mutation.isError && (
 						<p role="alert" class="text-sm text-red-600 dark:text-red-400">
-							That didn't work: {formatQueryError(mutation.error)}
+							That didn't work: {(props.formatError ?? formatQueryError)(mutation.error)}
 						</p>
 					)}
 				</div>

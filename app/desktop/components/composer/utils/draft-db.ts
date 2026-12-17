@@ -4,6 +4,8 @@ import type { Did, ResourceUri } from '@atcute/lexicons';
 
 import type { GateState } from '~/api/interaction-settings';
 
+import type { MissingMedia } from './state';
+
 export interface SerializedImage {
 	blob: Blob;
 	ratio: { width: number; height: number };
@@ -36,6 +38,8 @@ export interface SerializedPostState {
 	tags: string[];
 	labels: string[];
 	languages: string[];
+	/** Media of a synced draft that this browser didn't have, left out if there's none */
+	missing?: MissingMedia[];
 }
 
 export interface SerializedComposerState {
@@ -53,6 +57,8 @@ export interface ComposerDraft {
 	id: string;
 	title: string;
 	createdAt: number;
+	/** Missing if it was never changed */
+	updatedAt?: number;
 
 	/** Which user are we using to send these posts */
 	author: Did | undefined;

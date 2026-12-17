@@ -216,6 +216,7 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 
 				composer.replace({
 					author: uid,
+					draft: undefined,
 					reply: record.reply?.parent?.uri,
 					posts: [
 						{
@@ -228,6 +229,8 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 							languages: record.langs ? [...record.langs] : [],
 							record: recordEmbedUri,
 							tags: record.tags ? [...record.tags] : [],
+							missing: [],
+							extra: undefined,
 							_parsed: null,
 						},
 					],

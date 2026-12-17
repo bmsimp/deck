@@ -17,7 +17,7 @@ import type { ComposerState } from './state';
 
 type CreateWrite = $type.enforce<ComAtprotoRepoApplyWrites.Create>;
 
-type DeviceGate = PreferencesSchema['ui']['defaultReplyGate'];
+export type DeviceGate = PreferencesSchema['ui']['defaultReplyGate'];
 
 /** What new posts start out with. */
 export const getDefaultInteractionSettings = (
