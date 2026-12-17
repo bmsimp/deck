@@ -2,7 +2,7 @@ import { type JSX, createEffect, createSignal } from 'solid-js';
 
 import type { AppBskyEmbedExternal } from '@atcute/bluesky';
 
-import { type GifSource, type Snippet, SnippetType, detectSnippet } from '~/com/lib/snippet';
+import { type Snippet, SnippetType, detectSnippet, orderGifSources } from '~/com/lib/snippet';
 
 import PlayIcon from '../../icons/baseline-play';
 import { Interactive } from '../../primitives/interactive';
@@ -20,14 +20,6 @@ export interface EmbedLinkProps {
 	link: EmbedLinkData;
 	interactive?: boolean;
 }
-
-// Safari stops looping WebM videos early, so it gets MP4 first. Every browser on
-// iOS is WebKit, and their user agents match this too.
-const IS_SAFARI = /^(?!.*(?:chrome|chromium|android)).*safari/i.test(navigator.userAgent);
-
-const orderGifSources = (sources: GifSource[]): GifSource[] => {
-	return IS_SAFARI ? [...sources].reverse() : sources;
-};
 
 const EmbedLink = (props: EmbedLinkProps) => {
 	return (() => {
@@ -133,7 +125,7 @@ const EmbedLink = (props: EmbedLinkProps) => {
 			const [stalling, setStalling] = createSignal(false);
 			const [failed, setFailed] = createSignal(false);
 
-			const sources = orderGifSources(snippet.s);
+			const sources = orderGifSources(snippet.s, navigator.userAgent);
 
 			let _stallTimeout: number | undefined;
 

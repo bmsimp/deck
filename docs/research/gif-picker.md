@@ -178,7 +178,7 @@ Unless noted, **Source** is the [GIPHY API docs](https://developers.giphy.com/do
 **B. Picker for posts (medium, needs a KLIPY key)**
 
 1. Maintainer: register, ask the two questions above, request production access, keep ads off.
-2. Add a KLIPY client for `featured` and `search` with paging, debounce and an explicit `contentfilter`, read from a user setting. **Decided by the maintainer, 2026-12-17:** the filter is configurable and defaults to PG-13 (`low`). Add it as an optional preference, like `hideVerificationBadges` (`app/desktop/globals/settings.ts:34-35`), so it needs no migration, and include it in settings backup (`app/desktop/lib/settings/backup.ts`). Call `registershare` when a GIF is picked, as KLIPY recommends.
+2. Add a KLIPY client for `featured` and `search` with paging, debounce and an explicit `contentfilter`, read from a device setting. **Decided by the maintainer, 2026-12-17:** the filter is configurable and defaults to PG-13 (`low`). Make it optional, so it needs no migration, and include it in settings backup (`app/desktop/lib/settings/backup.ts`). Call `registershare` when a GIF is picked, as KLIPY recommends.
 3. Add the flyout with the "Search KLIPY" placeholder and KLIPY mark. Keep results in the order returned.
 4. Add the composer GIF field, alt-text editing, preview, drafts and submit, writing the exact format in Q1 so other clients can play it.
 
