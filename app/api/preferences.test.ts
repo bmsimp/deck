@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { InteractionSettings } from './interaction-settings';
 import {
 	type RawPreference,
 	addLabeler,
@@ -10,6 +11,7 @@ import {
 	sanitizeMutedWordValue,
 	setAdultContentEnabled,
 	setHideVerificationBadges,
+	setInteractionDefaults,
 	setLabelVisibility,
 	updateMutedWord,
 } from './preferences';
@@ -416,5 +418,84 @@ describe('sanitizeMutedWordValue', () => {
 		[' trim ', 'trim'],
 	])('turns %j into %j', (value, expected) => {
 		expect(sanitizeMutedWordValue(value)).toBe(expected);
+	});
+});
+
+describe('default interaction settings', () => {
+	const followerRule = { $type: 'app.bsky.feed.threadgate#followerRule' };
+	const disableRule = { $type: 'app.bsky.feed.postgate#disableRule' };
+
+	const followersOnly: InteractionSettings = {
+		gate: { type: 'c', mentions: false, follows: false, followers: true, lists: [] },
+		quotesDisabled: true,
+	};
+
+	const everyone: InteractionSettings = { gate: { type: 'e' }, quotesDisabled: false };
+
+	it('tells an account that never chose from one that lets everyone interact', () => {
+		expect(parsePreferences(UNRELATED).interactionDefaults).toBeUndefined();
+
+		expect(parsePreferences([defs('postInteractionSettingsPref', {})]).interactionDefaults).toEqual({
+			gate: { type: 'e' },
+			quotesDisabled: false,
+		});
+	});
+
+	it('reads them', () => {
+		const pref = defs('postInteractionSettingsPref', {
+			threadgateAllowRules: [followerRule],
+			postgateEmbeddingRules: [disableRule],
+		});
+
+		expect(parsePreferences([pref]).interactionDefaults).toEqual(followersOnly);
+	});
+
+	it('saves them, leaving everything else as it was', () => {
+		const old = defs('postInteractionSettingsPref', { threadgateAllowRules: [], somethingNew: 1 });
+		const next = setInteractionDefaults(followersOnly, everyone)([...UNRELATED, old]);
+
+		expect(next).toEqual([
+			...UNRELATED,
+			defs('postInteractionSettingsPref', {
+				threadgateAllowRules: [followerRule],
+				postgateEmbeddingRules: [disableRule],
+				somethingNew: 1,
+			}),
+		]);
+	});
+
+	it('changes only what was chosen, keeping rules it does not know', () => {
+		const rules = [followerRule, { $type: 'com.example.other#rule' }];
+		const old = defs('postInteractionSettingsPref', { threadgateAllowRules: rules });
+
+		// What was on screen when choosing can be out of date
+		expect(setInteractionDefaults({ quotesDisabled: true }, everyone)([old])).toEqual([
+			defs('postInteractionSettingsPref', {
+				threadgateAllowRules: rules,
+				postgateEmbeddingRules: [disableRule],
+			}),
+		]);
+	});
+
+	it('starts from what was on screen for an account that never chose', () => {
+		const [next] = setInteractionDefaults({ quotesDisabled: true }, { ...everyone, gate: { type: 'm' } })([]);
+
+		expect(next).toMatchObject({
+			threadgateAllowRules: [{ $type: 'app.bsky.feed.threadgate#mentionRule' }],
+			postgateEmbeddingRules: [disableRule],
+		});
+	});
+
+	it('leaves the reply rules out when everyone can reply', () => {
+		const old = defs('postInteractionSettingsPref', { threadgateAllowRules: [] });
+		const [next] = setInteractionDefaults(everyone, followersOnly)([old]);
+
+		expect(next).not.toHaveProperty('threadgateAllowRules');
+	});
+
+	it('saves nothing when they are the same', () => {
+		const prefs = setInteractionDefaults(followersOnly, everyone)([]);
+
+		expect(setInteractionDefaults(followersOnly, everyone)(prefs)).toBe(prefs);
 	});
 });

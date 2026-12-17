@@ -10,14 +10,18 @@ import { updatePostPin } from '~/api/mutations/pin-post';
 import { getProfileKey } from '~/api/queries/get-profile';
 import type { getTimelineKey } from '~/api/queries/get-timeline';
 import { serializeRichText } from '~/api/richtext/utils';
+import { isReplyHidden } from '~/api/stores/hidden-replies';
 import type { SignalizedPost } from '~/api/stores/posts';
-import { getRecordId } from '~/api/utils/misc';
+import { getRecordId, getRepoId } from '~/api/utils/misc';
+import { getQuotedPost } from '~/api/utils/quote';
 
 import { openModal } from '../../../globals/modals';
 import { getModerationOptions } from '../../../globals/shared';
 import ContentCopyIcon from '../../../icons/baseline-content-copy';
+import FormatQuoteIcon from '../../../icons/baseline-format-quote';
 import LaunchIcon from '../../../icons/baseline-launch';
 import LinkIcon from '../../../icons/baseline-link';
+import LockIcon from '../../../icons/baseline-lock';
 import PushPinIcon from '../../../icons/baseline-push-pin';
 import TranslateIcon from '../../../icons/baseline-translate';
 import DeleteOutlinedIcon from '../../../icons/outline-delete';
@@ -30,6 +34,9 @@ import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout } from '../../Flyout';
 
 const DeletePostConfirmDialog = lazy(() => import('../../dialogs/DeletePostConfirmDialog'));
+const DetachQuoteDialog = lazy(() => import('../../dialogs/DetachQuoteDialog'));
+const HideReplyDialog = lazy(() => import('../../dialogs/HideReplyDialog'));
+const InteractionSettingsDialog = lazy(() => import('../../dialogs/InteractionSettingsDialog'));
 const MuteConfirmDialog = lazy(() => import('../../dialogs/MuteConfirmDialog'));
 const ReportDialog = lazy(() => import('../../dialogs/ReportDialog'));
 const SilenceConfirmDialog = lazy(() => import('../../dialogs/SilenceConfirmDialog'));
@@ -76,6 +83,17 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 
 		const threadMuted = createMemo(() => isThreadMuted(post));
 		const pinned = () => post.viewer.pinned.value ?? false;
+
+		/** The thread that it's a reply to, if that's ours and the reply isn't */
+		const ownThreadUri = createMemo(() => {
+			const root = post.record.value.reply?.root.uri;
+			return root && !isSameAuthor && getRepoId(root) === post.uid ? root : undefined;
+		});
+
+		const ownQuotedPost = createMemo(() => {
+			const quoted = getQuotedPost(post.embed.value);
+			return quoted && getRepoId(quoted.uri) === post.uid ? quoted : undefined;
+		});
 
 		const getPostUrl = () => {
 			return `https://bsky.app/profile/${author.did}/post/${getRecordId(post.uri)}`;
@@ -193,6 +211,60 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 							>
 								<PushPinIcon class={/* @once */ MenuItemIcon()} />
 								<span>{!pinned() ? `Pin to profile` : `Unpin from profile`}</span>
+							</button>
+						)}
+
+						{(() => {
+							const threadUri = ownThreadUri();
+
+							if (threadUri) {
+								const hidden = isReplyHidden(threadUri, post.uri);
+								const Icon = !hidden ? VisibilityOffOutlinedIcon : VisibilityOutlinedIcon;
+
+								return (
+									<button
+										onClick={() => {
+											close();
+											openModal(() => <HideReplyDialog post={post} hide={!hidden} />);
+										}}
+										class={/* @once */ MenuItem()}
+									>
+										<Icon class={/* @once */ MenuItemIcon()} />
+										<span>{!hidden ? `Hide reply for everyone` : `Show reply for everyone`}</span>
+									</button>
+								);
+							}
+						})()}
+
+						{(() => {
+							const quoted = ownQuotedPost();
+
+							if (quoted) {
+								return (
+									<button
+										onClick={() => {
+											close();
+											openModal(() => <DetachQuoteDialog post={post} detach={!quoted.detached} />);
+										}}
+										class={/* @once */ MenuItem()}
+									>
+										<FormatQuoteIcon class={/* @once */ MenuItemIcon()} />
+										<span>{!quoted.detached ? `Detach quote` : `Reattach quote`}</span>
+									</button>
+								);
+							}
+						})()}
+
+						{isSameAuthor && (
+							<button
+								onClick={() => {
+									close();
+									openModal(() => <InteractionSettingsDialog post={post} />);
+								}}
+								class={/* @once */ MenuItem()}
+							>
+								<LockIcon class={/* @once */ MenuItemIcon()} />
+								<span>Edit interaction settings</span>
 							</button>
 						)}
 

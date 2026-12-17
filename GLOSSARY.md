@@ -23,6 +23,16 @@ A hashtag attached to a post without appearing in its text. A post can have up t
 A named set of hidden tags that can be added to a post at once. It is a device setting.
 _Avoid_: Tag preset, tag list
 
+**Interaction settings**:
+Who can reply to a thread, and whether its posts can be quoted. Each account has its own defaults for new posts, which are an account preference.
+_Avoid_: Reply gate, threadgate, postgate (except for the records themselves)
+
+**Hidden reply**:
+A reply that the thread's author has collapsed for everyone. Anyone can still open it.
+
+**Detached quote**:
+A quote post that the quoted author has removed their post from.
+
 ### Moderation
 
 **Muted word**:

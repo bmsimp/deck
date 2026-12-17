@@ -115,6 +115,30 @@ describe('reading', () => {
 		expect(createTab().get(ALICE)?.adultContentEnabled).toBe(true);
 	});
 
+	it('can make sure that a copy from storage is not all there is', async () => {
+		const { env, createTab, tab } = setup([ADULT_ON]);
+		await tab.refresh(ALICE);
+		env.lists[ALICE] = [];
+
+		const other = createTab();
+		expect(other.get(ALICE)?.adultContentEnabled).toBe(true);
+
+		await other.ensureRead(ALICE);
+		expect(other.get(ALICE)?.adultContentEnabled).toBe(false);
+
+		// Once is enough
+		const reads = env.reads;
+		await other.ensureRead(ALICE);
+		expect(env.reads).toBe(reads);
+	});
+
+	it('reports when it could not make sure', async () => {
+		const { env, tab } = setup([ADULT_ON]);
+		env.failRead = true;
+
+		await expect(tab.ensureRead(ALICE)).rejects.toThrow('read failed');
+	});
+
 	it('keeps only the members it uses in browser storage', async () => {
 		const { env, tab } = setup([ADULT_ON, BIRTH_DATE, UNKNOWN]);
 		await tab.refresh(ALICE);

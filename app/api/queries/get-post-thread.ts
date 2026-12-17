@@ -5,6 +5,7 @@ import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
 import { type ThreadData, createThreadData } from '../models/threads';
+import { mergeHiddenReplies } from '../stores/hidden-replies';
 import { getCachedPost } from '../stores/posts';
 
 import _getDid from './_did';
@@ -41,8 +42,15 @@ export const getPostThread = async (ctx: QC<ReturnType<typeof getPostThreadKey>>
 			throw new BlockedThreadError(data.thread);
 		case 'app.bsky.feed.defs#notFoundPost':
 			throw new Error(`Post not found`);
-		case 'app.bsky.feed.defs#threadViewPost':
-			return createThreadData(uid, data.thread, depth, height);
+		case 'app.bsky.feed.defs#threadViewPost': {
+			const thread = createThreadData(uid, data.thread, depth, height);
+
+			// The first post might be too far up to be included
+			const root = thread.post.record.peek().reply?.root.uri ?? thread.post.uri;
+			mergeHiddenReplies(root, data.threadgate);
+
+			return thread;
+		}
 	}
 };
 

@@ -31,6 +31,7 @@ import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 import { VIEW_ACCOUNT_CONFIG, VIEW_ACTIVITY_SUBSCRIPTIONS, type ViewParams, useViewRouter } from '../_router';
 
 import AccountModerationSettings from './AccountModerationSettings';
+import AccountPostingSettings from './AccountPostingSettings';
 
 const NO_UNAUTHENTICATED_LABEL = '!no-unauthenticated';
 
@@ -120,6 +121,8 @@ const AccountModerationView = () => {
 					return (
 						<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
 							<AccountModerationSettings uid={did} />
+
+							<AccountPostingSettings uid={did} />
 
 							<div class={ListGroup}>
 								<p class={ListGroupHeader}>Notifications</p>

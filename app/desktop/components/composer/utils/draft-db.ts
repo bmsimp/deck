@@ -2,7 +2,7 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 
 import type { Did, ResourceUri } from '@atcute/lexicons';
 
-import type { GateState } from './state';
+import type { GateState } from '~/api/interaction-settings';
 
 export interface SerializedImage {
 	blob: Blob;
@@ -43,8 +43,10 @@ export interface SerializedComposerState {
 	reply: string | undefined;
 	/** Posts to send, up to a max of 9 posts */
 	posts: SerializedPostState[];
-	/** Interaction gating set for the thread */
-	gate: GateState;
+	/** Who can reply to the thread, `undefined` if it wasn't chosen */
+	gate: GateState | undefined;
+	/** Missing from drafts saved before this could be chosen */
+	quotesDisabled?: boolean;
 }
 
 export interface ComposerDraft {
