@@ -59,7 +59,7 @@ import { type CompressResult, compressPostImage } from '~/utils/image';
 import { isMac } from '~/utils/interaction';
 import { languageNames } from '~/utils/intl/display-names';
 import { clsx, getUniqueId } from '~/utils/misc';
-import { Signal, signal } from '~/utils/signals';
+import { type Signal, signal } from '~/utils/signals';
 import { VIDEO_TYPES, getVideoDurationError, getVideoFileError, getVideoMetadata } from '~/utils/video';
 
 import { MAX_POST_TAGS } from '~/desktop/lib/settings/tag-groups';
@@ -70,6 +70,7 @@ import { Interactive } from '~/com/primitives/interactive';
 
 import BlobImage, { getBlobSrc } from '~/com/components/BlobImage';
 import CircularProgress from '~/com/components/CircularProgress';
+import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 import { EmbedFeedContent } from '~/com/components/embeds/EmbedFeed';
 import EmbedLink from '~/com/components/embeds/EmbedLink';
 import { EmbedListContent } from '~/com/components/embeds/EmbedList';
@@ -110,16 +111,19 @@ import ImageAltDialog from './dialogs/ImageAltDialog';
 import ImageAltReminderDialog from './dialogs/ImageAltReminderDialog';
 import VideoDetailsDialog from './dialogs/VideoDetailsDialog';
 import VideoReauthDialog from './dialogs/VideoReauthDialog';
+import { fetchEmbedRecord, getInteractionSettings, needsInteractionDefaults } from './utils/draft-context';
 import { type MediaEmbed, createVideoEmbed, withRecordEmbed } from './utils/embed';
-import { buildGateWrites, resolveInteractionSettings } from './utils/interaction';
+import { buildGateWrites } from './utils/interaction';
+import { deletePostedDraft, formatDraftError } from './utils/save-draft';
 import {
-	type ComposerState,
+	type OpenDraft,
 	type PostState,
 	createComposerState,
 	createPostState,
 	getPostRt,
 	isStateFilled,
 } from './utils/state';
+import { describeMissingMedia } from './utils/synced-draft';
 
 const ViewDraftsDialog = lazy(() => import('./dialogs/ViewDraftsDialog'));
 
@@ -235,14 +239,6 @@ const ComposerPane = () => {
 		};
 	});
 
-	const getInteractionSettings = (
-		author: Did | undefined,
-		choices: Pick<ComposerState, 'reply' | 'gate' | 'quotesDisabled'>,
-	) => {
-		const defaults = author && accountPreferences.get(author)?.interactionDefaults;
-		return resolveInteractionSettings(choices, defaults, preferences.ui.defaultReplyGate);
-	};
-
 	const interactionSettings = createMemo(() => getInteractionSettings(state.author, state));
 
 	const hasContents = createMemo(() => isStateFilled(state));
@@ -252,7 +248,8 @@ const ComposerPane = () => {
 			return true;
 		}
 
-		if (pendingMedia() > 0) {
+		// Drafts from other apps can have more posts than this
+		if (pendingMedia() > 0 || posts.length > MAX_THREAD_LIMIT) {
 			return true;
 		}
 
@@ -262,12 +259,14 @@ const ComposerPane = () => {
 
 			// allow user to post if:
 			// - the length doesn't go beyond the grapheme limit
+			// - it doesn't have too many images, drafts from other apps can
 			// - any of these conditions matches:
 			//   - the length is over 0
 			//   - it has an image
 			//   - it has an external embed, a GIF or a video
 			const hasMedia = draft.images.length > 0 || draft.external || draft.gif || draft.video;
-			if (!(length <= GRAPHEME_LIMIT && (length > 0 || hasMedia))) {
+			const isWithinLimits = length <= GRAPHEME_LIMIT && draft.images.length <= MAX_IMAGE_LIMIT;
+			if (!(isWithinLimits && (length > 0 || hasMedia))) {
 				return true;
 			}
 		}
@@ -290,6 +289,7 @@ const ComposerPane = () => {
 		// Replying to or quoting another post while this is being sent changes the
 		// state, which can be a while with videos. Hold on to what's there now.
 		const uid = state.author!;
+		const openDraft = unwrap(state).draft;
 		const replyPost = state.reply ? replying.data : undefined;
 		const choices = { reply: state.reply, gate: state.gate, quotesDisabled: state.quotesDisabled };
 		const settings = getInteractionSettings(uid, choices);
@@ -313,7 +313,7 @@ const ComposerPane = () => {
 
 		try {
 			// 0. Defaults that we have from storage, or not at all, can't be relied on
-			if ((!choices.reply && !choices.gate) || choices.quotesDisabled === undefined) {
+			if (needsInteractionDefaults(choices)) {
 				try {
 					await accountPreferences.ensureRead(uid);
 				} catch (err) {
@@ -468,31 +468,13 @@ const ComposerPane = () => {
 					if (record) {
 						setLog(logPending(`Resolving embed #${++embedCount}`));
 
-						const ns = getCollectionId(record);
-						let promise!: Promise<{ cid: Signal<string>; uri: string }>;
+						let data: Awaited<ReturnType<typeof fetchEmbedRecord>>;
 
 						try {
-							if (ns === 'app.bsky.feed.post') {
-								promise = queryClient.fetchQuery({
-									queryKey: getPostKey(uid, record),
-									queryFn: getPost,
-								});
-							} else if (ns === 'app.bsky.feed.generator') {
-								promise = queryClient.fetchQuery({
-									queryKey: getFeedInfoKey(uid, record),
-									queryFn: getFeedInfo,
-								});
-							} else if (ns === 'app.bsky.graph.list') {
-								promise = queryClient.fetchQuery({
-									queryKey: getListInfoKey(uid, record),
-									queryFn: getListInfo,
-								});
-							}
+							data = await fetchEmbedRecord(queryClient, uid, record);
 						} catch (err) {
-							throw new ComposeError(`Failed to resolve embed #${embedCount}`);
+							throw new ComposeError(`Failed to resolve embed #${embedCount}`, { cause: err });
 						}
-
-						const data = await promise;
 
 						if (data instanceof SignalizedPost && data.viewer.embeddingDisabled.value) {
 							throw new ComposeError(`The author of embed #${embedCount} doesn't allow quotes`);
@@ -683,6 +665,10 @@ const ComposerPane = () => {
 			composer._reset();
 		}
 
+		if (openDraft) {
+			removePostedDraft(openDraft, uid);
+		}
+
 		// Anything afterwards is not necessary for the composer functionality,
 		// here we'll just invalidate/mutate timelines and threads.
 		{
@@ -759,6 +745,24 @@ const ComposerPane = () => {
 			return;
 		}
 
+		const missing = unwrap(state.posts).flatMap((draft) => draft.missing);
+
+		if (missing.length > 0) {
+			openModal(() => (
+				<ConfirmDialog
+					title={`Post without the missing media?`}
+					body={`${describeMissingMedia(missing)}. Your post will be sent without ${missing.length > 1 ? 'them' : 'it'}, and its draft is deleted afterwards.`}
+					confirmation={missing.length > 1 ? `Post without them` : `Post without it`}
+					onConfirm={checkMediaAlt}
+				/>
+			));
+			return;
+		}
+
+		checkMediaAlt();
+	};
+
+	const checkMediaAlt = () => {
 		// Check if every media has alt text provided
 		if (preferences.a11y.warnNoMediaAlt) {
 			const posts = unwrap(state.posts);
@@ -850,6 +854,13 @@ const ComposerPane = () => {
 
 			{log().t === LogType.ERROR && (
 				<div class="shrink-0 break-words bg-red-900 px-4 py-3 text-sm text-white">{log().m}</div>
+			)}
+
+			{posts.length > MAX_THREAD_LIMIT && (
+				<div class="shrink-0 px-4 pt-3 text-sm text-red-600">
+					A thread can only have up to {MAX_THREAD_LIMIT} posts, remove {posts.length - MAX_THREAD_LIMIT} to
+					send it.
+				</div>
 			)}
 
 			<fieldset
@@ -978,6 +989,9 @@ const ComposerPane = () => {
 						const images = draft.images;
 						const tags = draft.tags;
 
+						const hasImages = () => images.length > 0 || draft.missing.some((item) => item.kind === 'image');
+						const hasVideo = () => !!draft.video || draft.missing.some((item) => item.kind === 'video');
+
 						const length = createMemo(() => getRtLength(getPostRt(draft)));
 
 						const addImagesRaw = (imgs: Array<CompressResult>) => {
@@ -1044,16 +1058,16 @@ const ComposerPane = () => {
 						};
 
 						const addMedia = (files: File[]) => {
-							const hasVideo = files.some((file) => file.type.startsWith('video/'));
+							const isVideo = files.some((file) => file.type.startsWith('video/'));
 
 							// Wait for the media that is being added, it decides what else can be
-							if (videoProcessing() || (hasVideo && mediaProcessing() > 0)) {
+							if (videoProcessing() || (isVideo && mediaProcessing() > 0)) {
 								return;
 							}
 
-							if (draft.video || (hasVideo && (files.length > 1 || images.length > 0))) {
+							if (hasVideo() || (isVideo && (files.length > 1 || hasImages()))) {
 								setLog(logError(`A post can only have one video, without any images`));
-							} else if (hasVideo) {
+							} else if (isVideo) {
 								setVideoProcessing(true);
 								addVideo(files[0]).finally(() => setVideoProcessing(false));
 							} else {
@@ -1129,12 +1143,17 @@ const ComposerPane = () => {
 							}, 0);
 						});
 
-						createEffect(() => {
-							// Remove content warning if no images or video are present.
-							if (images.length === 0 && !draft.video) {
+						createEffect((hadMedia: boolean) => {
+							const hasMedia = hasImages() || hasVideo();
+
+							// Remove content warning once there are no images or video left. Drafts
+							// from other apps can have one without either.
+							if (hadMedia && !hasMedia) {
 								draft.labels = [];
 							}
-						});
+
+							return hasMedia;
+						}, false);
 
 						return (
 							<div class="flex pt-4" data-targets={inputId}>
@@ -1291,6 +1310,31 @@ const ComposerPane = () => {
 										</For>
 									</div>
 
+									{images.length > MAX_IMAGE_LIMIT && (
+										<p class="mb-2 mr-4 text-de text-red-600">
+											A post can only have up to {MAX_IMAGE_LIMIT} images, remove{' '}
+											{images.length - MAX_IMAGE_LIMIT} to send it.
+										</p>
+									)}
+
+									{/* Media of a draft that isn't here */}
+									<Show when={draft.missing.length > 0}>
+										<div class="mb-2 mr-4 flex items-center gap-3 rounded-md border border-divider px-3 py-2 text-de">
+											<p class="min-w-0 grow break-words text-muted-fg">
+												{describeMissingMedia(draft.missing)}
+											</p>
+											<button
+												title="Remove the missing media from this post"
+												onClick={() => {
+													draft.missing = [];
+												}}
+												class={/* @once */ Button({ variant: 'outline', size: 'xs', class: 'shrink-0' })}
+											>
+												Remove
+											</button>
+										</div>
+									</Show>
+
 									{/* External links */}
 									<Show when={draft.external}>
 										{(url) => (
@@ -1420,10 +1464,10 @@ const ComposerPane = () => {
 										<For
 											each={
 												state.author &&
-												draft.images.length < 1 &&
+												!hasImages() &&
 												!draft.external &&
 												!draft.gif &&
-												!draft.video &&
+												!hasVideo() &&
 												!draft.record
 													? getPostRt(draft).links
 													: undefined
@@ -1493,7 +1537,7 @@ const ComposerPane = () => {
 										) : (
 											<button
 												title="Attach image..."
-												disabled={images.length >= MAX_IMAGE_LIMIT || !!draft.video}
+												disabled={images.length >= MAX_IMAGE_LIMIT || hasVideo()}
 												onClick={() => fileInputRef.click()}
 												class={toolbarIcon}
 											>
@@ -1503,7 +1547,7 @@ const ComposerPane = () => {
 
 										<button
 											title="Attach video..."
-											disabled={images.length > 0 || !!draft.video || mediaProcessing() > 0}
+											disabled={hasImages() || hasVideo() || mediaProcessing() > 0}
 											onClick={() => videoInputRef.click()}
 											class={toolbarIcon}
 										>
@@ -1522,7 +1566,7 @@ const ComposerPane = () => {
 											>
 												<button
 													title="Add GIF..."
-													disabled={images.length > 0 || !!draft.video || mediaProcessing() > 0}
+													disabled={hasImages() || hasVideo() || mediaProcessing() > 0}
 													class={toolbarIcon}
 												>
 													<GifBoxOutlinedIcon />
@@ -1563,7 +1607,7 @@ const ComposerPane = () => {
 											{GRAPHEME_LIMIT - length()}
 										</span>
 
-										{(images.length > 0 || draft.video) && (
+										{(hasImages() || hasVideo() || draft.labels.length > 0) && (
 											<ContentWarningAction labels={draft.labels}>
 												<button title="Add content warning..." class={toolbarIcon}>
 													<ShieldOutlinedIcon class={clsx([draft.labels.length > 0 && `text-accent`])} />
@@ -1665,6 +1709,23 @@ const ComposerPane = () => {
 	);
 };
 
+/** The posts were sent at this point, so this can only tell when it fails. */
+const removePostedDraft = async (draft: OpenDraft, uid: Did) => {
+	try {
+		await deletePostedDraft(draft, uid);
+	} catch (err) {
+		console.error(`Failed to delete draft`, err);
+
+		openModal(() => (
+			<ConfirmDialog
+				title={`Your draft is still there`}
+				body={`The post was sent, but its draft couldn't be deleted. You can delete it from your drafts. ${formatDraftError(err)}`}
+				confirmation="OK"
+			/>
+		));
+	}
+};
+
 const hasBeforeOrAfter = (posts: PostState[], index: number) => {
 	return index !== 0 || posts.length > 1;
 };
@@ -1758,11 +1819,21 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 			} as const;
 		}
 
-		throw new Error(`unknown ns: ${ns}`);
+		// Drafts from other apps can have these
+		return { type: 'unsupported', query: undefined } as const;
 	});
 
 	return (() => {
 		const { type, query } = opts();
+
+		if (type === 'unsupported') {
+			return (
+				<div class="rounded-md border border-divider p-3 text-sm">
+					<p class="font-bold">Unsupported embed</p>
+					<p class="text-de text-muted-fg">Posts with this kind of embed can't be sent from here</p>
+				</div>
+			);
+		}
 
 		// It doesn't like it if we extract query.data
 		if (query.data) {

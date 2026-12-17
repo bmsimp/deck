@@ -1,77 +1,149 @@
-import { createResource, lazy, onCleanup } from 'solid-js';
+import { Show, createEffect, createMemo, createResource } from 'solid-js';
 
-import { closeModal, openModal } from '~/com/globals/modals';
+import type { Did } from '@atcute/lexicons';
+import { createInfiniteQuery, createMutation } from '@mary/solid-query';
 
-import { formatAbsDateTime } from '~/utils/intl/time';
+import { getDrafts, getDraftsKey } from '~/api/queries/get-drafts';
+import { listDrafts } from '~/api/stores/drafts';
+
+import { closeModal, openModal, useModalState } from '~/com/globals/modals';
 
 import { Button } from '~/com/primitives/button';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '~/com/primitives/dialog';
 import { IconButton } from '~/com/primitives/icon-button';
-import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
-import BlobImage from '~/com/components/BlobImage';
-import { Flyout } from '~/com/components/Flyout';
+import CircularProgress from '~/com/components/CircularProgress';
 import List from '~/com/components/List';
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
-import type { EmbeddedImage } from '~/com/components/dialogs/ImageViewerDialog';
 
 import CloseIcon from '~/com/icons/baseline-close';
-import DeleteIcon from '~/com/icons/baseline-delete';
-import EditIcon from '~/com/icons/baseline-edit';
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-import PlaylistAddCheckIcon from '~/com/icons/baseline-playlist-add-check';
 
 import { useComposer } from '../ComposerContext';
-import { type ComposerDraft, type SerializedImage, getDraftDb } from '../utils/draft-db';
+import { useDraftContext } from '../utils/draft-context';
+import {
+	cleanUpDraftStorage,
+	formatDraftError,
+	getDeviceDrafts,
+	getSavePlan,
+	mergeDrafts,
+	saveSyncedDraft,
+	updateDeviceDraft,
+} from '../utils/save-draft';
 import { isStateFilled } from '../utils/state';
 
-import ApplyDraftDialog from './drafts/ApplyDraftDialog';
-import DeleteDraftDialog from './drafts/DeleteDraftDialog';
-import RenameDraftDialog from './drafts/RenameDraftDialog';
+import DraftConflictDialog from './drafts/DraftConflictDialog';
+import DraftItem from './drafts/DraftItem';
 import SaveDraftDialog from './drafts/SaveDraftDialog';
 
-const ImageViewerDialog = lazy(() => import('~/com/components/dialogs/ImageViewerDialog'));
-
-interface DraftsListResponse {
-	cursor: string | undefined;
-	drafts: ComposerDraft[];
-}
-
-const PER_PAGE = 25;
+type SaveVariables = Parameters<typeof saveSyncedDraft>[2];
 
 const ViewDraftsDialog = () => {
 	const composer = useComposer();
+	const context = useDraftContext();
+	const { disableBackdropClose } = useModalState();
 
-	const [listing, { refetch, mutate }] = createResource<DraftsListResponse, string>(
-		async (_, { refetching, value: prev }) => {
-			const db = await getDraftDb();
-			const tx = db.transaction('drafts');
+	const uid = createMemo(() => composer.state()?.author);
 
-			const drafts: ComposerDraft[] = [];
-			let count = 0;
+	const synced = createInfiniteQuery(() => {
+		const $uid = uid();
 
-			const range = typeof refetching === 'string' ? IDBKeyRange.upperBound(refetching, true) : undefined;
+		return {
+			enabled: $uid !== undefined,
+			queryKey: getDraftsKey($uid!),
+			queryFn: getDrafts,
+			initialPageParam: undefined as string | undefined,
+			getNextPageParam: (last) => last.cursor,
+			// Other apps can change these, so load them again whenever this is opened
+			staleTime: 0,
+		};
+	});
 
-			for await (const cursor of tx.store.iterate(range, 'prev')) {
-				if (count++ >= PER_PAGE) {
-					break;
-				}
+	const [device, { refetch: refetchDevice }] = createResource(
+		() => [uid()] as const,
+		([uid]) => getDeviceDrafts(uid),
+	);
 
-				drafts.push(cursor.value);
+	const syncedDrafts = createMemo(() => {
+		const $uid = uid();
+		const data = synced.data;
+
+		return $uid && data ? listDrafts($uid, data.pages) : undefined;
+	});
+
+	const drafts = createMemo(() => {
+		const $device = !device.error ? device.latest : [];
+		if (!$device) {
+			return;
+		}
+
+		// Device drafts have to be reachable if Bluesky isn't
+		const hasMore = !synced.error && (synced.hasNextPage || (uid() !== undefined && !synced.data));
+
+		return mergeDrafts(syncedDrafts() ?? [], $device, hasMore);
+	});
+
+	const save = createMutation(() => ({
+		mutationFn: async (onConflict: SaveVariables) => {
+			const state = composer.state()!;
+			const plan = getSavePlan(state);
+
+			if (plan.type === 'device') {
+				await updateDeviceDraft(plan.existing!.id, state);
+				return { type: 'saved' } as const;
 			}
 
-			const nextCursor = count > PER_PAGE ? drafts[count - 2].id : undefined;
-
-			return {
-				cursor: nextCursor,
-				drafts: range && prev ? prev.drafts.concat(drafts) : drafts,
-			};
+			return await saveSyncedDraft(state, context, onConflict);
 		},
-	);
+		onSuccess: ({ type }) => {
+			if (type === 'conflict') {
+				openModal(() => <DraftConflictDialog onChoose={(choice) => save.mutate(choice)} />);
+				return;
+			}
+
+			composer._reset();
+			refetchDevice();
+		},
+		onError: (err) => console.error(`Failed to save draft`, err),
+	}));
+
+	const plan = createMemo(() => {
+		const state = composer.state();
+		return state && getSavePlan(state);
+	});
+
+	const openSaveDialog = () => {
+		openModal(() => (
+			<SaveDraftDialog
+				onSave={() => {
+					save.reset();
+					refetchDevice();
+				}}
+			/>
+		));
+	};
+
+	// What's in the composer can't change while it's being saved
+	createEffect(() => {
+		disableBackdropClose.value = save.isPending;
+	});
+
+	let cleaned: Did | undefined;
+	createEffect(() => {
+		const $uid = uid();
+		const $drafts = syncedDrafts();
+
+		if ($uid && $drafts && cleaned !== $uid && !synced.hasNextPage && !synced.isFetching && !synced.error) {
+			cleaned = $uid;
+			cleanUpDraftStorage($uid, $drafts).catch((err) => console.error(`Failed to clean up drafts`, err));
+		}
+	});
 
 	return (
 		<DialogOverlay>
-			<div class={/* @once */ DialogRoot({ size: 'sm', fullHeight: true })}>
+			<fieldset
+				disabled={save.isPending}
+				class={/* @once */ DialogRoot({ size: 'sm', fullHeight: true, class: 'min-w-0' })}
+			>
 				<div class={/* @once */ DialogHeader({ divider: true })}>
 					<button
 						title="Close dialog"
@@ -84,274 +156,70 @@ const ViewDraftsDialog = () => {
 
 					<h1 class={/* @once */ DialogTitle()}>Drafts</h1>
 
+					<Show when={save.isPending}>
+						<CircularProgress />
+					</Show>
+
 					<button
 						disabled={(() => {
 							const state = composer.state();
 							return !state || !isStateFilled(state);
 						})()}
 						onClick={() => {
-							openModal(() => (
-								<SaveDraftDialog
-									onSave={(draft) => {
-										mutate((prev) => {
-											if (prev) {
-												return {
-													...prev,
-													drafts: [draft, ...prev.drafts],
-												};
-											}
+							const $plan = plan()!;
 
-											return prev;
-										});
-									}}
-								/>
-							));
+							if ($plan.type === 'device' && !$plan.existing) {
+								openSaveDialog();
+							} else {
+								save.mutate('ask');
+							}
 						}}
 						class={/* @once */ Button({ variant: 'outline', size: 'xs' })}
 					>
-						Save as draft
+						{plan()?.existing ? `Update draft` : `Save as draft`}
 					</button>
 				</div>
 
+				<Show when={save.error}>
+					{(err) => (
+						<div role="alert" class="shrink-0 border-b border-divider px-4 py-3 text-sm">
+							<p class="font-bold">Couldn't save the draft</p>
+							<p class="break-words text-muted-fg">{formatDraftError(err())}</p>
+
+							<Show when={plan()?.type === 'synced'}>
+								<button
+									onClick={openSaveDialog}
+									class={/* @once */ Button({ variant: 'outline', size: 'xs', class: 'mt-3' })}
+								>
+									Save on this device
+								</button>
+							</Show>
+						</div>
+					)}
+				</Show>
+
+				<Show when={device.error}>
+					{(err) => (
+						<p role="alert" class="shrink-0 border-b border-divider px-4 py-3 text-sm text-muted-fg">
+							Couldn't load the drafts on this device. {formatDraftError(err())}
+						</p>
+					)}
+				</Show>
+
 				<div class={/* @once */ DialogBody({ class: 'flex flex-col', scrollable: true, padded: false })}>
 					<List
-						data={!listing.error ? listing.latest?.drafts : undefined}
-						render={(draft) => {
-							const state = draft.state;
-							const posts = state.posts;
-
-							const count = posts.length;
-							const images = posts.flatMap((post) => post.images);
-
-							return (
-								<div class="border-b border-divider px-4 py-3 text-sm">
-									<div class="flex gap-4">
-										<div class="min-w-0 grow">
-											<p class="text-de text-muted-fg">
-												<span>{/* @once */ formatAbsDateTime(draft.createdAt)}</span>
-												{count > 1 && <span> · {count} posts</span>}
-											</p>
-											<p class="overflow-hidden text-ellipsis break-words font-bold">
-												{/* @once */ draft.title}
-											</p>
-										</div>
-
-										<div class="-mr-2 flex shrink-0 gap-1 text-primary/85">
-											<button
-												title="Use this draft"
-												onClick={() => {
-													openModal(() => (
-														<ApplyDraftDialog
-															draft={draft}
-															onApply={(shouldRemove) => {
-																if (shouldRemove) {
-																	mutate((prev) => {
-																		if (prev) {
-																			return {
-																				cursor: prev.cursor,
-																				drafts: prev.drafts.filter((d) => d !== draft),
-																			};
-																		}
-
-																		return prev;
-																	});
-																}
-															}}
-														/>
-													));
-												}}
-												class={/* @once */ IconButton({ color: 'inherit' })}
-											>
-												<PlaylistAddCheckIcon />
-											</button>
-
-											<Flyout
-												button={
-													<button title="More actions" class={/* @once */ IconButton({ color: 'inherit' })}>
-														<MoreHorizIcon />
-													</button>
-												}
-												placement="bottom-end"
-											>
-												{({ close, menuProps }) => (
-													<div {...menuProps} class={/* @once */ MenuRoot()}>
-														<button
-															onClick={() => {
-																close();
-																openModal(() => (
-																	<RenameDraftDialog
-																		draft={draft}
-																		onSave={(next) => {
-																			mutate((prev) => {
-																				if (prev) {
-																					return {
-																						...prev,
-																						drafts: prev.drafts.map((d) => (d === draft ? next : d)),
-																					};
-																				}
-
-																				return prev;
-																			});
-																		}}
-																	/>
-																));
-															}}
-															class={/* @once */ MenuItem()}
-														>
-															<EditIcon class={/* @once */ MenuItemIcon()} />
-															<span>Rename draft</span>
-														</button>
-
-														<button
-															onClick={() => {
-																close();
-																openModal(() => (
-																	<DeleteDraftDialog
-																		draft={draft}
-																		onDelete={() => {
-																			mutate((prev) => {
-																				if (prev) {
-																					return {
-																						...prev,
-																						drafts: prev.drafts.filter((d) => d !== draft),
-																					};
-																				}
-
-																				return prev;
-																			});
-																		}}
-																	/>
-																));
-															}}
-															class={/* @once */ MenuItem({ variant: 'danger' })}
-														>
-															<DeleteIcon class={/* @once */ MenuItemIcon()} />
-															<span>Delete draft</span>
-														</button>
-													</div>
-												)}
-											</Flyout>
-										</div>
-									</div>
-
-									<div class="mt-1 flex gap-4">
-										<div class="min-w-0 grow">
-											<p class="line-clamp-[4] whitespace-pre-wrap break-words text-de">
-												{
-													/* @once */ posts
-														.map(
-															(post) =>
-																post.text ||
-																(post.gif ? `GIF: ${post.gif.title}` : post.video ? `Video` : ''),
-														)
-														.join('\n\n') || <span class="text-muted-fg">{'<no contents>'}</span>
-												}
-											</p>
-										</div>
-
-										<div class="shrink-0 empty:hidden">
-											{/* @once */ images.length > 0 && <DraftImagesView images={images} />}
-										</div>
-									</div>
-								</div>
-							);
-						}}
-						hasNextPage={!listing.error && listing.latest?.cursor !== undefined}
-						isFetchingNextPage={listing.loading}
-						onEndReached={() => {
-							const cursor = !listing.error && listing.latest?.cursor;
-							if (cursor) {
-								refetch(cursor);
-							}
-						}}
+						data={drafts()}
+						error={synced.error}
+						render={(draft) => <DraftItem draft={draft} uid={uid()} onChange={refetchDevice} />}
+						hasNextPage={synced.hasNextPage}
+						isFetchingNextPage={synced.isFetching || device.loading}
+						onEndReached={() => synced.fetchNextPage()}
+						onRefresh={() => synced.refetch()}
 					/>
 				</div>
-			</div>
+			</fieldset>
 		</DialogOverlay>
 	);
 };
 
 export default ViewDraftsDialog;
-
-const DraftImagesView = ({ images }: { images: SerializedImage[] }) => {
-	const render = (index: number, standalone: boolean) => {
-		const img = images[index];
-
-		return (
-			<BlobImage
-				src={/* @once */ img.blob}
-				alt={/* @once */ img.alt}
-				class={`object-cover ` + (standalone ? ` aspect-square w-full` : `min-h-0 grow basis-0`)}
-			/>
-		);
-	};
-
-	return (
-		<button
-			onClick={() => {
-				openModal(() => {
-					const array = images.map((img): EmbeddedImage => {
-						return {
-							fullsize: URL.createObjectURL(img.blob),
-							alt: img.alt,
-						};
-					});
-
-					onCleanup(() => {
-						for (let i = 0, il = array.length; i < il; i++) {
-							const img = array[i];
-							URL.revokeObjectURL(img.fullsize);
-						}
-					});
-
-					return <ImageViewerDialog images={array} />;
-				});
-			}}
-			class="w-16 overflow-hidden rounded-md border border-divider"
-		>
-			{(() => {
-				if (images.length >= 4) {
-					return (
-						<div class="flex aspect-square gap-0.5">
-							<div class="flex grow basis-0 flex-col gap-0.5">
-								{/* @once */ render(0, false)}
-								{/* @once */ render(2, false)}
-							</div>
-
-							<div class="flex grow basis-0 flex-col gap-0.5">
-								{/* @once */ render(1, false)}
-								{/* @once */ render(3, false)}
-							</div>
-						</div>
-					);
-				}
-
-				if (images.length >= 3) {
-					return (
-						<div class="flex aspect-square gap-0.5">
-							<div class="flex grow basis-0 flex-col gap-0.5">
-								{/* @once */ render(0, false)}
-								{/* @once */ render(1, false)}
-							</div>
-
-							<div class="flex grow basis-0 flex-col gap-0.5">{/* @once */ render(2, false)}</div>
-						</div>
-					);
-				}
-
-				if (images.length >= 2) {
-					return (
-						<div class="flex aspect-video gap-0.5">
-							<div class="flex grow basis-0 flex-col gap-0.5">{/* @once */ render(0, false)}</div>
-							<div class="flex grow basis-0 flex-col gap-0.5">{/* @once */ render(1, false)}</div>
-						</div>
-					);
-				}
-
-				if (images.length === 1) {
-					return render(0, true);
-				}
-			})()}
-		</button>
-	);
-};
