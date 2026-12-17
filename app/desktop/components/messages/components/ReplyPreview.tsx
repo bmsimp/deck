@@ -1,30 +1,23 @@
-import type { ChannelMessage } from '~/desktop/lib/messages/channel';
-import { getReplyPreview } from '~/desktop/lib/messages/reply-preview';
+import { type RepliedMessage, getReplyPreview } from '~/desktop/lib/messages/reply-preview';
 
 import { useChannel } from '../contexts/channel';
-import { findMember, getChatName } from '../utils/chat';
+import { getParticipantName } from '../utils/chat';
 
 export interface ReplyPreviewProps {
 	/** Expected to be static */
-	replyTo: ChannelMessage | NonNullable<ChannelMessage['replyTo']>;
+	replyTo: RepliedMessage;
 	class?: string;
 }
 
 /** Shows the message that's being replied to */
 const ReplyPreview = (props: ReplyPreviewProps) => {
-	const { channel, convo } = useChannel();
+	const state = useChannel();
 
-	const preview = () => getReplyPreview(props.replyTo, channel.isDeleted);
+	const preview = () => getReplyPreview(props.replyTo, state.channel.isDeleted);
 
 	const name = () => {
 		const sender = preview().sender;
-
-		if (sender === undefined || sender === convo.uid) {
-			return sender && `You`;
-		}
-
-		const profile = channel.getProfile(sender) ?? findMember(convo, sender);
-		return profile ? getChatName(profile) : `Unknown member`;
+		return sender && getParticipantName(state, sender, `Unknown member`);
 	};
 
 	return (

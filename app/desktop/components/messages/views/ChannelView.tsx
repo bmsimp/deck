@@ -73,10 +73,23 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 					});
 				};
 
+				/** What keeps the viewer from sending messages and reacting to them */
+				const restriction = () => {
+					if (convo.disabled.value) {
+						return 'disabled';
+					}
+					if (isBlocking()) {
+						return 'blocking';
+					}
+					if (convo.lockStatus !== 'unlocked') {
+						return 'locked';
+					}
+				};
+
 				const state: ChannelState = {
 					convo,
 					channel,
-					canSend: () => !convo.disabled.value && !isBlocking() && convo.lockStatus === 'unlocked',
+					canSend: () => restriction() === undefined,
 					replyTarget: signal<ChannelMessage | undefined>(undefined),
 				};
 
@@ -104,13 +117,13 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 
 							<div class="flex min-h-0 shrink grow flex-col-reverse">
 								<Switch fallback={<Composition ref={(ref) => (inputRef = ref)} />}>
-									<Match when={convo.disabled.value}>
+									<Match when={restriction() === 'disabled'}>
 										<CompositionDisabled />
 									</Match>
-									<Match when={isBlocking()}>
+									<Match when={restriction() === 'blocking'}>
 										<CompositionBlocked />
 									</Match>
-									<Match when={convo.lockStatus !== 'unlocked'}>
+									<Match when={restriction() === 'locked'}>
 										<CompositionLocked permanent={convo.lockStatus === 'locked-permanently'} />
 									</Match>
 								</Switch>

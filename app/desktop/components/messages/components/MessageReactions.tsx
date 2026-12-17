@@ -1,12 +1,10 @@
 import { For, Show, createMemo } from 'solid-js';
 
-import type { Did } from '@atcute/lexicons';
-
 import type { ChannelMessage } from '~/desktop/lib/messages/channel';
 import { groupReactions } from '~/desktop/lib/messages/reactions';
 
 import { useChannel } from '../contexts/channel';
-import { findMember, getChatName } from '../utils/chat';
+import { getParticipantName } from '../utils/chat';
 
 export interface MessageReactionsProps {
 	/** Expected to be static */
@@ -17,20 +15,12 @@ export interface MessageReactionsProps {
 }
 
 const MessageReactions = (props: MessageReactionsProps) => {
-	const { canSend, channel, convo } = useChannel();
+	const state = useChannel();
+	const { canSend, channel, convo } = state;
 
 	const { item, onReact } = props;
 
 	const groups = createMemo(() => groupReactions(channel.getReactions(item)));
-
-	const getName = (did: Did) => {
-		if (did === convo.uid) {
-			return `You`;
-		}
-
-		const profile = channel.getProfile(did) ?? findMember(convo, did);
-		return profile ? getChatName(profile) : `Someone`;
-	};
 
 	return (
 		<Show when={groups().size !== 0}>
@@ -40,7 +30,10 @@ const MessageReactions = (props: MessageReactionsProps) => {
 						// It can be gone for a moment before this gets removed
 						const senders = () => groups().get(value) ?? [];
 						const isOwn = () => senders().includes(convo.uid);
-						const label = () => `${senders().map(getName).join(`, `)} reacted with ${value}`;
+						const label = () => {
+							const names = senders().map((did) => getParticipantName(state, did, `Someone`));
+							return `${names.join(`, `)} reacted with ${value}`;
+						};
 
 						return (
 							<button

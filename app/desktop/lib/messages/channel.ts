@@ -244,7 +244,11 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 
 					addPeople(data.relatedProfiles);
 
-					setMessages(processFirehoseEvents(messages.filter(isShown), events));
+					// Anything up to the newest message has already been accounted for
+					const newestRev = messages.at(-1)?.rev;
+					const newEvents = events.filter((e) => newestRev === undefined || e.rev > newestRev);
+
+					setMessages(processFirehoseEvents(messages.filter(isShown), newEvents));
 
 					// Reset fetching state
 					setFetching();
@@ -439,6 +443,7 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 			/** Finds someone who wrote or is mentioned in these messages */
 			getProfile: (did: Did) => people().get(did),
 			getReactions: reactions.get,
+			getReactionError: reactions.getError,
 			isDeleted: (messageId: string) => deletedIds().has(messageId),
 
 			oldestRev,

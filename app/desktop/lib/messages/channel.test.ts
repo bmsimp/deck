@@ -91,6 +91,17 @@ const joined = (id: string, extra?: Parameters<typeof systemMessage>[2]) => {
 	);
 };
 
+/** Holds the answers to a method until it's released */
+const hold = (nsid: string) => {
+	const releases: (() => void)[] = [];
+
+	server.before = (request) => {
+		return request.nsid === nsid ? new Promise((resolve) => releases.push(resolve)) : undefined;
+	};
+
+	return () => releases.forEach((release) => release());
+};
+
 /** Entries in short, `+` marks where a run of messages starts and `.` where it ends */
 const outline = () => {
 	return entries().map((entry) => {
@@ -218,45 +229,57 @@ describe('reactions', () => {
 		expect(reactionsOf('1')).toEqual([]);
 	});
 
-	it("keeps every message when someone reacts while they're loading", async () => {
-		// The message might be newer than the reaction that came in
-		server.messages = [message('1', ALICE), message('5', ALICE)];
-
-		let release!: () => void;
-		server.before = ({ nsid }) => {
-			return nsid === 'chat.bsky.convo.getMessages'
-				? new Promise((resolve) => (release = resolve))
-				: undefined;
-		};
-
-		await open();
-		await receive(reacted('logAddReaction', '1', { reactions: [reaction('👍', BOB)] }), {
+	describe('that come in while the messages are loading', () => {
+		const created = (id: string): ConvoEvent => ({
 			$type: 'chat.bsky.convo.defs#logCreateMessage',
 			convoId: 'g',
-			rev: '5',
-			message: message('5', ALICE),
+			rev: id,
+			message: message(id, ALICE),
 		});
 
-		release();
-		await settle();
+		const openDuring = async (...events: ConvoEvent[]) => {
+			const release = hold('chat.bsky.convo.getMessages');
 
-		expect(outline()).toEqual(['date 2026-12-10', '+1', '5.']);
-		expect(reactionsOf('1')).toEqual([`👍 ${BOB}`]);
+			await open();
+			await receive(...events);
+
+			release();
+			await settle();
+		};
+
+		it('are shown, without losing the message', async () => {
+			// Reacting might count as a new revision of the message
+			server.messages = [message('1', ALICE, { rev: '3' }), message('5', ALICE)];
+
+			await openDuring(
+				reacted('logAddReaction', '3', {}),
+				created('5'),
+				reacted('logAddReaction', '6', { reactions: [reaction('👍', BOB)] }),
+				created('7'),
+			);
+
+			expect(outline()).toEqual(['date 2026-12-10', '+1', '5', '7.']);
+			expect(reactionsOf('1')).toEqual([`👍 ${BOB}`]);
+		});
+
+		it("don't bring back anything older than the messages", async () => {
+			const saved = { reactions: [reaction('👍', BOB)] };
+			server.messages = [
+				message('4', ALICE),
+				message('1', ALICE, { ...saved, rev: '5' }),
+				message('6', ALICE),
+			];
+
+			await openDuring(created('2'), reacted('logRemoveReaction', '3', {}), created('4'));
+
+			expect(outline()).not.toContain('2');
+			expect(outline()).toEqual(['date 2026-12-10', '+4', '1', '6.']);
+			expect(reactionsOf('1')).toEqual([`👍 ${BOB}`]);
+		});
 	});
 });
 
 describe('reacting', () => {
-	/** Holds the answers to a method until it's released */
-	const hold = (nsid: string) => {
-		const releases: (() => void)[] = [];
-
-		server.before = (request) => {
-			return request.nsid === nsid ? new Promise((resolve) => releases.push(resolve)) : undefined;
-		};
-
-		return () => releases.forEach((release) => release());
-	};
-
 	it('adds a reaction right away, and removes it if you pick it again', async () => {
 		server.messages = [message('1', ALICE, { reactions: [reaction('👍', BOB)] })];
 		await open();
@@ -281,16 +304,44 @@ describe('reacting', () => {
 		expect(server.calls('chat.bsky.convo.removeReaction').map((r) => r.input)).toEqual([input]);
 	});
 
-	it('puts things back if it fails', async () => {
+	it('puts things back and says why if it fails', async () => {
 		server.messages = [message('1', ALICE, { reactions: [reaction('❤️', ME)] })];
 		await open();
 
 		server.failing.add('chat.bsky.convo.addReaction').add('chat.bsky.convo.removeReaction');
 
-		await expect(channel.toggleReaction(getMessage('1'), '👍')).rejects.toThrow();
-		await expect(channel.toggleReaction(getMessage('1'), '❤️')).rejects.toThrow();
+		await channel.toggleReaction(getMessage('1'), '❤️');
 
 		expect(reactionsOf('1')).toEqual([`❤️ ${ME}`]);
+		expect(channel.getReactionError(getMessage('1'))).toBe(`Couldn't change your reaction, try again.`);
+
+		server.error = 'ReactionLimitReached';
+		await channel.toggleReaction(getMessage('1'), '👍');
+
+		expect(reactionsOf('1')).toEqual([`❤️ ${ME}`]);
+		expect(channel.getReactionError(getMessage('1'))).toBe(`You can't add more reactions to this message.`);
+
+		server.failing.clear();
+		await channel.toggleReaction(getMessage('1'), '👍');
+
+		expect(channel.getReactionError(getMessage('1'))).toBeUndefined();
+	});
+
+	it("catches up right away if it was checking for news when it's saved", async () => {
+		server.messages = [message('1', ALICE)];
+		await open();
+
+		const release = hold('chat.bsky.convo.getLog');
+		firehose.poll();
+		await settle();
+
+		const polls = server.calls('chat.bsky.convo.getLog').length;
+		await channel.toggleReaction(getMessage('1'), '👍');
+		release();
+		server.before = undefined;
+		await settle();
+
+		expect(server.calls('chat.bsky.convo.getLog')).toHaveLength(polls + 1);
 	});
 
 	it("keeps yours when someone else reacts before it's saved", async () => {
@@ -372,12 +423,7 @@ describe('replying', () => {
 		server.messages = [message('1', ALICE), message('2', ALICE)];
 		await open();
 
-		let release!: () => void;
-		server.before = ({ nsid }) => {
-			return nsid === 'chat.bsky.convo.sendMessage'
-				? new Promise((resolve) => (release = resolve))
-				: undefined;
-		};
+		const release = hold('chat.bsky.convo.sendMessage');
 
 		reply('1');
 		await settle();

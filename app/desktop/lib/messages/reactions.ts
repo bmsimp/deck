@@ -14,6 +14,8 @@ interface ReactionState {
 	saved: Signal<ReactionView[]>;
 	/** Changes the viewer made that aren't saved yet: what to add, or `null` to remove it */
 	pending: Signal<ReadonlyMap<string, ReactionView | null>>;
+	/** Why the viewer's last change couldn't be saved */
+	error: Signal<string | undefined>;
 }
 
 export interface ReactionsOptions {
@@ -32,6 +34,7 @@ export const createReactions = ({ channelId, did, rpc }: ReactionsOptions) => {
 			state = {
 				saved: signal(message.reactions ?? []),
 				pending: signal<ReadonlyMap<string, ReactionView | null>>(new Map()),
+				error: signal<string | undefined>(undefined),
 			};
 
 			states.set(message, state);
@@ -62,14 +65,16 @@ export const createReactions = ({ channelId, did, rpc }: ReactionsOptions) => {
 			);
 		},
 
+		getError: (message: MessageView): string | undefined => getState(message).error.value,
+
 		/** The server told us what the reactions are now */
 		receive(message: MessageView, reactions: ReactionView[]): void {
 			getState(message).saved.value = reactions;
 		},
 
-		/** Adds the viewer's reaction, or removes it if it's already there. Rejects if it couldn't be saved. */
+		/** Adds the viewer's reaction, or removes it if it's already there */
 		async toggle(message: MessageView, value: string): Promise<void> {
-			const { saved, pending } = getState(message);
+			const { saved, pending, error } = getState(message);
 
 			if (pending.peek().has(value)) {
 				return;
@@ -85,7 +90,10 @@ export const createReactions = ({ channelId, did, rpc }: ReactionsOptions) => {
 				pending.value = next;
 			};
 
-			pending.value = new Map(pending.peek()).set(value, change);
+			batch(() => {
+				error.value = undefined;
+				pending.value = new Map(pending.peek()).set(value, change);
+			});
 
 			try {
 				const input = { convoId: channelId, messageId: message.id, value };
@@ -96,8 +104,12 @@ export const createReactions = ({ channelId, did, rpc }: ReactionsOptions) => {
 					await ok(rpc.post('chat.bsky.convo.removeReaction', { input }));
 				}
 			} catch (err) {
-				settle();
-				throw err;
+				batch(() => {
+					error.value = describeError(err);
+					settle();
+				});
+
+				return;
 			}
 
 			batch(() => {
@@ -126,7 +138,7 @@ export const groupReactions = (reactions: ReactionView[]): Map<string, Did[]> =>
 };
 
 /** Explains why a reaction couldn't be changed */
-export const getReactionError = (err: unknown): string => {
+const describeError = (err: unknown): string => {
 	switch (err instanceof ClientResponseError && err.error) {
 		case 'ReactionLimitReached':
 			return `You can't add more reactions to this message.`;

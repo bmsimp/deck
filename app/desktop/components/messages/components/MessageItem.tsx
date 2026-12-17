@@ -1,9 +1,8 @@
-import { Show, createSignal } from 'solid-js';
+import { Show } from 'solid-js';
 
 import type { SignalizedConvo } from '~/api/stores/convo';
 
 import type { ChannelMessage } from '~/desktop/lib/messages/channel';
-import { getReactionError } from '~/desktop/lib/messages/reactions';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
@@ -50,17 +49,7 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 	const isDraft = isSender && item.rev === '';
 	const failure = isDraft && item.$failure;
 
-	const [reactionError, setReactionError] = createSignal<string>();
-
-	const react = async (value: string) => {
-		setReactionError();
-
-		try {
-			await channel.toggleReaction(item, value);
-		} catch (err) {
-			setReactionError(getReactionError(err));
-		}
-	};
+	const react = (value: string) => channel.toggleReaction(item, value);
 
 	return (
 		<div class={`px-3` + (tail ? ` mb-1.5` : ` mb-6`)}>
@@ -140,13 +129,13 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 				class={(isSender ? `justify-end` : ``) + (isAttributed ? ` pl-10` : ``)}
 			/>
 
-			<Show when={reactionError()}>
+			<Show when={channel.getReactionError(item)}>
 				<p
 					class={
 						`mt-1.5 text-xs text-red-500` + (isSender ? ` text-right` : ``) + (isAttributed ? ` pl-10` : ``)
 					}
 				>
-					{reactionError()}
+					{channel.getReactionError(item)}
 				</p>
 			</Show>
 
