@@ -1,9 +1,8 @@
-import { Dynamic } from 'solid-js/web';
-
 import { IconButton } from '~/com/primitives/icon-button';
 
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
+import InfoOutlinedIcon from '~/com/icons/outline-info';
 import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 
 import { useChannel } from '../contexts/channel';
@@ -28,12 +27,7 @@ const ChannelHeader = () => {
 				<ArrowLeftIcon />
 			</button>
 
-			<Dynamic
-				component={convo.isGroup ? 'button' : 'div'}
-				title={convo.isGroup ? 'Group details' : undefined}
-				onClick={convo.isGroup ? () => router.to({ kind: ViewKind.GROUP_DETAILS, id: convo.id }) : undefined}
-				class="flex min-w-0 grow items-center rounded-md text-left"
-			>
+			<div class="flex min-w-0 grow items-center">
 				<ConvoAvatar convo={convo} class="-ml-2 mr-3 h-6 w-6" />
 
 				<div class="flex min-w-0 flex-col gap-0.5">
@@ -60,9 +54,19 @@ const ChannelHeader = () => {
 						return <VolumeOffOutlinedIcon class="ml-1 shrink-0 text-sm text-muted-fg" />;
 					}
 				})()}
-			</Dynamic>
+			</div>
 
 			<div class="flex min-w-0 shrink-0 gap-1 empty:hidden">
+				{convo.isGroup && (
+					<button
+						title="Group details"
+						onClick={() => router.to({ kind: ViewKind.GROUP_DETAILS, id: convo.id })}
+						class={/* @once */ IconButton()}
+					>
+						<InfoOutlinedIcon />
+					</button>
+				)}
+
 				<ChannelOverflowAction convo={convo} onDeleteConfirm={router.back}>
 					<button title="Actions" class={/* @once */ IconButton({ edge: 'right' })}>
 						<MoreHorizIcon />

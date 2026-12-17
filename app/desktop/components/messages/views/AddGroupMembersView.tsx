@@ -1,11 +1,11 @@
-import { Show, createSignal } from 'solid-js';
+import { Show, createResource, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
 import { getCachedConvo } from '~/api/stores/convo';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
-import { addGroupMembers, describeGroupError } from '~/desktop/lib/messages/groups';
+import { addGroupMembers, describeGroupError, getGroupMembers } from '~/desktop/lib/messages/groups';
 
 import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
@@ -19,7 +19,7 @@ import { useChatPane } from '../contexts/chat';
 import type { ViewKind, ViewParams } from '../contexts/router';
 
 const AddGroupMembersView = ({ id }: ViewParams<ViewKind.ADD_GROUP_MEMBERS>) => {
-	const { did, rpc, firehose, router } = useChatPane();
+	const { did, rpc, router } = useChatPane();
 
 	// Only opened from the group's details, which loaded it
 	const convo = getCachedConvo(did, id);
@@ -28,8 +28,30 @@ const AddGroupMembersView = ({ id }: ViewParams<ViewKind.ADD_GROUP_MEMBERS>) => 
 	const [isPending, setIsPending] = createSignal(false);
 	const [error, setError] = createSignal<string>();
 
+	// The conversation only lists some of a group's members
+	const [memberDids] = createResource(
+		() => convo,
+		async (convo) => {
+			const dids = new Set<Did>([did]);
+			let cursor: string | undefined;
+
+			try {
+				do {
+					const page = await getGroupMembers({ rpc, convo }, cursor, 100);
+
+					page.members.forEach((member) => dids.add(member.profile.did));
+					cursor = page.cursor;
+				} while (cursor);
+			} catch {
+				// Falls back to the members the conversation lists, the server rejects the rest
+			}
+
+			return dids;
+		},
+	);
+
 	const isMember = (member: Did) => {
-		return member === did || !!convo?.recipients.value.some((recipient) => recipient.did === member);
+		return !!memberDids()?.has(member) || !!convo?.recipients.value.some((r) => r.did === member);
 	};
 
 	const remaining = () => {
@@ -47,7 +69,7 @@ const AddGroupMembersView = ({ id }: ViewParams<ViewKind.ADD_GROUP_MEMBERS>) => 
 
 		try {
 			await addGroupMembers(
-				{ rpc, firehose, convo },
+				{ rpc, convo },
 				members().map((p) => p.did),
 			);
 
@@ -103,7 +125,7 @@ const AddGroupMembersView = ({ id }: ViewParams<ViewKind.ADD_GROUP_MEMBERS>) => 
 				<PeoplePicker
 					selected={members()}
 					onChange={setMembers}
-					exclude={isMember}
+					isMember={isMember}
 					limit={remaining()}
 					disabled={isPending()}
 					autofocus

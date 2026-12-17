@@ -40,7 +40,7 @@ import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
-import { openLeaveGroupDialog } from '../components/leave-group';
+import { openLeaveGroupDialog } from '../components/LeaveGroupDialog';
 import { useChatPane } from '../contexts/chat';
 import { ViewKind, type ViewParams } from '../contexts/router';
 import { getChatName } from '../utils/chat';
@@ -145,7 +145,7 @@ const GroupDetailsView = ({ id }: ViewParams<ViewKind.GROUP_DETAILS>) => {
 								confirmation="Remove"
 								onConfirm={() =>
 									run(async () => {
-										await removeGroupMember(context, member.did);
+										await removeGroupMember(context, member.profile.did);
 									})
 								}
 							/>
@@ -306,7 +306,7 @@ const GroupDetailsView = ({ id }: ViewParams<ViewKind.GROUP_DETAILS>) => {
 												<span class="shrink-0 text-de font-medium text-muted-fg">Owner</span>
 											</Show>
 
-											<Show when={permissions().canRemoveMembers && member.did !== did}>
+											<Show when={permissions().canRemoveMembers && member.profile.did !== did}>
 												<button
 													disabled={isPending()}
 													onClick={() => confirmRemove(member)}

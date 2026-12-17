@@ -183,7 +183,7 @@ describe('running a group', () => {
 		const first = await getGroupMembers(context, undefined);
 		const second = await getGroupMembers(context, first.cursor);
 
-		expect([...first.members, ...second.members].map((m) => [m.did, m.role])).toEqual([
+		expect([...first.members, ...second.members].map((m) => [m.profile.did, m.role])).toEqual([
 			[ME, 'owner'],
 			[ALICE, 'standard'],
 		]);

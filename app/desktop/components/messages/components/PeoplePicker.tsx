@@ -32,8 +32,8 @@ import { getChatName } from '../utils/chat';
 export interface PeoplePickerProps {
 	selected: SignalizedProfile[];
 	onChange: (next: SignalizedProfile[]) => void;
-	/** People already in the group */
-	exclude?: (did: Did) => boolean;
+	/** Whether someone is in the group already */
+	isMember?: (did: Did) => boolean;
 	/** How many more people can be picked */
 	limit?: number;
 	disabled?: boolean;
@@ -125,7 +125,7 @@ const PeoplePicker = (props: PeoplePickerProps) => {
 				data={isSearching() ? typeahead.data : follows.data}
 				error={isSearching() ? typeahead.error : follows.error}
 				render={(profile) => {
-					const isMember = createMemo(() => !!props.exclude?.(profile.did));
+					const isMember = createMemo(() => !!props.isMember?.(profile.did));
 					const canAdd = createMemo(() => !isMember() && canInviteToGroup(profile));
 
 					return (

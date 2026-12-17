@@ -43,7 +43,7 @@ const openLockAndLeave = (context: ConvoActionContext, onLeft?: () => void) => {
 export const openLeaveGroupDialog = (context: ConvoActionContext, onLeft?: () => void) => {
 	const convo = context.convo;
 
-	if (getGroupPermissions(convo).isOwner && convo.lockStatus === 'unlocked') {
+	if (getGroupPermissions(convo).canLock) {
 		openLockAndLeave(context, onLeft);
 		return;
 	}

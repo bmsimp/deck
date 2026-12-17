@@ -103,56 +103,64 @@ export interface GroupPermissions {
 export const getGroupPermissions = (convo: SignalizedConvo): GroupPermissions => {
 	const isOwner = convo.isGroup && convo.owner.value?.did === convo.uid;
 	const status = convo.lockStatus;
+	const isUnlockedOwner = isOwner && status === 'unlocked';
 
 	return {
 		isOwner,
-		canEdit: isOwner && status === 'unlocked',
+		canEdit: isUnlockedOwner,
+		// The server lets the owner remove people from a locked group
 		canRemoveMembers: isOwner,
-		canLock: isOwner && status === 'unlocked',
+		canLock: isUnlockedOwner,
 		// Moderators' locks and permanent ones can't be undone by the owner
 		canUnlock: isOwner && status === 'locked' && !convo.group!.lockStatusModerationOverride,
 	};
 };
 
-const update = (convo: SignalizedConvo, view: ChatBskyConvoDefs.ConvoView) => {
+/** What changing a group needs */
+export interface GroupActionContext {
+	rpc: Client;
+	convo: SignalizedConvo;
+}
+
+/** Takes in the group as the server returned it after a change */
+const applyChange = (convo: SignalizedConvo, view: ChatBskyConvoDefs.ConvoView) => {
 	mergeConvo(convo.uid, view);
 };
 
-export const renameGroup = async ({ rpc, convo }: ConvoActionContext, name: string): Promise<void> => {
+export const renameGroup = async ({ rpc, convo }: GroupActionContext, name: string): Promise<void> => {
 	const data = await ok(
 		rpc.post('chat.bsky.group.editGroup', { input: { convoId: convo.id, name: name.trim() } }),
 	);
 
-	update(convo, data.convo);
+	applyChange(convo, data.convo);
 };
 
 /** Added people get a request that they have to accept */
-export const addGroupMembers = async ({ rpc, convo }: ConvoActionContext, members: Did[]): Promise<void> => {
+export const addGroupMembers = async ({ rpc, convo }: GroupActionContext, members: Did[]): Promise<void> => {
 	const data = await ok(rpc.post('chat.bsky.group.addMembers', { input: { convoId: convo.id, members } }));
-	update(convo, data.convo);
+	applyChange(convo, data.convo);
 };
 
-export const removeGroupMember = async ({ rpc, convo }: ConvoActionContext, member: Did): Promise<void> => {
+export const removeGroupMember = async ({ rpc, convo }: GroupActionContext, member: Did): Promise<void> => {
 	const data = await ok(
 		rpc.post('chat.bsky.group.removeMembers', { input: { convoId: convo.id, members: [member] } }),
 	);
 
-	update(convo, data.convo);
+	applyChange(convo, data.convo);
 };
 
 /** Nobody can send messages or react in a locked group */
-export const lockGroup = async ({ rpc, convo }: ConvoActionContext): Promise<void> => {
+export const lockGroup = async ({ rpc, convo }: GroupActionContext): Promise<void> => {
 	const data = await ok(rpc.post('chat.bsky.convo.lockConvo', { input: { convoId: convo.id } }));
-	update(convo, data.convo);
+	applyChange(convo, data.convo);
 };
 
-export const unlockGroup = async ({ rpc, convo }: ConvoActionContext): Promise<void> => {
+export const unlockGroup = async ({ rpc, convo }: GroupActionContext): Promise<void> => {
 	const data = await ok(rpc.post('chat.bsky.convo.unlockConvo', { input: { convoId: convo.id } }));
-	update(convo, data.convo);
+	applyChange(convo, data.convo);
 };
 
 export interface GroupMember {
-	did: Did;
 	profile: SignalizedProfile;
 	role: ChatBskyActorDefs.MemberRole | undefined;
 }
@@ -163,7 +171,7 @@ export interface GroupMembersPage {
 }
 
 export const getGroupMembers = async (
-	{ rpc, convo }: Pick<ConvoActionContext, 'rpc' | 'convo'>,
+	{ rpc, convo }: GroupActionContext,
 	cursor: string | undefined,
 	limit = 50,
 ): Promise<GroupMembersPage> => {
@@ -173,7 +181,6 @@ export const getGroupMembers = async (
 
 	return {
 		members: data.members.map((member) => ({
-			did: member.did,
 			profile: mergeConvoMember(convo.uid, member),
 			role: member.kind?.$type === 'chat.bsky.actor.defs#groupConvoMember' ? member.kind.role : undefined,
 		})),
