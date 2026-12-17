@@ -32,6 +32,8 @@ const SaveDraftDialog = (props: SaveDraftDialogProps) => {
 	const isReply = state.reply !== undefined;
 
 	const mutation = createMutation(() => ({
+		// Doesn't need a connection
+		networkMode: 'always',
 		mutationFn: () => saveDeviceDraft(state, name().trim()),
 		onSuccess: ({ id, author }) => {
 			close();

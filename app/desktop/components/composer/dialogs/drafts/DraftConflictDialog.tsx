@@ -5,12 +5,14 @@ import { DialogActions, DialogBody, DialogHeader, DialogRoot, DialogTitle } from
 
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
 
+import type { ConflictChoice } from '../../utils/save-draft';
+
 export interface DraftConflictDialogProps {
-	onChoose: (choice: 'overwrite' | 'create') => void;
+	onChoose: (choice: ConflictChoice) => void;
 }
 
 const DraftConflictDialog = (props: DraftConflictDialogProps) => {
-	const choose = (choice: 'overwrite' | 'create') => {
+	const choose = (choice: ConflictChoice) => {
 		closeModal();
 		props.onChoose(choice);
 	};

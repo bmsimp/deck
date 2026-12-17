@@ -26,6 +26,8 @@ const AsyncConfirmDialog = (props: AsyncConfirmDialogProps) => {
 	const { close, disableBackdropClose } = useModalState();
 
 	const mutation = createMutation(() => ({
+		// Fail while offline, instead of waiting for the connection to come back
+		networkMode: 'always',
 		mutationFn: () => props.onConfirm(),
 		onSuccess: () => close(),
 	}));

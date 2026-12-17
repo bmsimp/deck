@@ -202,16 +202,16 @@ const ComposerPane = () => {
 	const queryClient = useQueryClient();
 	const composer = useComposer();
 
-	const state = composer._mount(createComposerState(preferences));
+	/** How many images and videos are still being added, across all the posts */
+	const [pendingMedia, setPendingMedia] = createSignal(0);
+
+	const state = composer._mount(createComposerState(preferences), () => pendingMedia() > 0);
 	const posts = state.posts;
 
 	const [log, setLog] = createSignal<LogState>(logNone);
 
 	/** Set while a video is being uploaded or processed, which can be canceled */
 	const [videoUpload, setVideoUpload] = createSignal<AbortController>();
-
-	/** How many images and videos are still being added, across all the posts */
-	const [pendingMedia, setPendingMedia] = createSignal(0);
 
 	let disposed = false;
 	onCleanup(() => {

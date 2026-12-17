@@ -13,6 +13,7 @@ export interface ComposerContextProviderProps {
 export const ComposerContextProvider = (props: ComposerContextProviderProps) => {
 	const [key, setKey] = createSignal(0);
 	const [state, setState] = createSignal<ComposerState>();
+	const [addingMedia, setAddingMedia] = createSignal<() => boolean>();
 
 	let _deferred = Promise.withResolvers<ComposerState>();
 
@@ -40,13 +41,14 @@ export const ComposerContextProvider = (props: ComposerContextProviderProps) => 
 			});
 		},
 		state: state,
+		isAddingMedia: () => addingMedia()?.() ?? false,
 
 		_key: key,
 		_onDisplay(cb) {
 			_onShow = cb;
 		},
 
-		_mount(state) {
+		_mount(state, isAddingMedia) {
 			if (_override) {
 				state = _override;
 				_override = undefined;
@@ -60,6 +62,7 @@ export const ComposerContextProvider = (props: ComposerContextProviderProps) => 
 			state = createMutable(state);
 
 			setState(state);
+			setAddingMedia(() => isAddingMedia);
 			_deferred.resolve(state);
 			return state;
 		},

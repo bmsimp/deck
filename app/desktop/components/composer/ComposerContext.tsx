@@ -7,13 +7,15 @@ export interface ComposerContextState {
 	show(cb?: (state: ComposerState) => void): void;
 	replace(state: ComposerState): void;
 	state(): ComposerState | undefined;
+	/** Whether images or videos are still being added, which aren't in the state yet */
+	isAddingMedia(): boolean;
 
 	// Methods for components that displays the composer
 	_key(): any;
 	_onDisplay(cb: (next: boolean) => void): void;
 
 	// Methods for the composer itself
-	_mount(state: ComposerState): ComposerState;
+	_mount(state: ComposerState, isAddingMedia: () => boolean): ComposerState;
 	_hide(): void;
 	_reset(): void;
 }

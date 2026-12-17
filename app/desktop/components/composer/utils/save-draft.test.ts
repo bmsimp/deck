@@ -49,6 +49,7 @@ const local = vi.hoisted(() => ({
 	details: new Map<string, any>(),
 	device: new Map<string, any>(),
 	failing: false,
+	failingDetails: false,
 }));
 
 vi.mock('~/api/globals/platform', () => ({ systemLanguages: ['en'] }));
@@ -129,6 +130,10 @@ vi.mock('./synced-draft-db', () => ({
 	deleteMedia: async (paths: string[]) => paths.forEach((path) => local.media.delete(path)),
 	getDetails: async (uid: string, id: string) => local.details.get(`${uid}/${id}`),
 	putDetails: async (uid: string, id: string, details: any) => {
+		if (local.failingDetails) {
+			throw new DOMException('full', 'QuotaExceededError');
+		}
+
 		local.details.set(`${uid}/${id}`, { uid, id, savedAt: Date.now(), ...details });
 	},
 	deleteDetails: async (uid: string, ids: string[]) =>
@@ -236,6 +241,7 @@ beforeEach(() => {
 	local.details.clear();
 	local.device.clear();
 	local.failing = false;
+	local.failingDetails = false;
 
 	// Our own changes are remembered for a while, every test starts long after the last one
 	vi.useFakeTimers({ shouldAdvanceTime: true, now: (now += 10 * DAY) });
@@ -353,6 +359,35 @@ describe('saving to Bluesky', () => {
 		expect(getWrites()).toEqual(['app.bsky.draft.updateDraft']);
 	});
 
+	it('says so when the list never gets a draft that was only just saved, instead of making another', async () => {
+		const state = await saveAndOpen();
+		server.frozen = new Map();
+
+		const saving = saveSyncedDraft(state, context).catch((err) => err);
+		await vi.advanceTimersByTimeAsync(10_000);
+
+		expect(formatDraftError(await saving)).toMatch(/try again in a minute/);
+		expect(getWrites()).toEqual([]);
+	});
+
+	it('tells when the hidden tags and languages could not be kept', async () => {
+		local.failingDetails = true;
+
+		expect(await saveSyncedDraft(createState(), context)).toMatchObject({ type: 'saved', remembered: false });
+		expect(getViews()).toHaveLength(1);
+
+		local.failingDetails = false;
+		expect(await saveSyncedDraft(createState(), context)).toMatchObject({ remembered: true });
+	});
+
+	it('keeps new media after a server error, as the draft might have been saved', async () => {
+		const state = createState({ posts: [createPost({ images: [createImage()] })] });
+		server.error = { status: 502, error: 'UpstreamFailure' };
+
+		await expect(saveSyncedDraft(state, context)).rejects.toThrow();
+		expect(local.media.size).toBe(1);
+	});
+
 	it('removes media that is no longer in the draft, only once it was saved', async () => {
 		const state = await saveAndOpen(
 			createState({ posts: [createPost({ images: [createImage('cat'), createImage('dog')] })] }),
@@ -445,7 +480,7 @@ describe('device drafts', () => {
 		draft.state.posts[0].tags = ['cats'];
 		draft.state.posts[0].images = [{ blob: new Blob(['cat']), ratio: { width: 1, height: 1 }, alt: 'A cat' }];
 
-		const state = openDeviceDraft(draft, 'e');
+		const state = openDeviceDraft(draft, UID, 'e');
 		expect(state).toMatchObject({
 			author: UID,
 			reply: QUOTE,
@@ -467,6 +502,14 @@ describe('device drafts', () => {
 		expect(server.calls).toEqual([]);
 	});
 
+	it("open with the composer's account if they have none", async () => {
+		const state = openDeviceDraft(createDeviceDraft({ author: undefined }), OTHER_UID, 'e');
+		expect(state.author).toBe(OTHER_UID);
+
+		await deletePostedDraft(state.draft!, OTHER_UID);
+		expect(local.device.size).toBe(0);
+	});
+
 	it('are listed for their account, or every account if they have none', async () => {
 		createDeviceDraft({ id: 'mine' });
 		createDeviceDraft({ id: 'theirs', author: OTHER_UID });
@@ -483,7 +526,9 @@ describe('device drafts', () => {
 
 		const state = await openSyncedDraft(UID, getViews()[0], context);
 		const saved = await saveDeviceDraft(state, 'Copy');
-		expect(openDeviceDraft(structuredClone(saved), 'e').posts[0].missing).toEqual(state.posts[0].missing);
+		expect(openDeviceDraft(structuredClone(saved), UID, 'e').posts[0].missing).toEqual(
+			state.posts[0].missing,
+		);
 	});
 });
 
@@ -500,6 +545,15 @@ describe('moving a device draft to Bluesky', () => {
 	it("uses the composer's account if it has none", async () => {
 		await moveDraftToBluesky(createDeviceDraft({ author: undefined }), OTHER_UID, 'm', context);
 		expect(getViews(OTHER_UID)).toHaveLength(1);
+	});
+
+	it('keeps it when its hidden tags and languages could not be stored', async () => {
+		const draft = createDeviceDraft();
+		local.failingDetails = true;
+
+		const err = await moveDraftToBluesky(draft, UID, 'm', context).catch((err) => err);
+		expect(formatDraftError(err)).toMatch(/still on this device/);
+		expect(local.device.has(draft.id)).toBe(true);
 	});
 
 	it('leaves it alone when that fails', async () => {

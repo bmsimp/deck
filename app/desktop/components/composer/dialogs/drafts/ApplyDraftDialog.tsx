@@ -32,7 +32,7 @@ const ApplyDraftDialog = ({ draft, uid }: ApplyDraftDialogProps) => {
 			formatError={formatDraftError}
 			onConfirm={async () => {
 				const state = isDeviceDraft(draft)
-					? openDeviceDraft(draft, preferences.ui.defaultReplyGate)
+					? openDeviceDraft(draft, uid, preferences.ui.defaultReplyGate)
 					: await openSyncedDraft(uid!, draft, context);
 
 				composer.replace(state);

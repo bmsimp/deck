@@ -21,6 +21,8 @@ import CloseIcon from '~/com/icons/baseline-close';
 import { useComposer } from '../ComposerContext';
 import { useDraftContext } from '../utils/draft-context';
 import {
+	type ConflictChoice,
+	DraftError,
 	cleanUpDraftStorage,
 	formatDraftError,
 	getDeviceDrafts,
@@ -34,8 +36,6 @@ import { isStateFilled } from '../utils/state';
 import DraftConflictDialog from './drafts/DraftConflictDialog';
 import DraftItem from './drafts/DraftItem';
 import SaveDraftDialog from './drafts/SaveDraftDialog';
-
-type SaveVariables = Parameters<typeof saveSyncedDraft>[2];
 
 const ViewDraftsDialog = () => {
 	const composer = useComposer();
@@ -55,6 +55,8 @@ const ViewDraftsDialog = () => {
 			getNextPageParam: (last) => last.cursor,
 			// Other apps can change these, so load them again whenever this is opened
 			staleTime: 0,
+			// Device drafts are held back until this either loads or fails, so don't wait while offline
+			networkMode: 'always',
 		};
 	});
 
@@ -83,7 +85,9 @@ const ViewDraftsDialog = () => {
 	});
 
 	const save = createMutation(() => ({
-		mutationFn: async (onConflict: SaveVariables) => {
+		// Fail while offline, instead of waiting for the connection to come back
+		networkMode: 'always',
+		mutationFn: async (onConflict: 'ask' | ConflictChoice) => {
 			const state = composer.state()!;
 			const plan = getSavePlan(state);
 
@@ -92,7 +96,17 @@ const ViewDraftsDialog = () => {
 				return { type: 'saved' } as const;
 			}
 
-			return await saveSyncedDraft(state, context, onConflict);
+			const result = await saveSyncedDraft(state, context, onConflict);
+
+			if (result.type === 'saved' && !result.remembered) {
+				// Don't clear the only place that still has them
+				state.draft = result.draft;
+				throw new DraftError(
+					`Bluesky has the draft now, but this browser couldn't keep its hidden tags and languages.`,
+				);
+			}
+
+			return result;
 		},
 		onSuccess: ({ type }) => {
 			if (type === 'conflict') {
@@ -163,7 +177,7 @@ const ViewDraftsDialog = () => {
 					<button
 						disabled={(() => {
 							const state = composer.state();
-							return !state || !isStateFilled(state);
+							return !state || !isStateFilled(state) || composer.isAddingMedia();
 						})()}
 						onClick={() => {
 							const $plan = plan()!;

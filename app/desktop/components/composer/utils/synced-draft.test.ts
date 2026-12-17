@@ -14,6 +14,7 @@ import {
 	type DraftMedia,
 	buildSyncedDraft,
 	describeMissingMedia,
+	getDraftExtra,
 	getDraftMediaPaths,
 	getSyncProblem,
 	readSyncedDraft,
@@ -337,12 +338,13 @@ describe('drafts from elsewhere', () => {
 
 	it('keeps fields that this app has no use for', async () => {
 		const topic = { name: 'Cats' };
-		const { posts, extra } = read({
+		const original = {
 			posts: [{ text: 'a' }, { text: 'b', topic } as AppBskyDraftDefs.DraftPost],
 			future: 1,
-		} as AppBskyDraftDefs.Draft);
+		} as AppBskyDraftDefs.Draft;
 
-		const { draft } = await build(posts.slice(1), EVERYONE, { extra });
+		const { posts } = read(original);
+		const { draft } = await build(posts.slice(1), EVERYONE, { extra: getDraftExtra(original) });
 		expect(draft).toMatchObject({ posts: [{ text: 'b', topic }], future: 1 });
 	});
 });

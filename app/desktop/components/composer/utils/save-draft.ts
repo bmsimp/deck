@@ -48,7 +48,7 @@ export interface DraftContext {
 const MIN_CLEANUP_AGE = 24 * 60 * 60 * 1_000;
 
 /** Its message is meant to be shown as is */
-class DraftError extends Error {
+export class DraftError extends Error {
 	name = 'DraftError';
 }
 
@@ -97,16 +97,23 @@ export const getSavePlan = (state: Pick<ComposerState, 'author' | 'draft' | 'rep
 };
 
 export type SaveResult =
-	| { type: 'saved'; draft: OpenSyncedDraft }
+	| {
+			type: 'saved';
+			draft: OpenSyncedDraft;
+			/** Whether this browser kept what Bluesky can't store: hidden tags and languages */
+			remembered: boolean;
+	  }
 	/** The draft was changed elsewhere, nothing was saved */
 	| { type: 'conflict' };
+
+/** What to do with a draft that was changed elsewhere since it was opened. */
+export type ConflictChoice = 'overwrite' | 'create';
 
 /** Saves what's in the composer to Bluesky. Throws if that fails, the composer isn't changed. */
 export const saveSyncedDraft = async (
 	state: ComposerState,
 	context: DraftContext,
-	/** What to do with a draft that was changed elsewhere since it was opened */
-	onConflict: 'ask' | 'overwrite' | 'create' = 'ask',
+	onConflict: 'ask' | ConflictChoice = 'ask',
 ): Promise<SaveResult> => {
 	const plan = getSavePlan(state);
 	if (plan.type !== 'synced') {
@@ -172,22 +179,22 @@ export const saveSyncedDraft = async (
 			id = await createDraft(uid, draft);
 		}
 	} catch (err) {
-		// Without an answer it might have been saved after all, `cleanUpDraftStorage` finds out
-		if (err instanceof ClientResponseError) {
+		// Unless Bluesky refused, it might have been saved after all. `cleanUpDraftStorage` finds out
+		if (err instanceof ClientResponseError && err.status < 500) {
 			await ignoreErrors(deleteMedia(added));
 		}
 
 		throw err;
 	}
 
-	// The draft is saved at this point, none of these are worth failing for
-	await ignoreErrors(putDetails(uid, id, details));
+	// The draft is saved at this point, so these can't make it fail
+	const remembered = await ignoreErrors(putDetails(uid, id, details));
 	if (existing) {
 		await ignoreErrors(deleteMedia(getDraftMediaPaths(existing.draft).filter((path) => !media.has(path))));
 	}
 
 	const paths = new Map(Array.from(media, ([path, { file }]) => [file, path]));
-	return { type: 'saved', draft: { type: 'synced', id, author: uid, draft, paths } };
+	return { type: 'saved', draft: { type: 'synced', id, author: uid, draft, paths }, remembered };
 };
 
 const getKnownCid = (draft: Draft, uri: string): string | undefined => {
@@ -195,11 +202,14 @@ const getKnownCid = (draft: Draft, uri: string): string | undefined => {
 	return embeds.find(({ record }) => record.uri === uri)?.record.cid;
 };
 
-const ignoreErrors = async (promise: Promise<unknown>): Promise<void> => {
+/** Returns whether it succeeded. */
+const ignoreErrors = async (promise: Promise<unknown>): Promise<boolean> => {
 	try {
 		await promise;
+		return true;
 	} catch (err) {
 		console.error(`Failed to update what's stored for drafts`, err);
+		return false;
 	}
 };
 
@@ -286,9 +296,14 @@ export const updateDeviceDraft = async (id: string, state: ComposerState): Promi
 };
 
 /** What the composer needs for editing the draft. */
-export const openDeviceDraft = (draft: ComposerDraft, deviceGate: DeviceGate): ComposerState => {
+export const openDeviceDraft = (
+	draft: ComposerDraft,
+	/** For drafts that don't have an account */
+	uid: Did | undefined,
+	deviceGate: DeviceGate,
+): ComposerState => {
 	return {
-		author: draft.author,
+		author: draft.author ?? uid,
 		draft: { type: 'device', id: draft.id, author: draft.author },
 		...hydrateState(draft.state, getDraftGate(draft.state, deviceGate)),
 	};
@@ -307,11 +322,17 @@ export const moveDraftToBluesky = async (
 	deviceGate: DeviceGate,
 	context: DraftContext,
 ): Promise<OpenSyncedDraft> => {
-	const state = openDeviceDraft(draft, deviceGate);
-	const result = await saveSyncedDraft({ ...state, author: draft.author ?? uid, draft: undefined }, context);
+	const state = openDeviceDraft(draft, uid, deviceGate);
+	const result = await saveSyncedDraft({ ...state, draft: undefined }, context);
 
-	// It's a new draft, so there's nothing that it could conflict with
-	const synced = (result as Extract<SaveResult, { type: 'saved' }>).draft;
+	if (result.type !== 'saved') {
+		throw new Error(`A new draft can't conflict with anything`);
+	}
+	if (!result.remembered) {
+		throw new DraftError(
+			`Bluesky has the draft now, but this browser couldn't keep its hidden tags and languages, so it's still on this device too.`,
+		);
+	}
 
 	try {
 		await deleteDeviceDraft(draft.id);
@@ -321,7 +342,7 @@ export const moveDraftToBluesky = async (
 		});
 	}
 
-	return synced;
+	return result.draft;
 };
 
 /** Deletes the draft that the posts came from, unless it's for another account. */

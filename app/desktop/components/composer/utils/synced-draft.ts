@@ -46,7 +46,7 @@ export interface DraftDetails {
 	posts: DraftPostDetails[];
 }
 
-export const DEVICE_NAME = 'Skeetdeck';
+const DEVICE_NAME = 'Skeetdeck';
 
 // Limits of `app.bsky.draft.defs`
 const MAX_LANGUAGES = 3;
@@ -284,8 +284,6 @@ export interface ReadSyncedDraft {
 	quotesDisabled: boolean;
 	/** Where the media in the posts is kept */
 	paths: Map<Blob, string>;
-	/** Fields that this app has no use for */
-	extra: Record<string, unknown> | undefined;
 }
 
 export const readSyncedDraft = (
@@ -374,7 +372,6 @@ export const readSyncedDraft = (
 		gate: parseGateRules(draft.threadgateAllow),
 		quotesDisabled: areQuotesDisabled(draft.postgateEmbeddingRules),
 		paths,
-		extra: getDraftExtra(draft),
 	};
 };
 

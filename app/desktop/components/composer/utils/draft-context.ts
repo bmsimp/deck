@@ -34,13 +34,24 @@ export const fetchEmbedRecord = (
 	uid: Did,
 	uri: string,
 ): Promise<{ cid: Signal<string>; uri: string }> => {
+	// Fail while offline, instead of waiting for the connection to come back
+	const networkMode = 'always';
+
 	switch (getCollectionId(uri)) {
 		case 'app.bsky.feed.post':
-			return queryClient.fetchQuery({ queryKey: getPostKey(uid, uri), queryFn: getPost });
+			return queryClient.fetchQuery({ networkMode, queryKey: getPostKey(uid, uri), queryFn: getPost });
 		case 'app.bsky.feed.generator':
-			return queryClient.fetchQuery({ queryKey: getFeedInfoKey(uid, uri), queryFn: getFeedInfo });
+			return queryClient.fetchQuery({
+				networkMode,
+				queryKey: getFeedInfoKey(uid, uri),
+				queryFn: getFeedInfo,
+			});
 		case 'app.bsky.graph.list':
-			return queryClient.fetchQuery({ queryKey: getListInfoKey(uid, uri), queryFn: getListInfo });
+			return queryClient.fetchQuery({
+				networkMode,
+				queryKey: getListInfoKey(uid, uri),
+				queryFn: getListInfo,
+			});
 	}
 
 	return Promise.reject(new Error(`This kind of embed isn't supported`));
