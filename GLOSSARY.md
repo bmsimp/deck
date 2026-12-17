@@ -1,0 +1,39 @@
+# Skeetdeck
+
+A multi-account, column-based Bluesky client. One person signs in to several accounts and views them side by side.
+
+## Language
+
+### Settings
+
+**Account preferences**:
+The settings Bluesky stores for one account and shares with every app that account uses. Each signed-in account has its own.
+_Avoid_: Server settings, synced settings, global preferences
+
+**Device settings**:
+The settings kept only in this browser and shared by every signed-in account.
+_Avoid_: Local preferences, global settings
+
+### Moderation
+
+**Muted word**:
+A word, phrase or tag that one account hides. It is an account preference, so it also applies in other Bluesky apps.
+_Avoid_: Keyword filter, word filter
+
+**Keyword filter**:
+A named set of phrases that warns about or hides matching posts in every account's columns. It is a device setting.
+_Avoid_: Muted word, word filter
+
+**Labeler**:
+An account that publishes labels on other people's posts and profiles. Each signed-in account chooses which labelers it subscribes to, and Bluesky's own labeler always applies.
+_Avoid_: Label provider, moderation service
+
+**Adult content switch**:
+The account preference that allows adult content to be shown at all. While it is off, adult labels always hide content, whatever their visibility is set to.
+
+**Silenced user**:
+Someone whose posts are hidden in every account's columns until a set time. It is a device setting, separate from an account's mutes on Bluesky.
+_Avoid_: Temporary mute
+
+**Hidden reposter**:
+Someone whose reposts, but not their own posts, are hidden in every account's timelines. It is a device setting.
