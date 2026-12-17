@@ -8,6 +8,7 @@ import {
 	PANE_TYPE_NOTIFICATIONS,
 	PANE_TYPE_PROFILE,
 	PANE_TYPE_SEARCH,
+	PANE_TYPE_STARTER_PACK_SEARCH,
 	PANE_TYPE_THREAD,
 	PANE_TYPE_TRENDS,
 	PANE_TYPE_USER_SEARCH,
@@ -30,6 +31,7 @@ const components: Record<PaneType, Component> = {
 	[PANE_TYPE_BOOKMARKS]: lazy(() => import('./views/BookmarksPane')),
 	[PANE_TYPE_USER_SEARCH]: lazy(() => import('./views/UserSearchPane')),
 	[PANE_TYPE_TRENDS]: lazy(() => import('./views/TrendsPane')),
+	[PANE_TYPE_STARTER_PACK_SEARCH]: lazy(() => import('./views/StarterPackSearchPane')),
 };
 
 const PaneRouter = (props: PaneRouterProps) => {

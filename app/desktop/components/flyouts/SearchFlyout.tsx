@@ -6,6 +6,8 @@ import { createQuery } from '@mary/solid-query';
 import { searchProfilesTypeahead, searchProfilesTypeaheadKey } from '~/api/queries/search-profiles-typeahead';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
+import { type QuerySuggestionItem, getQuerySuggestions } from '~/desktop/lib/search-suggestions';
+
 import { createDebouncedValue, createDerivedSignal } from '~/utils/hooks';
 import { model } from '~/utils/input';
 import { clsx } from '~/utils/misc';
@@ -16,23 +18,13 @@ import ProfileAvatar from '~/com/components/ProfileAvatar';
 import VerificationBadge from '~/com/components/VerificationBadge';
 import SearchInput from '~/com/components/inputs/SearchInput';
 
-export interface SearchPostsSuggestionItem {
-	type: 'search';
-	query: string;
-}
-
-export interface SearchUsersSuggestionItem {
-	type: 'user-search';
-	query: string;
-}
-
 export interface ProfileSuggestionItem {
 	type: 'profile';
 	id: Did;
 	profile: SignalizedProfile;
 }
 
-export type SuggestionItem = SearchPostsSuggestionItem | SearchUsersSuggestionItem | ProfileSuggestionItem;
+export type SuggestionItem = QuerySuggestionItem | ProfileSuggestionItem;
 
 export interface SearchFlyoutProps {
 	uid: Did;
@@ -75,17 +67,10 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 	}, []);
 
 	const suggestions = createMemo((): SuggestionItem[] => {
-		const $search = search().trim();
-		const $profileSuggestions = reconciledProfileSuggestions();
+		const items: SuggestionItem[] = getQuerySuggestions(search());
 
-		let items: SuggestionItem[] = [];
-
-		if ($search) {
-			items.push({ type: 'search', query: $search }, { type: 'user-search', query: $search });
-
-			if ($profileSuggestions) {
-				items = items.concat($profileSuggestions);
-			}
+		if (items.length > 0) {
+			return items.concat(reconciledProfileSuggestions());
 		}
 
 		return items;
@@ -133,10 +118,11 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 					const type = item.type;
 					let node: JSX.Element;
 
-					if (type === 'search' || type === 'user-search') {
+					if (type === 'search' || type === 'user-search' || type === 'starter-pack-search') {
 						node = (
 							<p class="overflow-hidden text-ellipsis whitespace-nowrap px-4 py-3">
-								Search {type === 'search' ? `posts` : `users`} matching{' '}
+								Search {type === 'search' ? `posts` : type === 'user-search' ? `users` : `starter packs`}{' '}
+								matching{' '}
 								<strong>{/* @once */ item.query}</strong>
 							</p>
 						);
