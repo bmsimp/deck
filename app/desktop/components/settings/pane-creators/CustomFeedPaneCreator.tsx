@@ -17,7 +17,7 @@ import SearchInput from '~/com/components/inputs/SearchInput';
 
 import DefaultFeedAvatar from '~/com/assets/default-feed-avatar.svg?url';
 
-import { type CustomFeedPaneConfig, PANE_TYPE_FEED } from '../../../globals/panes';
+import { createFeedPane } from '../../../lib/settings/pane-presets';
 
 import type { PaneCreatorProps } from './types';
 
@@ -115,14 +115,7 @@ const CustomFeedPaneCreator = (props: PaneCreatorProps) => {
 					<VirtualContainer estimateHeight={98}>
 						<button
 							onClick={() => {
-								props.onAdd<CustomFeedPaneConfig>({
-									type: PANE_TYPE_FEED,
-									feed: { uri: feed.uri, name: feed.displayName },
-									showReplies: true,
-									showReposts: true,
-									showQuotes: true,
-									infoVisible: true,
-								});
+								props.onAdd(createFeedPane({ uri: feed.uri, name: feed.displayName }));
 							}}
 							class={feedItem}
 						>

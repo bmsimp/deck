@@ -20,6 +20,15 @@ _Avoid_: Local preferences, global settings
 A named set of people, with up to three feeds, that its creator shares so others can follow them all at once.
 _Avoid_: Starter list, follow pack
 
+### Feeds
+
+**Saved feed**:
+A feed, list or the Following timeline that one account keeps in its Bluesky preferences. It isn't a column until it's added to a deck.
+
+**Pinned feed**:
+A saved feed that the account shows as a tab in the official app.
+_Avoid_: Favorite feed
+
 ### Composing
 
 **Hidden tag**:

@@ -1,5 +1,6 @@
 import type { AppBskyActorDefs } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
+import { isCanonicalResourceUri } from '@atcute/lexicons/syntax';
 import * as TID from '@atcute/tid';
 
 import { dequal } from '~/utils/dequal';
@@ -63,6 +64,7 @@ const TYPE_CONTENT_LABEL = 'app.bsky.actor.defs#contentLabelPref';
 const TYPE_INTERACTION = 'app.bsky.actor.defs#postInteractionSettingsPref';
 const TYPE_LABELERS = 'app.bsky.actor.defs#labelersPref';
 const TYPE_MUTED_WORDS = 'app.bsky.actor.defs#mutedWordsPref';
+const TYPE_SAVED_FEEDS = 'app.bsky.actor.defs#savedFeedsPrefV2';
 const TYPE_VERIFICATION = 'app.bsky.actor.defs#verificationPrefs';
 
 const USED_TYPES = new Set([
@@ -211,6 +213,55 @@ const parseInteractionDefaults = (prefs: RawPreference[]): InteractionSettings |
 			quotesDisabled: areQuotesDisabled(pref.postgateEmbeddingRules as EmbeddingRule[] | undefined),
 		}
 	);
+};
+
+/** A feed, list or the Following timeline that the account keeps in its preferences. */
+export type SavedFeed =
+	| { type: 'timeline'; value: 'following'; pinned: boolean }
+	| { type: 'feed' | 'list'; value: string; pinned: boolean };
+
+const isSavedFeeds: Predicate = (pref) => {
+	return pref.$type === TYPE_SAVED_FEEDS && Array.isArray(pref.items);
+};
+
+const parseSavedFeed = (item: unknown): SavedFeed | undefined => {
+	if (!isObject(item) || typeof item.pinned !== 'boolean' || typeof item.value !== 'string') {
+		return;
+	}
+
+	const { type, value, pinned } = item;
+
+	switch (type) {
+		case 'timeline':
+			// Following is the only timeline there is so far.
+			return value === 'following' ? { type, value, pinned } : undefined;
+		case 'feed':
+		case 'list':
+			// Anything else can make Bluesky reject the lookup for every feed with it.
+			return isCanonicalResourceUri(value) ? { type, value, pinned } : undefined;
+	}
+};
+
+/**
+ * The account's saved feeds in its own order, pinned or not. Items of types we
+ * don't know about are left out, as are repeats. The older `savedFeedsPref` is
+ * ignored, as Bluesky's SDK converts it to this one.
+ *
+ * Not one of the members we use: the stored copy of the list leaves it out, so
+ * this needs a copy freshly read from the server.
+ */
+export const parseSavedFeeds = (prefs: RawPreference[]): SavedFeed[] => {
+	const items = prefs.findLast(isSavedFeeds)?.items as unknown[] | undefined;
+	const seen = new Set<string>();
+
+	return (items ?? []).map(parseSavedFeed).filter((item): item is SavedFeed => {
+		if (item === undefined || seen.has(`${item.type} ${item.value}`)) {
+			return false;
+		}
+
+		seen.add(`${item.type} ${item.value}`);
+		return true;
+	});
 };
 
 // #endregion

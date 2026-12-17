@@ -19,6 +19,7 @@ import AlternateEmailIcon from '~/com/icons/baseline-alternate-email';
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 import CloseIcon from '~/com/icons/baseline-close';
 import PoundIcon from '~/com/icons/baseline-pound';
+import PushPinIcon from '~/com/icons/baseline-push-pin';
 import SearchIcon from '~/com/icons/baseline-search';
 import TrendingUpIcon from '~/com/icons/baseline-trending-up';
 import BookmarkOutlinedIcon from '~/com/icons/outline-bookmark';
@@ -30,11 +31,9 @@ import PersonOutlinedIcon from '~/com/icons/outline-person';
 import {
 	type BookmarksPaneConfig,
 	type DeckConfig,
-	type HomePaneConfig,
 	type NotificationsPaneConfig,
 	PANE_TYPE_BOOKMARKS,
 	PANE_TYPE_FEED,
-	PANE_TYPE_HOME,
 	PANE_TYPE_LIST,
 	PANE_TYPE_NOTIFICATIONS,
 	PANE_TYPE_PROFILE,
@@ -42,13 +41,14 @@ import {
 	type TrendsPaneConfig,
 	labelizePaneType,
 } from '../../globals/panes';
-import { addPane } from '../../globals/settings';
-import { createMentionsPane } from '../../lib/settings/pane-presets';
+import { addPane, addPanes } from '../../globals/settings';
+import { createHomePane, createMentionsPane } from '../../lib/settings/pane-presets';
 
 import CustomFeedPaneCreator from './pane-creators/CustomFeedPaneCreator';
 import CustomListPaneCreator from './pane-creators/CustomListPaneCreator';
 import HashtagPaneCreator from './pane-creators/HashtagPaneCreator';
 import ProfilePaneCreator from './pane-creators/ProfilePaneCreator';
+import SavedFeedsPaneCreator from './pane-creators/SavedFeedsPaneCreator';
 import type { AddFn, PaneCreatorProps } from './pane-creators/types';
 
 export interface AddPaneDialogProps {
@@ -58,6 +58,8 @@ export interface AddPaneDialogProps {
 
 interface PaneCreator {
 	label: string;
+	/** Shown instead of "Add a … column" */
+	title?: string;
 	component: Component<PaneCreatorProps>;
 }
 
@@ -76,6 +78,11 @@ const profileCreator: PaneCreator = {
 const hashtagCreator: PaneCreator = {
 	label: 'Hashtag',
 	component: HashtagPaneCreator,
+};
+const savedFeedsCreator: PaneCreator = {
+	label: 'Pinned and saved feeds',
+	title: 'Add pinned and saved feeds',
+	component: SavedFeedsPaneCreator,
 };
 
 const columnItem = Interactive({ class: 'flex items-center gap-4 p-4 text-sm' });
@@ -96,11 +103,26 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 		closeModal();
 	};
 
+	const addMany: PaneCreatorProps['onAddMany'] = (partials) => {
+		const $user = user();
+
+		if ($user) {
+			addPanes(
+				deck,
+				partials.map((partial) => ({ ...partial, uid: $user })),
+			);
+		}
+
+		closeModal();
+	};
+
 	const creatorProps: PaneCreatorProps = {
 		get uid() {
 			return user() as Did;
 		},
+		deck,
 		onAdd: add,
+		onAddMany: addMany,
 	};
 
 	return (
@@ -134,7 +156,9 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 					<Show when={creator()} fallback={<h1 class={/* @once */ DialogTitle()}>Add a new column</h1>}>
 						{(creator) => (
 							<div class="flex min-w-0 grow flex-col gap-0.5">
-								<p class="text-base font-bold leading-5">Add a {creator().label} column</p>
+								<p class="text-base font-bold leading-5">
+									{creator().title ?? `Add a ${creator().label} column`}
+								</p>
 								<p class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-fg">
 									@{getAccountHandle(user() as Did)}
 								</p>
@@ -163,17 +187,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 							</div>
 
 							<div class="flex flex-col">
-								<button
-									onClick={() =>
-										add<HomePaneConfig>({
-											type: PANE_TYPE_HOME,
-											showReplies: 'follows',
-											showReposts: true,
-											showQuotes: true,
-										})
-									}
-									class={columnItem}
-								>
+								<button onClick={() => add(createHomePane())} class={columnItem}>
 									<HomeOutlinedIcon class="text-xl" />
 									<span>Home timeline</span>
 								</button>
@@ -186,6 +200,11 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 								<button onClick={() => setCreator(feedCreator)} class={columnItem}>
 									<PoundIcon class="text-xl" />
 									<span>Feeds</span>
+								</button>
+
+								<button onClick={() => setCreator(savedFeedsCreator)} class={columnItem}>
+									<PushPinIcon class="text-xl" />
+									<span>Pinned and saved feeds</span>
 								</button>
 
 								<button onClick={() => setCreator(profileCreator)} class={columnItem}>
