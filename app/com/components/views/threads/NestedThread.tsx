@@ -2,7 +2,7 @@ import { For, type JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
-import { type HiddenThreadItem, LineType, type ThreadData, type ThreadItem } from '~/api/models/threads';
+import { type DisplayedThreadItem, LineType, type ThreadData } from '~/api/models/threads';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
 import ArrowLeftIcon from '../../../icons/baseline-arrow-left';
@@ -37,7 +37,7 @@ const NestedThread = (props: NestedThreadProps) => {
 
 export default NestedThread;
 
-const renderItem = (x: ThreadItem | HiddenThreadItem, reveal: (uri: string) => void) => {
+const renderItem = (x: DisplayedThreadItem, reveal: (uri: string) => void) => {
 	const type = x.type;
 
 	if (type === 'post') {
@@ -95,7 +95,7 @@ const renderItem = (x: ThreadItem | HiddenThreadItem, reveal: (uri: string) => v
 	return null;
 };
 
-const renderLines = (x: ThreadItem | HiddenThreadItem) => {
+const renderLines = (x: DisplayedThreadItem) => {
 	const nodes: JSX.Element = [];
 	const lines = x.lines;
 

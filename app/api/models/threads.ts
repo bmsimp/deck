@@ -120,6 +120,8 @@ export interface HiddenThreadItem extends BaseThreadItem {
 	item: SignalizedPost;
 }
 
+export type DisplayedThreadItem = ThreadItem | HiddenThreadItem;
+
 export interface AncestorOverflowItem {
 	$type: 'overflow';
 	uri: string;
@@ -252,8 +254,8 @@ export const createThreadData = (uid: Did, data: Thread, maxDepth: number, maxHe
 export const collapseHiddenReplies = (
 	items: ThreadItem[],
 	isCollapsed: (post: SignalizedPost) => boolean,
-): (ThreadItem | HiddenThreadItem)[] => {
-	const result: (ThreadItem | HiddenThreadItem)[] = [];
+): DisplayedThreadItem[] => {
+	const result: DisplayedThreadItem[] = [];
 
 	/** Depth of the reply that we're leaving out the children of */
 	let collapsedDepth = Infinity;

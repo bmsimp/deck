@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { isReplyHidden, mergeHiddenReplies, overrideHiddenReply } from './hidden-replies';
 
@@ -30,5 +30,21 @@ describe('hidden replies', () => {
 		// Another app showed it again
 		mergeHiddenReplies(root, gate());
 		expect(isReplyHidden(root, post('reply'))).toBe(false);
+	});
+
+	it('believes the server over an old change of ours', () => {
+		const root = post('c');
+		vi.useFakeTimers();
+
+		try {
+			overrideHiddenReply(root, post('reply'), true);
+			vi.advanceTimersByTime(5 * 60_000);
+
+			// Another app showed it again before we ever saw it hidden
+			mergeHiddenReplies(root, undefined);
+			expect(isReplyHidden(root, post('reply'))).toBe(false);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

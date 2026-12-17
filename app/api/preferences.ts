@@ -249,23 +249,41 @@ export const setHideVerificationBadges = (hide: boolean): PreferencesEdit => {
 	};
 };
 
-export const setInteractionDefaults = ({ gate, quotesDisabled }: InteractionSettings): PreferencesEdit => {
-	const allow = buildGateRules(gate);
-	const next: InteractionSettings = { gate: parseGateRules(allow), quotesDisabled };
-
+/**
+ * Saves only `changes`, as the rest of what was on screen can be out of date.
+ * Accounts that never chose anything get the rest from `initial`.
+ */
+export const setInteractionDefaults = (
+	changes: Partial<InteractionSettings>,
+	initial: InteractionSettings,
+): PreferencesEdit => {
 	return (prefs) => {
-		if (dequal(parseInteractionDefaults(prefs), next)) {
+		const existing = prefs.findLast(isInteraction);
+		const current = parseInteractionDefaults(prefs);
+
+		const { gate, quotesDisabled } = { ...(current ?? initial), ...changes };
+		const allow = buildGateRules(gate);
+
+		const sameGate = current && dequal(current.gate, parseGateRules(allow));
+		const sameQuotes = current?.quotesDisabled === quotesDisabled;
+
+		if (sameGate && sameQuotes) {
 			return prefs;
 		}
 
 		const replaced = replaceSingle(prefs, TYPE_INTERACTION, isInteraction, {
-			threadgateAllowRules: allow,
-			postgateEmbeddingRules: buildEmbeddingRules(quotesDisabled),
+			threadgateAllowRules: sameGate ? existing?.threadgateAllowRules : allow,
+			postgateEmbeddingRules: sameQuotes
+				? existing?.postgateEmbeddingRules
+				: buildEmbeddingRules(quotesDisabled),
 		});
 
-		// Leaving the rules out is what lets everyone reply
-		if (!allow) {
-			delete replaced[replaced.length - 1].threadgateAllowRules;
+		// Leaving the reply rules out is what lets everyone reply
+		const pref = replaced[replaced.length - 1];
+		for (const key of ['threadgateAllowRules', 'postgateEmbeddingRules']) {
+			if (pref[key] === undefined) {
+				delete pref[key];
+			}
 		}
 
 		return replaced;

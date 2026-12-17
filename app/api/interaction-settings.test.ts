@@ -10,7 +10,7 @@ import {
 	setHiddenReply,
 	setQuoteDetached,
 	setQuotesDisabled,
-	setReplyGate,
+	setReplyRules,
 } from './interaction-settings';
 
 const DID = 'did:plc:mememememememememememe';
@@ -72,9 +72,9 @@ describe('reply rules', () => {
 	});
 });
 
-describe('setReplyGate', () => {
+describe('setReplyRules', () => {
 	it('creates the record', () => {
-		expect(setReplyGate(FOLLOWERS_ONLY)(undefined, POST)).toEqual({
+		expect(setReplyRules(FOLLOWERS_ONLY)(undefined, POST)).toEqual({
 			$type: 'app.bsky.feed.threadgate',
 			post: POST,
 			createdAt: expect.any(String),
@@ -85,11 +85,11 @@ describe('setReplyGate', () => {
 	it('keeps hidden replies and fields it does not know', () => {
 		const existing = threadgate({ allow: [mentionRule], hiddenReplies: [REPLY], somethingNew: 1 });
 
-		expect(setReplyGate(FOLLOWERS_ONLY)(existing, POST)).toEqual({ ...existing, allow: [followerRule] });
+		expect(setReplyRules(FOLLOWERS_ONLY)(existing, POST)).toEqual({ ...existing, allow: [followerRule] });
 	});
 
 	it('removes the rules when everyone can reply again', () => {
-		const next = setReplyGate({ type: 'e' })(threadgate({ allow: [], hiddenReplies: [REPLY] }), POST);
+		const next = setReplyRules({ type: 'e' })(threadgate({ allow: [], hiddenReplies: [REPLY] }), POST);
 
 		expect(next).toEqual(threadgate({ hiddenReplies: [REPLY] }));
 		expect(next).not.toHaveProperty('allow');
@@ -99,8 +99,8 @@ describe('setReplyGate', () => {
 		const existing = threadgate({ allow: [followerRule, mentionRule] });
 		const gate = parseGateRules([mentionRule, followerRule]);
 
-		expect(setReplyGate(gate)(existing, POST)).toBeUndefined();
-		expect(setReplyGate({ type: 'e' })(undefined, POST)).toBeUndefined();
+		expect(setReplyRules(gate)(existing, POST)).toBeUndefined();
+		expect(setReplyRules({ type: 'e' })(undefined, POST)).toBeUndefined();
 	});
 });
 

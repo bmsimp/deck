@@ -5,7 +5,7 @@ import { is } from '@atcute/lexicons';
 
 import type { InteractionSettings } from '~/api/interaction-settings';
 
-import { buildGateWrites, resolveInteractionSettings } from './interaction';
+import { buildGateWrites, getDraftGate, resolveInteractionSettings } from './interaction';
 
 const UID = 'did:plc:mememememememememememe';
 
@@ -47,6 +47,18 @@ describe('resolveInteractionSettings', () => {
 			gate: { type: 'e' },
 			quotesDisabled: true,
 		});
+	});
+});
+
+describe('getDraftGate', () => {
+	it('keeps what was chosen', () => {
+		expect(getDraftGate({ gate: { type: 'm' }, quotesDisabled: undefined }, 'm')).toEqual({ type: 'm' });
+		expect(getDraftGate({ gate: undefined, quotesDisabled: undefined }, 'm')).toBeUndefined();
+	});
+
+	it("doesn't take the default that older drafts were saved with for a choice", () => {
+		expect(getDraftGate({ gate: { type: 'e' } }, 'e')).toBeUndefined();
+		expect(getDraftGate({ gate: { type: 'f' } }, 'e')).toEqual({ type: 'f' });
 	});
 });
 

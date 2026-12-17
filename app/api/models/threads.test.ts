@@ -53,7 +53,7 @@ describe('collapseHiddenReplies', () => {
 		});
 	});
 
-	it('leaves other threads alone', () => {
+	it('changes nothing when no replies are hidden', () => {
 		expect(collapseHiddenReplies(descendants, () => false)).toEqual(descendants);
 	});
 });

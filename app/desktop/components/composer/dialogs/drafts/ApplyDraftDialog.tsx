@@ -2,6 +2,8 @@ import { createSignal } from 'solid-js';
 
 import type { GateState } from '~/api/interaction-settings';
 
+import { preferences } from '~/desktop/globals/settings';
+
 import { modelChecked } from '~/utils/input';
 import { signal } from '~/utils/signals';
 
@@ -10,6 +12,7 @@ import Checkbox from '~/com/components/inputs/Checkbox';
 
 import { useComposer } from '../../ComposerContext';
 import { type ComposerDraft, type SerializedPostState, getDraftDb } from '../../utils/draft-db';
+import { getDraftGate } from '../../utils/interaction';
 import type { PostState } from '../../utils/state';
 
 export interface ApplyDraftDialogProps {
@@ -92,7 +95,7 @@ const ApplyDraftDialog = (props: ApplyDraftDialogProps) => {
 					author: draft.author,
 					reply: state.reply,
 					posts: state.posts.map((post) => hydratePostState(post)),
-					gate: hydrateGateState(state.gate),
+					gate: hydrateGateState(getDraftGate(state, preferences.ui.defaultReplyGate)),
 					quotesDisabled: state.quotesDisabled,
 				});
 

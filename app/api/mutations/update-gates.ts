@@ -14,7 +14,7 @@ import {
 	setHiddenReply,
 	setQuoteDetached,
 	setQuotesDisabled,
-	setReplyGate,
+	setReplyRules,
 } from '../interaction-settings';
 import { overrideHiddenReply } from '../stores/hidden-replies';
 import { type SignalizedPost, posts } from '../stores/posts';
@@ -139,15 +139,18 @@ export const getInteractionSettings = async (post: SignalizedPost): Promise<Inte
 	};
 };
 
-/** The post must belong to the account it was loaded with (`post.uid`). */
+/**
+ * The post must belong to the account it was loaded with (`post.uid`). Only pass
+ * what was changed, another app may have changed the rest in the meantime.
+ */
 export const updateInteractionSettings = async (
 	post: SignalizedPost,
-	{ gate, quotesDisabled }: InteractionSettings,
+	{ gate, quotesDisabled }: Partial<InteractionSettings>,
 ): Promise<void> => {
 	const { uid, uri } = post;
 
-	if (canLimitReplies(post)) {
-		const record = await editGate(uid, 'app.bsky.feed.threadgate', uri, setReplyGate(gate));
+	if (gate && canLimitReplies(post)) {
+		const record = await editGate(uid, 'app.bsky.feed.threadgate', uri, setReplyRules(gate));
 
 		if (record) {
 			const lists = gate.type === 'c' ? gate.lists : [];
@@ -164,7 +167,9 @@ export const updateInteractionSettings = async (
 		}
 	}
 
-	await editGate(uid, 'app.bsky.feed.postgate', uri, setQuotesDisabled(quotesDisabled));
+	if (quotesDisabled !== undefined) {
+		await editGate(uid, 'app.bsky.feed.postgate', uri, setQuotesDisabled(quotesDisabled));
+	}
 };
 
 /** The thread must belong to the account that the reply was loaded with (`reply.uid`). */

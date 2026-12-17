@@ -42,7 +42,7 @@ const InteractionSettingsDialog = (props: InteractionSettingsDialogProps) => {
 			title="Interaction settings"
 			confirmation="Save"
 			disabled={!saved.data}
-			onConfirm={() => updateInteractionSettings(post, settings()!)}
+			onConfirm={() => updateInteractionSettings(post, changes())}
 		>
 			<Switch>
 				<Match when={settings()}>

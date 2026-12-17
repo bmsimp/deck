@@ -54,6 +54,7 @@ import { getModerationOptions } from '~/com/globals/shared';
 
 import { preferences } from '~/desktop/globals/settings';
 
+import { dequal } from '~/utils/dequal';
 import { type CompressResult, compressPostImage } from '~/utils/image';
 import { isMac } from '~/utils/interaction';
 import { languageNames } from '~/utils/intl/display-names';
@@ -112,6 +113,7 @@ import VideoReauthDialog from './dialogs/VideoReauthDialog';
 import { type MediaEmbed, createVideoEmbed, withRecordEmbed } from './utils/embed';
 import { buildGateWrites, resolveInteractionSettings } from './utils/interaction';
 import {
+	type ComposerState,
 	type PostState,
 	createComposerState,
 	createPostState,
@@ -233,12 +235,15 @@ const ComposerPane = () => {
 		};
 	});
 
-	const interactionSettings = createMemo(() => {
-		const author = state.author;
+	const getInteractionSettings = (
+		author: Did | undefined,
+		choices: Pick<ComposerState, 'reply' | 'gate' | 'quotesDisabled'>,
+	) => {
 		const defaults = author && accountPreferences.get(author)?.interactionDefaults;
+		return resolveInteractionSettings(choices, defaults, preferences.ui.defaultReplyGate);
+	};
 
-		return resolveInteractionSettings(state, defaults, preferences.ui.defaultReplyGate);
-	});
+	const interactionSettings = createMemo(() => getInteractionSettings(state.author, state));
 
 	const hasContents = createMemo(() => isStateFilled(state));
 
@@ -286,7 +291,8 @@ const ComposerPane = () => {
 		// state, which can be a while with videos. Hold on to what's there now.
 		const uid = state.author!;
 		const replyPost = state.reply ? replying.data : undefined;
-		const settings = interactionSettings();
+		const choices = { reply: state.reply, gate: state.gate, quotesDisabled: state.quotesDisabled };
+		const settings = getInteractionSettings(uid, choices);
 		const posts = unwrap(state.posts).map((draft) => ({ ...draft }));
 
 		const agent = await multiagent.connect(uid);
@@ -306,6 +312,23 @@ const ComposerPane = () => {
 		let topReply: AppBskyFeedPost.ReplyRef | undefined;
 
 		try {
+			// 0. Defaults that we have from storage, or not at all, can't be relied on
+			if ((!choices.reply && !choices.gate) || choices.quotesDisabled === undefined) {
+				try {
+					await accountPreferences.ensureRead(uid);
+				} catch (err) {
+					throw new ComposeError(`Couldn't check who can interact with posts from this account by default`, {
+						cause: err,
+					});
+				}
+
+				if (!dequal(getInteractionSettings(uid, choices), settings)) {
+					throw new ComposeError(
+						`This account has other defaults for who can interact, check them and try again`,
+					);
+				}
+			}
+
 			// 1. Crawl through the posts, resolve all the facets and blobs
 			{
 				let imgCount = 0;

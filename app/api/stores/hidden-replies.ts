@@ -12,11 +12,14 @@ const [track, trigger] = createSignal(undefined, { equals: false });
 const known = new Map<string, string[]>();
 
 /** Our own changes that the server might not return yet, by thread and then by reply. */
-const overrides = new Map<string, Map<string, boolean>>();
+const overrides = new Map<string, Map<string, { hidden: boolean; changedAt: number }>>();
+
+/** The server should have caught up by then, so something else must have changed it. */
+const OVERRIDE_LIFETIME = 60_000;
 
 export const isReplyHidden = (rootUri: string, replyUri: string): boolean => {
 	track();
-	return overrides.get(rootUri)?.get(replyUri) ?? known.get(rootUri)?.includes(replyUri) ?? false;
+	return overrides.get(rootUri)?.get(replyUri)?.hidden ?? known.get(rootUri)?.includes(replyUri) ?? false;
 };
 
 /** Takes over what the server returned for a thread, no threadgate means that nothing is hidden. */
@@ -27,11 +30,16 @@ export const mergeHiddenReplies = (
 	const record = threadgate?.record as Partial<AppBskyFeedThreadgate.Main> | undefined;
 	const next: string[] = record?.hiddenReplies ?? [];
 
+	let changed = false;
+
 	const own = overrides.get(rootUri);
 	if (own) {
-		for (const [replyUri, hidden] of own) {
-			if (next.includes(replyUri) === hidden) {
+		for (const [replyUri, { hidden, changedAt }] of own) {
+			const same = next.includes(replyUri) === hidden;
+
+			if (same || Date.now() - changedAt > OVERRIDE_LIFETIME) {
 				own.delete(replyUri);
+				changed ||= !same;
 			}
 		}
 	}
@@ -39,6 +47,10 @@ export const mergeHiddenReplies = (
 	// Happens for every post that's loaded, most of them don't have any
 	if (!dequal(known.get(rootUri) ?? [], next)) {
 		known.set(rootUri, next);
+		changed = true;
+	}
+
+	if (changed) {
 		trigger();
 	}
 };
@@ -50,6 +62,6 @@ export const overrideHiddenReply = (rootUri: string, replyUri: string, hidden: b
 		overrides.set(rootUri, (own = new Map()));
 	}
 
-	own.set(replyUri, hidden);
+	own.set(replyUri, { hidden: hidden, changedAt: Date.now() });
 	trigger();
 };

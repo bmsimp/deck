@@ -11,7 +11,7 @@ import { ListGroupBlurb } from '~/com/primitives/list-box';
 
 import InteractionSettingsFields from '~/com/components/InteractionSettingsFields';
 
-import { resolveInteractionSettings } from '~/desktop/components/composer/utils/interaction';
+import { getDefaultInteractionSettings } from '~/desktop/components/composer/utils/interaction';
 
 import { PreferencesStatus, createPreferencesEditor } from './_preferences';
 
@@ -27,15 +27,12 @@ const AccountPostingSettings = (props: AccountPostingSettingsProps) => {
 
 	/** What the composer starts out with */
 	const settings = () => {
-		return resolveInteractionSettings(
-			{ reply: undefined, gate: undefined, quotesDisabled: undefined },
-			editor.current?.interactionDefaults,
-			preferences.ui.defaultReplyGate,
-		);
+		const defaults = editor.current?.interactionDefaults;
+		return getDefaultInteractionSettings(defaults, preferences.ui.defaultReplyGate);
 	};
 
 	const update = (changes: Partial<InteractionSettings>) => {
-		editor.update(setInteractionDefaults({ ...settings(), ...changes }));
+		editor.update(setInteractionDefaults(changes, settings()));
 	};
 
 	return (

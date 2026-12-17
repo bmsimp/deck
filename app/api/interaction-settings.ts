@@ -113,15 +113,21 @@ export const areQuotesDisabled = (rules: EmbeddingRule[] | undefined): boolean =
 	return !!rules?.some((rule) => rule.$type === 'app.bsky.feed.postgate#disableRule');
 };
 
-const createThreadgate = (post: ResourceUri): AppBskyFeedThreadgate.Main => {
-	return { $type: 'app.bsky.feed.threadgate', post: post, createdAt: new Date().toISOString() };
+export const createThreadgate = (
+	post: ResourceUri,
+	createdAt = new Date().toISOString(),
+): AppBskyFeedThreadgate.Main => {
+	return { $type: 'app.bsky.feed.threadgate', post: post, createdAt: createdAt };
 };
 
-const createPostgate = (post: ResourceUri): AppBskyFeedPostgate.Main => {
-	return { $type: 'app.bsky.feed.postgate', post: post, createdAt: new Date().toISOString() };
+export const createPostgate = (
+	post: ResourceUri,
+	createdAt = new Date().toISOString(),
+): AppBskyFeedPostgate.Main => {
+	return { $type: 'app.bsky.feed.postgate', post: post, createdAt: createdAt };
 };
 
-export const setReplyGate = (gate: GateState): GateEdit<AppBskyFeedThreadgate.Main> => {
+export const setReplyRules = (gate: GateState): GateEdit<AppBskyFeedThreadgate.Main> => {
 	const rules = buildGateRules(gate);
 
 	return (existing, post) => {

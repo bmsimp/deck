@@ -137,6 +137,18 @@ describe('updateInteractionSettings', () => {
 		expect(server.puts).toBe(0);
 	});
 
+	it('leaves alone what was not changed', async () => {
+		const post = mergePost(UID, view(UID));
+		const rkey = post.uri.split('/').at(-1);
+		const value = { $type: THREADGATE, post: post.uri, createdAt: '2026-12-16T10:00:00.000Z', allow: [] };
+		server.records.set(`${UID}/${THREADGATE}/${rkey}`, { cid: 'elsewhere', value });
+
+		await updateInteractionSettings(post, { quotesDisabled: true });
+
+		expect(stored(THREADGATE, post.uri)).toEqual(value);
+		expect(stored(POSTGATE, post.uri).embeddingRules).toHaveLength(1);
+	});
+
 	it('never limits replies from a post that is itself a reply', async () => {
 		const ref = { uri: view(OTHER_DID).uri, cid: 'cid' };
 		const post = mergePost(UID, view(UID, { reply: { root: ref, parent: ref } }));

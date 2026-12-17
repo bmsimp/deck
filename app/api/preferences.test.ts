@@ -430,6 +430,8 @@ describe('default interaction settings', () => {
 		quotesDisabled: true,
 	};
 
+	const everyone: InteractionSettings = { gate: { type: 'e' }, quotesDisabled: false };
+
 	it('tells an account that never chose from one that lets everyone interact', () => {
 		expect(parsePreferences(UNRELATED).interactionDefaults).toBeUndefined();
 
@@ -450,7 +452,7 @@ describe('default interaction settings', () => {
 
 	it('saves them, leaving everything else as it was', () => {
 		const old = defs('postInteractionSettingsPref', { threadgateAllowRules: [], somethingNew: 1 });
-		const next = setInteractionDefaults(followersOnly)([...UNRELATED, old]);
+		const next = setInteractionDefaults(followersOnly, everyone)([...UNRELATED, old]);
 
 		expect(next).toEqual([
 			...UNRELATED,
@@ -462,16 +464,38 @@ describe('default interaction settings', () => {
 		]);
 	});
 
+	it('changes only what was chosen, keeping rules it does not know', () => {
+		const rules = [followerRule, { $type: 'com.example.other#rule' }];
+		const old = defs('postInteractionSettingsPref', { threadgateAllowRules: rules });
+
+		// What was on screen when choosing can be out of date
+		expect(setInteractionDefaults({ quotesDisabled: true }, everyone)([old])).toEqual([
+			defs('postInteractionSettingsPref', {
+				threadgateAllowRules: rules,
+				postgateEmbeddingRules: [disableRule],
+			}),
+		]);
+	});
+
+	it('starts from what was on screen for an account that never chose', () => {
+		const [next] = setInteractionDefaults({ quotesDisabled: true }, { ...everyone, gate: { type: 'm' } })([]);
+
+		expect(next).toMatchObject({
+			threadgateAllowRules: [{ $type: 'app.bsky.feed.threadgate#mentionRule' }],
+			postgateEmbeddingRules: [disableRule],
+		});
+	});
+
 	it('leaves the reply rules out when everyone can reply', () => {
 		const old = defs('postInteractionSettingsPref', { threadgateAllowRules: [] });
-		const [next] = setInteractionDefaults({ gate: { type: 'e' }, quotesDisabled: false })([old]);
+		const [next] = setInteractionDefaults(everyone, followersOnly)([old]);
 
 		expect(next).not.toHaveProperty('threadgateAllowRules');
 	});
 
 	it('saves nothing when they are the same', () => {
-		const prefs = setInteractionDefaults(followersOnly)([]);
+		const prefs = setInteractionDefaults(followersOnly, everyone)([]);
 
-		expect(setInteractionDefaults(followersOnly)(prefs)).toBe(prefs);
+		expect(setInteractionDefaults(followersOnly, everyone)(prefs)).toBe(prefs);
 	});
 });

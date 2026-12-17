@@ -2,7 +2,7 @@ import { For } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
-import type { HiddenThreadItem, ThreadData, ThreadItem } from '~/api/models/threads';
+import type { DisplayedThreadItem, ThreadData } from '~/api/models/threads';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
 import { LINK_POST, Link } from '../../Link';
@@ -25,7 +25,7 @@ const FlattenedThread = (props: FlattenedThreadProps) => {
 				const descendants = items();
 
 				const seen = new Set<string>();
-				const array: (ThreadItem | HiddenThreadItem)[] = [];
+				const array: DisplayedThreadItem[] = [];
 
 				for (let i = 0, il = descendants.length; i < il; i++) {
 					const x = descendants[i];
