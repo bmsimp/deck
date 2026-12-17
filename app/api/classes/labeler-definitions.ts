@@ -95,10 +95,12 @@ export class LabelerDefinitions {
 
 	/** Reads all of these again, and forgets any other. */
 	async refresh(dids: Did[]): Promise<void> {
+		// Before reading, as others can be added while that's going on
+		this.#write(dids, false);
 		await this.#fetch(dids.filter((did) => !this.#entry(did).loading));
 
 		this.#updatedAt.value = this.#now();
-		this.#write(dids);
+		this.#write([]);
 	}
 
 	/** Takes over what another tab has stored. */
@@ -164,21 +166,20 @@ export class LabelerDefinitions {
 			}),
 		);
 
-		this.#write();
+		this.#write(dids);
 	}
 
-	/** Stores what's known, only of `dids` if given. */
-	#write(dids?: Did[]) {
+	/** Stores what's known about `dids`, next to others that are stored already. */
+	#write(dids: Did[], keepOthers = true) {
 		const known = new Map<Did, ModerationService>();
 
-		if (!dids) {
-			// Another tab may have learned about others in the meantime
+		if (keepOthers) {
 			for (const labeler of this.#read()?.labelers ?? []) {
 				known.set(labeler.did, labeler);
 			}
 		}
 
-		for (const did of dids ?? this.#entries.keys()) {
+		for (const did of dids) {
 			const labeler = this.#entry(did).value.peek();
 
 			if (labeler) {

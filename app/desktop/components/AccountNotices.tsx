@@ -3,21 +3,25 @@ import { For, Match, Show, Switch, createEffect, createMemo, createSignal } from
 import type { Did } from '@atcute/lexicons';
 
 import { getAccountHandle, multiagent } from '~/api/globals/agent';
-import {
-	getAccountModerationStatus,
-	labelerDefinitions,
-	retryAccountModeration,
-} from '~/api/globals/moderation';
+import { getAccountModerationStatus, labelerDefinitions } from '~/api/globals/moderation';
 import { accountPreferences } from '~/api/globals/preferences';
-import { MAX_LABELERS, getMissingLabelers, isLabelerLimitReached } from '~/api/moderation/options';
-import type { ModerationStatus } from '~/api/moderation/status';
+import {
+	MAX_LABELERS,
+	getAccountLabelers,
+	getMissingLabelers,
+	isLabelerLimitReached,
+} from '~/api/moderation/options';
 import { addLabeler } from '~/api/preferences';
 import { formatQueryError } from '~/api/utils/misc';
+
+import { sequal } from '~/utils/dequal';
 
 import { Button } from '~/com/primitives/button';
 
 import { resetAccountQueries } from '../globals/query';
 import { preferences } from '../globals/settings';
+
+import RetryModerationButton from './RetryModerationButton';
 
 const Notice = `flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-divider px-4 py-2 text-sm`;
 
@@ -44,18 +48,26 @@ export default AccountNotices;
 
 const StatusNotice = ({ did }: { did: Did }) => {
 	const status = createMemo(() => getAccountModerationStatus(did));
-	const [retrying, setRetrying] = createSignal(false);
+	const labelers = createMemo(() => getAccountLabelers(accountPreferences.get(did)), undefined, {
+		equals: sequal,
+	});
 
-	// What's on screen was loaded without the account's labelers, so start over
-	// once we know them.
-	createEffect((prev: ModerationStatus | undefined) => {
-		const next = status();
+	// The server only sends labels from labelers that we asked for, and posts that
+	// the defaults hide aren't kept around. So what's on screen has to be loaded
+	// again after adding a labeler, or once the preferences are known after all.
+	createEffect((prev: { defaults: boolean; labelers: Did[] } | undefined) => {
+		const current = status();
 
-		if (next === 'loading') {
+		if (current === 'loading' || current === 'signed-out') {
 			return prev;
 		}
 
-		if (prev === 'defaults' && next !== 'defaults') {
+		const next = { defaults: current === 'defaults', labelers: labelers() };
+
+		if (
+			prev &&
+			((prev.defaults && !next.defaults) || next.labelers.some((labeler) => !prev.labelers.includes(labeler)))
+		) {
 			resetAccountQueries(did);
 		}
 
@@ -77,16 +89,7 @@ const StatusNotice = ({ did }: { did: Did }) => {
 					</Switch>
 				</p>
 
-				<button
-					disabled={retrying()}
-					onClick={() => {
-						setRetrying(true);
-						retryAccountModeration(did).finally(() => setRetrying(false));
-					}}
-					class={/* @once */ Button({ variant: 'outline', size: 'xs' })}
-				>
-					Retry
-				</button>
+				<RetryModerationButton did={did} />
 			</div>
 		</Show>
 	);

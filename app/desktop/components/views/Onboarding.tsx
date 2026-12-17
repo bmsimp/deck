@@ -8,7 +8,12 @@ import { openModal } from '~/com/globals/modals';
 import { createRadioModel, modelChecked } from '~/utils/input';
 import { clsx, getUniqueId } from '~/utils/misc';
 
-import { backupSchema, fromBackup, hasSkippedSettings } from '~/desktop/lib/settings/backup';
+import {
+	SKIPPED_SETTINGS_NOTE,
+	backupSchema,
+	fromBackup,
+	hasSkippedSettings,
+} from '~/desktop/lib/settings/backup';
 
 import { BoxedIconButton } from '~/com/primitives/boxed-icon-button';
 import { Button } from '~/com/primitives/button';
@@ -180,10 +185,7 @@ const Onboarding = () => {
 										<FileInput file={backupFile()} onChange={setBackupFile} />
 
 										<Show when={backupFile() && backup.state === 'ready' && hasSkippedSettings(backup())}>
-											<p class="mt-3 text-de text-muted-fg">
-												This backup also has content labels, labelers or the verification badge setting. They
-												belong to your Bluesky accounts now, so they will be skipped.
-											</p>
+											<p class="mt-3 text-de text-muted-fg">{SKIPPED_SETTINGS_NOTE}</p>
 										</Show>
 
 										<Show when={backup.error}>

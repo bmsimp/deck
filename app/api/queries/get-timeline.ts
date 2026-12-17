@@ -24,6 +24,7 @@ import {
 	TargetContent,
 	decideLabelModeration,
 	decideMutedKeywordModeration,
+	decideProfileLabelModeration,
 	getModerationUI,
 } from '../moderation';
 import type { LanguagePreferences } from '../types';
@@ -143,12 +144,13 @@ export const getTimeline = wrapInfiniteQuery(
 				createTempMutePostFilter(uid, moderation),
 			]);
 		} else if (type === 'profile') {
-			postFilter = createLabelPostFilter(moderation);
+			const labelFilter = createLabelPostFilter(moderation, params.actor);
+			postFilter = labelFilter;
 
 			if (params.tab === 'posts') {
 				const did = await _getDid(agent.rpc, params.actor);
 				sliceFilter = createProfileSliceFilter(did);
-				postFilter = combine([createInvalidReplyFilter(), createLabelPostFilter(moderation)]);
+				postFilter = combine([createInvalidReplyFilter(), labelFilter]);
 			} else if (params.tab === 'likes' || params.tab === 'media') {
 				sliceFilter = null;
 			}
@@ -382,7 +384,8 @@ const createInvalidReplyFilter = (): PostFilter => {
 	};
 };
 
-const createLabelPostFilter = (opts?: ModerationOptions): PostFilter | undefined => {
+/** @param profileDid Whose profile this is, as labels on the account shouldn't leave its own profile empty */
+const createLabelPostFilter = (opts?: ModerationOptions, profileDid?: Did): PostFilter | undefined => {
 	if (!opts) {
 		return;
 	}
@@ -396,10 +399,11 @@ const createLabelPostFilter = (opts?: ModerationOptions): PostFilter | undefined
 		const isFollowing = !!author.viewer?.following;
 		const text = record.text + unwrapPostEmbedText(record.embed);
 
-		record.embed;
-
 		const accu: ModerationCause[] = [];
-		decideLabelModeration(accu, TargetContent, post.labels, post.author.did, opts);
+		decideLabelModeration(accu, TargetContent, post.labels, author.did, opts);
+		if (author.did !== profileDid) {
+			decideProfileLabelModeration(accu, author.labels, author.did, opts);
+		}
 		decideMutedKeywordModeration(accu, text, isFollowing, PreferenceHide, opts);
 
 		const decision = getModerationUI(accu, ContextContentList);

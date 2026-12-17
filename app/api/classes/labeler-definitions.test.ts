@@ -116,6 +116,15 @@ describe('LabelerDefinitions', () => {
 		expect(next.get(B)).toBe(undefined);
 	});
 
+	it('does not forget a labeler that is added during an update', async () => {
+		const { createTab } = setup();
+		const tab = createTab();
+		await tab.ensure([A]);
+
+		await Promise.all([tab.refresh([A]), tab.ensure([B])]);
+		expect(createTab().get(B)).toEqual(create(B));
+	});
+
 	it('keeps what it has if an update fails', async () => {
 		const { env, createTab } = setup();
 		const tab = createTab();

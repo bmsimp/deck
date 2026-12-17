@@ -864,6 +864,9 @@ export const hasSkippedSettings = (data: Backup): boolean => {
 	);
 };
 
+/** Goes along with {@link hasSkippedSettings}. */
+export const SKIPPED_SETTINGS_NOTE = `This backup also has content labels, labelers or the verification badge setting. They belong to your Bluesky accounts now, so they will be skipped.`;
+
 /** What isn't in a backup is taken from the `current` preferences. */
 export const fromBackup = (
 	data: Backup,

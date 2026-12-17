@@ -5,7 +5,12 @@ import { openModal } from '~/com/globals/modals';
 
 import { preferences } from '~/desktop/globals/settings';
 
-import { backupSchema, fromBackup, hasSkippedSettings } from '~/desktop/lib/settings/backup';
+import {
+	SKIPPED_SETTINGS_NOTE,
+	backupSchema,
+	fromBackup,
+	hasSkippedSettings,
+} from '~/desktop/lib/settings/backup';
 
 import { IconButton } from '~/com/primitives/icon-button';
 import { ListBox, ListBoxItemIcon, ListBoxItemInteractive, ListGroup } from '~/com/primitives/list-box';
@@ -105,10 +110,7 @@ const ImportSettingsView = () => {
 					</div>
 
 					<Show when={file() && backup.state === 'ready' && hasSkippedSettings(backup())}>
-						<p class="text-de text-muted-fg">
-							This backup also has content labels, labelers or the verification badge setting. They belong to
-							your Bluesky accounts now, so they will be skipped.
-						</p>
+						<p class="text-de text-muted-fg">{SKIPPED_SETTINGS_NOTE}</p>
 					</Show>
 
 					<Show when={backup.error}>

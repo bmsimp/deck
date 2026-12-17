@@ -35,6 +35,7 @@ import {
 	LINK_PROFILE_MESSAGE,
 	Link,
 } from '../Link';
+import ProfileAvatar from '../ProfileAvatar';
 import ProfileFollowButton from '../ProfileFollowButton';
 import VerificationBadge from '../VerificationBadge';
 import ModerationAlerts from '../moderation/ModerationAlerts';
@@ -53,6 +54,7 @@ export interface ProfileHeaderProps {
 
 const ProfileHeader = (props: ProfileHeaderProps) => {
 	const profile = props.profile;
+	const uid = profile.uid;
 	const associated = profile.associated;
 	const viewer = profile.viewer;
 
@@ -287,7 +289,13 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 									}
 									style={{ 'z-index': 3 - index }}
 								>
-									<img src={/* @once */ profile.avatar || DefaultAvatar} class="h-full w-full object-cover" />
+									<ProfileAvatar
+										uid={uid}
+										did={/* @once */ profile.did}
+										src={/* @once */ profile.avatar}
+										labels={/* @once */ profile.labels}
+										class="h-full w-full object-cover"
+									/>
 								</div>
 							))}
 						</div>

@@ -2,7 +2,7 @@ import { type JSX, createMemo, lazy } from 'solid-js';
 
 import type { AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyFeedDefs } from '@atcute/bluesky';
 
-import { ContextContentMedia, getModerationUI } from '~/api/moderation';
+import { CauseLabel, ContextContentList, ContextContentMedia, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
@@ -45,11 +45,15 @@ const GalleryItem = (props: GalleryItemProps) => {
 			return null;
 		}
 
-		const ui = createMemo(() => {
+		// There's only media to show here, so it's hidden along with the post
+		const blurs = createMemo(() => {
 			const causes = moderatePost(post, getModerationOptions(post.uid));
-			return getModerationUI(causes, ContextContentMedia);
+
+			return ([ContextContentMedia, ContextContentList] as const)
+				.map((context) => getModerationUI(causes, context))
+				.filter((ui) => ui.b.some((cause) => cause.t === CauseLabel));
 		});
-		const shouldBlur = () => ui().b.length > 0;
+		const shouldBlur = () => blurs().length > 0;
 
 		const thumb = image ? image.images[0].thumb : video!.thumbnail;
 		const multiple = image ? image.images.length > 1 : false;
@@ -59,7 +63,7 @@ const GalleryItem = (props: GalleryItemProps) => {
 				return;
 			}
 
-			if (isDesktop && image && ev.shiftKey && ui().o) {
+			if (isDesktop && image && ev.shiftKey && blurs().every((ui) => ui.o)) {
 				ev.preventDefault();
 
 				openModal(() => <ImageViewerDialog images={/* @once */ image.images} active={0} />);

@@ -21,6 +21,7 @@ import {
 	decideLabelModeration,
 	getModerationUI,
 } from '.';
+import { decideQuote } from './entities/quote';
 import {
 	MAX_LABELERS,
 	createModerationOptions,
@@ -124,6 +125,7 @@ describe('labels without a preference', () => {
 		['porn', HIDDEN],
 		['sexual', WARNED],
 		['graphic-media', WARNED],
+		['gore', WARNED],
 		['nudity', SHOWN],
 	])('%s follows the default of Bluesky', (label, expected) => {
 		expect(look(createOptions(ALICE, [ADULT_ON]), label)).toEqual(expected);
@@ -153,6 +155,7 @@ describe('the adult content switch', () => {
 		expect(look(opts, 'porn')).toEqual(FORCED);
 		expect(look(opts, 'sexual')).toEqual(FORCED);
 		expect(look(opts, 'graphic-media')).toEqual(FORCED);
+		expect(look(opts, 'gore')).toEqual(FORCED);
 		expect(look(opts, 'nudity')).toEqual(SHOWN);
 	});
 
@@ -240,6 +243,30 @@ describe('system labels', () => {
 		const ui = getModerationUI(causes, ContextContentList);
 		expect(ui.f).toHaveLength(1);
 		expect(ui.o).toBe(false);
+	});
+});
+
+describe('labels on an account', () => {
+	const label = (val: string) =>
+		({ src: DEFAULT_MODERATION_LABELER, uri: AUTHOR, val, cts: '2026-12-16T10:00:00.000Z' }) as const;
+
+	const quoteFrom = (...labels: string[]): any => ({
+		author: { did: AUTHOR, handle: 'author.test', labels: labels.map(label) },
+		value: { text: 'hello' },
+	});
+
+	it('hide quotes and the profile picture', () => {
+		const causes = decideQuote(quoteFrom('!hide'), createOptions(ALICE, [ADULT_ON]));
+
+		expect(getModerationUI(causes, ContextContentList)).toMatchObject({ o: false, b: [{}], f: [{}] });
+		expect(getModerationUI(causes, ContextProfileMedia)).toMatchObject({ o: false, b: [{}] });
+	});
+
+	it('only concern the profile picture of a quote if they are about media', () => {
+		const causes = decideQuote(quoteFrom('sexual'), createOptions(ALICE, [ADULT_ON]));
+
+		expect(getModerationUI(causes, ContextContentList).b).toEqual([]);
+		expect(getModerationUI(causes, ContextProfileMedia)).toMatchObject({ o: true, b: [{}] });
 	});
 });
 

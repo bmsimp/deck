@@ -5,6 +5,8 @@ import type { AccountPreferences, LabelVisibility, LabelVisibilityMapping } from
 
 import {
 	type DeviceModerationOptions,
+	FlagsAdultOnly,
+	type LabelDefinition,
 	type LabelPreference,
 	type LabelPreferenceMapping,
 	type ModerationOptions,
@@ -54,6 +56,11 @@ const toPreferenceMapping = (mapping: LabelVisibilityMapping | undefined): Label
  */
 export const getAccountLabelers = (prefs: AccountPreferences | undefined): Did[] => {
 	return [...new Set<Did>([DEFAULT_MODERATION_LABELER, ...(prefs?.labelers ?? [])])];
+};
+
+/** Whether the adult content switch keeps this label on hide, whatever its preference. */
+export const isLabelLocked = (def: LabelDefinition, prefs: AccountPreferences | undefined): boolean => {
+	return !!(def.f & FlagsAdultOnly) && !prefs?.adultContentEnabled;
 };
 
 export const isLabelerLimitReached = (prefs: AccountPreferences | undefined): boolean => {

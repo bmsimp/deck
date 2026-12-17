@@ -12,7 +12,8 @@ import { type ModerationStatus, getModerationStatus } from '../moderation/status
 import { multiagent, publicAppView } from './agent';
 import { accountPreferences } from './preferences';
 
-const REQUEST_TIMEOUT = 30_000;
+/** Columns can be waiting for these, see `getAccountModerationStatus`. */
+const REQUEST_TIMEOUT = 10_000;
 
 export const labelerDefinitions = new LabelerDefinitions({
 	storage: localStorage,
@@ -37,10 +38,9 @@ export const getUsedLabelers = (): Did[] => {
 };
 
 /** How much of an account's moderation applies right now. Reactive. */
-export const getAccountModerationStatus = (did: Did): ModerationStatus => {
+export const getAccountModerationStatus = (did: Did): ModerationStatus | 'signed-out' => {
 	if (!multiagent.accounts.some((acc) => acc.did === did)) {
-		// Nothing to wait for, whatever wants to show it will find that out.
-		return 'ready';
+		return 'signed-out';
 	}
 
 	return getModerationStatus(

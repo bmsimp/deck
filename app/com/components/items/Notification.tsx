@@ -11,11 +11,8 @@ import type {
 } from '~/api/models/notifications';
 import { getInitialPost, getPost, getPostKey } from '~/api/queries/get-post';
 
-import { clsx } from '~/utils/misc';
-
 import { Interactive } from '~/com/primitives/interactive';
 
-import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import AccountCheckIcon from '../../icons/baseline-account-check';
 import ChevronRightIcon from '../../icons/baseline-chevron-right';
 import FavoriteIcon from '../../icons/baseline-favorite';
@@ -26,6 +23,7 @@ import PersonOffIcon from '../../icons/baseline-person-off';
 import RepeatIcon from '../../icons/baseline-repeat';
 import CircularProgress from '../CircularProgress';
 import { LINK_PROFILE, Link } from '../Link';
+import ProfileAvatar from '../ProfileAvatar';
 import VerificationBadge from '../VerificationBadge';
 import { VirtualContainer } from '../VirtualContainer';
 import EmbedQuote from '../embeds/EmbedQuote';
@@ -171,7 +169,7 @@ export default Notification;
 const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 	if (items.length === 1) {
 		const item = items[0];
-		const { did, avatar, displayName, handle } = item.author;
+		const { did, avatar, displayName, handle, labels } = item.author;
 
 		return (
 			<div class="flex gap-2 overflow-hidden">
@@ -180,7 +178,7 @@ const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 					title={displayName ? `${displayName} (@${handle})` : `@${handle}`}
 					class="h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80"
 				>
-					<img src={avatar || DefaultAvatar} class={clsx(['h-full w-full'])} />
+					<ProfileAvatar uid={uid} did={did} src={avatar} labels={labels} class="h-full w-full" />
 				</Link>
 			</div>
 		);
@@ -204,11 +202,11 @@ const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 					{(() => {
 						if (!show()) {
 							const avatars = items.slice(0, MAX_AVATARS).map((item) => {
-								const avatar = item.author.avatar;
+								const { did, avatar, labels } = item.author;
 
 								return (
 									<div class="h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
-										<img src={avatar || DefaultAvatar} class={clsx(['h-full w-full'])} />
+										<ProfileAvatar uid={uid} did={did} src={avatar} labels={labels} class="h-full w-full" />
 									</div>
 								);
 							});
@@ -235,7 +233,7 @@ const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 					}
 
 					return items.map((item) => {
-						const { did, avatar, displayName, handle, verification } = item.author;
+						const { did, avatar, displayName, handle, labels, verification } = item.author;
 
 						return (
 							<Link
@@ -247,7 +245,7 @@ const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 								}
 							>
 								<div class="mr-2 h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
-									<img src={avatar || DefaultAvatar} class={clsx(['h-full w-full'])} />
+									<ProfileAvatar uid={uid} did={did} src={avatar} labels={labels} class="h-full w-full" />
 								</div>
 
 								<span class="mr-1 overflow-hidden text-ellipsis whitespace-nowrap font-bold text-primary empty:hidden">
@@ -368,7 +366,9 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 											avatar: author.avatar.value,
 											handle: author.handle.value,
 											displayName: author.displayName.value,
+											labels: author.labels.value,
 										},
+										labels: data.labels.value,
 										embeds: data.embed.value ? [data.embed.value!] : [],
 										value: {
 											createdAt: record().createdAt,

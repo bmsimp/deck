@@ -11,6 +11,7 @@ import { createQuery, useQueryClient } from '@mary/solid-query';
 
 import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 import type { ThreadData } from '~/api/models/threads';
+import { moderatePost } from '~/api/moderation/entities/post';
 import { getUploadedBlob, uploadBlob } from '~/api/mutations/upload-blob';
 import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/get-feed-info';
 import { type LinkMeta, getLinkMeta, getLinkMetaKey } from '~/api/queries/get-link-meta';
@@ -29,6 +30,7 @@ import { extractAppLink } from '~/api/utils/links';
 import { formatQueryError, getCollectionId, isDid } from '~/api/utils/misc';
 
 import { openModal } from '~/com/globals/modals';
+import { getModerationOptions } from '~/com/globals/shared';
 
 import { preferences } from '~/desktop/globals/settings';
 
@@ -1398,12 +1400,14 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 				return (
 					<EmbedQuoteContent
 						uid={props.uid}
+						// @ts-expect-error: only has what gets shown
 						record={{
-							// @ts-expect-error
 							author: {
 								avatar: author.avatar.value,
 								handle: author.handle.value,
 								displayName: author.displayName.value,
+								did: author.did,
+								labels: author.labels.value,
 							},
 							embeds: data.embed.value ? [data.embed.value!] : [],
 							value: {
@@ -1412,7 +1416,7 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 							},
 							editedAt: data.editedAt.value,
 						}}
-						mod={null}
+						causes={moderatePost(data, getModerationOptions(props.uid))}
 					/>
 				);
 			}

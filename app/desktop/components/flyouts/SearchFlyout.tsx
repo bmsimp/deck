@@ -11,10 +11,9 @@ import { model } from '~/utils/input';
 import { clsx } from '~/utils/misc';
 
 import CircularProgress from '~/com/components/CircularProgress';
+import ProfileAvatar from '~/com/components/ProfileAvatar';
 import VerificationBadge from '~/com/components/VerificationBadge';
 import SearchInput from '~/com/components/inputs/SearchInput';
-
-import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
 export interface SearchPostsSuggestionItem {
 	type: 'search';
@@ -143,7 +142,13 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 						node = (
 							<div class="flex items-center gap-4 px-4 py-2">
 								<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
-									<img src={profile.avatar.value || DefaultUserAvatar} class="h-full w-full" />
+									<ProfileAvatar
+										uid={profile.uid}
+										did={profile.did}
+										src={profile.avatar.value}
+										labels={profile.labels.value}
+										class="h-full w-full"
+									/>
 								</div>
 
 								<div class="flex min-w-0 grow flex-col text-sm">

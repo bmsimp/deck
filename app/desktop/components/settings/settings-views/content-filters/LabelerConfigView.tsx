@@ -4,10 +4,11 @@ import { createQuery } from '@mary/solid-query';
 
 import { DEFAULT_MODERATION_LABELER } from '~/api/globals/defaults';
 import { labelerDefinitions } from '~/api/globals/moderation';
-import { FlagsAdultOnly, GLOBAL_LABELS, PreferenceHide } from '~/api/moderation';
+import { GLOBAL_LABELS, PreferenceHide } from '~/api/moderation';
 import {
 	MAX_LABELERS,
 	getAccountLabelers,
+	isLabelLocked,
 	isLabelerLimitReached,
 	toLabelPreference,
 	toLabelVisibility,
@@ -179,9 +180,7 @@ const LabelerConfigView = () => {
 													const isGlobal = !(identifier in service.defs);
 													const def = isGlobal ? GLOBAL_LABELS[identifier] : service.defs[identifier];
 
-													const isLocked = () => {
-														return !!(def.f & FlagsAdultOnly) && !editor.current?.adultContentEnabled;
-													};
+													const isLocked = () => isLabelLocked(def, editor.current);
 
 													const value = () => {
 														if (isLocked()) {

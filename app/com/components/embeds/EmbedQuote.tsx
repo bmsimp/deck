@@ -20,11 +20,11 @@ import { getRecordId } from '~/api/utils/misc';
 
 import { clsx } from '~/utils/misc';
 
-import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
 import EditedMarker from '../EditedMarker';
 import { LINK_POST, Link } from '../Link';
+import ProfileAvatar from '../ProfileAvatar';
 import TimeAgo from '../TimeAgo';
 import VerificationBadge from '../VerificationBadge';
 import ContentWarning from '../moderation/ContentWarning';
@@ -77,7 +77,13 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 			>
 				<div class="mx-3 mt-3 flex min-w-0 text-sm text-muted-fg">
 					<div class="mr-2 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
-						<img src={/* @once */ author.avatar || DefaultAvatar} class="h-full w-full" />
+						<ProfileAvatar
+							uid={props.uid}
+							did={/* @once */ author.did}
+							src={/* @once */ author.avatar}
+							labels={/* @once */ author.labels}
+							class="h-full w-full"
+						/>
 					</div>
 
 					<span class="flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">

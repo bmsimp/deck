@@ -49,7 +49,7 @@ export const getModerationOptions = (uid: Did): ModerationOptions => {
 	return options();
 };
 
-/** Call after changing something in the shared settings that the options can't see by themselves. */
+/** Call after changing something in the device settings that the options can't see by themselves. */
 export const bustModeration = (): void => {
 	_setModerationVersion((version) => version + 1);
 };

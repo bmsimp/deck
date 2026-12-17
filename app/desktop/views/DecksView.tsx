@@ -126,12 +126,23 @@ export default DecksView;
 
 /**
  * Holds a column until we know how content should look for its account. Once it
- * shows it stays, no matter what the account changes later.
+ * shows it stays for as long as the account is signed in, no matter what the
+ * account changes later.
  */
 const AccountGate = (props: { did: Did; children: JSX.Element }) => {
-	const ready = createMemo((prev: boolean) => {
-		return prev || getAccountModerationStatus(props.did) !== 'loading';
-	}, false);
+	let settled = false;
+
+	const ready = createMemo(() => {
+		const status = getAccountModerationStatus(props.did);
+
+		if (status === 'signed-out') {
+			// Nothing to wait for until it's signed in again, the column tells that itself
+			settled = false;
+			return true;
+		}
+
+		return (settled ||= status !== 'loading');
+	});
 
 	return (
 		<Show when={ready()} fallback={<PaneFallback />}>

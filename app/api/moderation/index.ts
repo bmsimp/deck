@@ -143,6 +143,15 @@ export const GLOBAL_LABELS: LabelDefinitionMapping = {
 		f: FlagsAdultOnly,
 		l: [{ i: 'en', n: `Graphic media`, d: `Disturbing content` }],
 	},
+	// Old name of `graphic-media`, still around on older content
+	gore: {
+		i: 'gore',
+		d: PreferenceWarn,
+		b: BlurMedia,
+		s: SeverityNone,
+		f: FlagsAdultOnly,
+		l: [{ i: 'en', n: `Graphic media`, d: `Disturbing content` }],
+	},
 	nudity: {
 		i: 'nudity',
 		d: PreferenceIgnore,
@@ -162,12 +171,14 @@ const LABEL_BEHAVIORAL_MAPPING: LabelBehavioralMapping = {
 		[TargetAccount]: {
 			[ContextProfileList]: BehaviorBlur,
 			[ContextProfileView]: BehaviorBlur,
+			[ContextProfileMedia]: BehaviorBlur,
 			[ContextContentList]: BehaviorBlur,
 			[ContextContentView]: BehaviorBlur,
 		},
 		[TargetProfile]: {
 			[ContextProfileList]: BehaviorBlur,
 			[ContextProfileView]: BehaviorBlur,
+			[ContextProfileMedia]: BehaviorBlur,
 		},
 		[TargetContent]: {
 			[ContextContentList]: BehaviorBlur,
@@ -454,6 +465,27 @@ export const decideLabelModeration = (
 				m: userDid === opts.uid,
 			});
 		}
+	}
+};
+
+/** Labels found on a profile, some are about the profile itself and others about the whole account. */
+export const decideProfileLabelModeration = (
+	accu: ModerationCause[],
+	labels: Label[] | undefined,
+	userDid: Did,
+	opts: ModerationOptions,
+) => {
+	if (labels) {
+		const isProfileLabel = (label: Label) => label.uri.endsWith('/app.bsky.actor.profile/self');
+
+		decideLabelModeration(accu, TargetProfile, labels.filter(isProfileLabel), userDid, opts);
+		decideLabelModeration(
+			accu,
+			TargetAccount,
+			labels.filter((label) => !isProfileLabel(label)),
+			userDid,
+			opts,
+		);
 	}
 };
 

@@ -4,10 +4,11 @@ import type { Did } from '@atcute/lexicons';
 
 import { DEFAULT_MODERATION_LABELER } from '~/api/globals/defaults';
 import { labelerDefinitions } from '~/api/globals/moderation';
-import { FlagsAdultOnly, GLOBAL_LABELS, PreferenceHide } from '~/api/moderation';
+import { GLOBAL_LABELS, PreferenceHide } from '~/api/moderation';
 import {
 	createUnknownLabeler,
 	getAccountLabelers,
+	isLabelLocked,
 	toLabelPreference,
 	toLabelVisibility,
 } from '~/api/moderation/options';
@@ -32,8 +33,8 @@ import LabelItem from '../content-filters/components/LabelItem';
 
 import { PreferencesStatus, createPreferencesEditor } from './_preferences';
 
-// System labels can't be changed
-const CONFIGURABLE_LABELS = Object.values(GLOBAL_LABELS).filter((def) => def.i[0] !== '!');
+// System labels can't be changed, and `gore` follows `graphic-media`
+const CONFIGURABLE_LABELS = ['porn', 'sexual', 'graphic-media', 'nudity'].map((id) => GLOBAL_LABELS[id]);
 
 export interface AccountModerationSettingsProps {
 	/** Expected to be static */
@@ -46,8 +47,6 @@ const AccountModerationSettings = (props: AccountModerationSettingsProps) => {
 
 	const uid = props.uid;
 	const editor = createPreferencesEditor(uid);
-
-	const isAdultEnabled = () => !!editor.current?.adultContentEnabled;
 
 	return (
 		<>
@@ -66,13 +65,13 @@ const AccountModerationSettings = (props: AccountModerationSettingsProps) => {
 					<CheckItem
 						title="Enable adult content"
 						description="While this is off, adult content is always hidden"
-						value={isAdultEnabled()}
+						value={!!editor.current?.adultContentEnabled}
 						disabled={!editor.current}
 						onChange={(next) => editor.update(setAdultContentEnabled(next))}
 					/>
 
 					{CONFIGURABLE_LABELS.map((def) => {
-						const isLocked = () => !!(def.f & FlagsAdultOnly) && !isAdultEnabled();
+						const isLocked = () => isLabelLocked(def, editor.current);
 
 						return (
 							<LabelItem

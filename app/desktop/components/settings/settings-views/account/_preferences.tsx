@@ -2,14 +2,13 @@ import { Match, Switch, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
-import { retryAccountModeration } from '~/api/globals/moderation';
 import { accountPreferences } from '~/api/globals/preferences';
 import type { AccountPreferences, PreferencesEdit } from '~/api/preferences';
 import { formatQueryError } from '~/api/utils/misc';
 
-import { Button } from '~/com/primitives/button';
-
 import CircularProgress from '~/com/components/CircularProgress';
+
+import RetryModerationButton from '../../../RetryModerationButton';
 
 export interface PreferencesEditor {
 	/** `undefined` while they couldn't be read, nothing can be changed then. Reactive. */
@@ -46,7 +45,6 @@ export interface PreferencesStatusProps {
 /** Explains why the preferences can't be changed, or why a change went away again. */
 export const PreferencesStatus = (props: PreferencesStatusProps) => {
 	const uid = props.uid;
-	const [retrying, setRetrying] = createSignal(false);
 
 	return (
 		<Switch>
@@ -64,16 +62,7 @@ export const PreferencesStatus = (props: PreferencesStatusProps) => {
 						<p class="text-de text-red-600 dark:text-red-400">
 							This account's preferences couldn't be read: {formatQueryError(err())}
 						</p>
-						<button
-							disabled={retrying()}
-							onClick={() => {
-								setRetrying(true);
-								retryAccountModeration(uid).finally(() => setRetrying(false));
-							}}
-							class={/* @once */ Button({ variant: 'outline', size: 'xs' })}
-						>
-							Retry
-						</button>
+						<RetryModerationButton did={uid} />
 					</div>
 				)}
 			</Match>

@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppBskyFeedDefs } from '@atcute/bluesky';
 
+import { DEFAULT_MODERATION_LABELER } from '../globals/defaults';
+import { createModerationOptions } from '../moderation/options';
+
 import {
 	type TimelineParams,
 	getTimeline,
@@ -22,7 +25,13 @@ const server = vi.hoisted(() => ({ feed: [] as object[] }));
 vi.mock('../globals/agent', () => ({
 	multiagent: {
 		connect: async () => ({
-			rpc: { get: async () => ({ ok: true, status: 200, data: { feed: server.feed } }) },
+			rpc: {
+				get: async () => ({
+					ok: true,
+					status: 200,
+					data: { feed: server.feed, posts: server.feed.map((item: any) => item.post) },
+				}),
+			},
 		}),
 	},
 }));
@@ -92,5 +101,40 @@ describe('isTimelineStale', () => {
 
 	it('is false until both have loaded', async () => {
 		expect(isTimelineStale(undefined, undefined)).toBe(false);
+	});
+});
+
+describe('labels on the author', () => {
+	const load = async (params: TimelineParams) => {
+		const labeled = item('labeled', ORIGINAL_CID);
+		labeled.post.author.labels = [
+			{
+				src: DEFAULT_MODERATION_LABELER,
+				uri: DID,
+				val: 'porn',
+				cts: '2026-12-16T10:00:00.000Z',
+			},
+		];
+		server.feed = [labeled];
+
+		const device = { keywords: [], hideReposts: [], tempMutes: {} };
+		const page = await getTimeline({
+			queryKey: getTimelineKey(UID, params),
+			signal: new AbortController().signal,
+			pageParam: undefined,
+			direction: 'forward',
+			meta: { moderation: createModerationOptions(UID, undefined, device, () => undefined) },
+		} as any);
+
+		return page.slices.length;
+	};
+
+	it('hide their posts from feeds', async () => {
+		expect(await load(params)).toBe(0);
+		expect(await load({ type: 'search', query: 'x', sort: 'top' })).toBe(0);
+	});
+
+	it('leave their posts on their own profile', async () => {
+		expect(await load({ type: 'profile', actor: DID, tab: 'media' })).toBe(1);
 	});
 });

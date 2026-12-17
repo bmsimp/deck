@@ -1,10 +1,10 @@
 import { IconButton } from '~/com/primitives/icon-button';
 
+import ProfileAvatar from '~/com/components/ProfileAvatar';
+
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
 import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
-
-import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
 import { useChannel } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
@@ -31,8 +31,11 @@ const ChannelHeader = () => {
 
 				return (
 					<div class="flex min-w-0 grow items-center">
-						<img
-							src={recipient.avatar.value || DefaultUserAvatar}
+						<ProfileAvatar
+							uid={recipient.uid}
+							did={recipient.did}
+							src={recipient.avatar.value}
+							labels={recipient.labels.value}
 							class="-ml-2 mr-3 h-6 w-6 shrink-0 rounded-full"
 						/>
 
