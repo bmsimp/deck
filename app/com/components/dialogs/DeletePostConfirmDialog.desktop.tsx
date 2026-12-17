@@ -222,6 +222,7 @@ const DeletePostConfirmDialog = (props: DeletePostConfirmDialogProps) => {
 							text: serializeRichText(record.text, record.facets, false),
 							external: !gif ? externalEmbed?.uri : undefined,
 							gif: gif,
+							video: undefined,
 							images: images,
 							labels: record.labels ? [...record.labels.values.map((label) => label.val)] : [],
 							languages: record.langs ? [...record.langs] : [],

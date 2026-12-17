@@ -63,6 +63,12 @@ const SaveDraftDialog = (props: SaveDraftDialogProps) => {
 							preview: post.gif.preview,
 							alt: post.gif.alt.peek(),
 						},
+						video: post.video && {
+							file: post.video.file,
+							ratio: post.video.ratio && { ...post.video.ratio },
+							alt: post.video.alt.peek(),
+							captions: post.video.captions.map(({ lang, file }) => ({ lang, file })),
+						},
 						record: post.record,
 						images: post.images.map((img) => {
 							return {

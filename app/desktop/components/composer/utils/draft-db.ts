@@ -17,11 +17,20 @@ export interface SerializedGif {
 	alt: string;
 }
 
+export interface SerializedVideo {
+	file: Blob;
+	ratio: { width: number; height: number } | undefined;
+	alt: string;
+	captions: { lang: string; file: File }[];
+}
+
 export interface SerializedPostState {
 	text: string;
 	external: string | undefined;
 	/** Missing from drafts saved before GIFs could be added */
 	gif?: SerializedGif;
+	/** Missing from drafts saved before videos could be added */
+	video?: SerializedVideo;
 	record: ResourceUri | undefined;
 	images: SerializedImage[];
 	tags: string[];

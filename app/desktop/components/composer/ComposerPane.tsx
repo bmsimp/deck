@@ -1,11 +1,22 @@
 import { makeEventListener } from '@solid-primitives/event-listener';
-import { For, type JSX, Show, batch, createEffect, createMemo, createSignal, lazy, untrack } from 'solid-js';
+import {
+	For,
+	type JSX,
+	Show,
+	batch,
+	createEffect,
+	createMemo,
+	createSignal,
+	lazy,
+	onCleanup,
+	untrack,
+} from 'solid-js';
 import { unwrap } from 'solid-js/store';
 
 import type { ComAtprotoRepoApplyWrites, ComAtprotoRepoStrongRef } from '@atcute/atproto';
 import type { AppBskyEmbedExternal, AppBskyFeedPost, AppBskyFeedThreadgate } from '@atcute/bluesky';
 import { ok } from '@atcute/client';
-import type { $type, Did, GenericUri, ResourceUri } from '@atcute/lexicons';
+import type { $type, Blob as AtBlob, Did, GenericUri, ResourceUri } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 import { createQuery, useQueryClient } from '@mary/solid-query';
 
@@ -14,6 +25,7 @@ import type { ThreadData } from '~/api/models/threads';
 import { ContextContentList, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
 import { getUploadedBlob, uploadBlob } from '~/api/mutations/upload-blob';
+import { getVideoUploadErrorMessage, uploadVideo } from '~/api/mutations/upload-video';
 import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/get-feed-info';
 import {
 	DEFAULT_GIF_RATING,
@@ -46,6 +58,7 @@ import { isMac } from '~/utils/interaction';
 import { languageNames } from '~/utils/intl/display-names';
 import { clsx, getUniqueId } from '~/utils/misc';
 import { Signal, signal } from '~/utils/signals';
+import { VIDEO_TYPES, getVideoDurationError, getVideoFileError, getVideoMetadata } from '~/utils/video';
 
 import { MAX_POST_TAGS } from '~/desktop/lib/settings/tag-groups';
 
@@ -53,7 +66,7 @@ import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
 import { Interactive } from '~/com/primitives/interactive';
 
-import BlobImage from '~/com/components/BlobImage';
+import BlobImage, { getBlobSrc } from '~/com/components/BlobImage';
 import CircularProgress from '~/com/components/CircularProgress';
 import { EmbedFeedContent } from '~/com/components/embeds/EmbedFeed';
 import EmbedLink from '~/com/components/embeds/EmbedLink';
@@ -75,6 +88,7 @@ import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions.tsx';
 import GifBoxOutlinedIcon from '~/com/icons/outline-gif-box.tsx';
 import ImageOutlinedIcon from '~/com/icons/outline-image.tsx';
 import ShieldOutlinedIcon from '~/com/icons/outline-shield';
+import VideocamOutlinedIcon from '~/com/icons/outline-videocam.tsx';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
@@ -89,6 +103,9 @@ import TagGroupsAction from './actions/TagGroupsAction';
 import ThreadgateAction, { buildGateRules, renderGateAlt, renderGateIcon } from './actions/ThreadgateAction';
 import ImageAltDialog from './dialogs/ImageAltDialog';
 import ImageAltReminderDialog from './dialogs/ImageAltReminderDialog';
+import VideoDetailsDialog from './dialogs/VideoDetailsDialog';
+import VideoReauthDialog from './dialogs/VideoReauthDialog';
+import { type MediaEmbed, createVideoEmbed, withRecordEmbed } from './utils/embed';
 import {
 	type PostState,
 	createComposerState,
@@ -121,6 +138,11 @@ const altBtn = Interactive({
 	class: `absolute bottom-0 left-0 m-2 flex h-5 items-center rounded px-1 text-xs font-medium text-white hover:bg-gray-400/30 disabled:opacity-50`,
 });
 
+const videoDetailsBtn = Interactive({
+	variant: 'white',
+	class: `absolute left-0 top-0 z-20 m-2 flex h-5 items-center rounded bg-black/70 px-1 text-xs font-medium text-white hover:bg-gray-400/30 disabled:opacity-50`,
+});
+
 const linkEmbedBtn = Interactive({
 	class: `flex items-center gap-3 rounded-md border border-divider px-3 py-2.5 text-left text-sm`,
 });
@@ -145,7 +167,6 @@ interface LogState {
 type PostRecord = AppBskyFeedPost.Main;
 type ThreadgateRecord = AppBskyFeedThreadgate.Main;
 
-type PostRecordEmbed = PostRecord['embed'];
 type StrongRef = ComAtprotoRepoStrongRef.Main;
 
 const logNone: LogState = { t: LogType.NONE, m: '' };
@@ -176,6 +197,18 @@ const ComposerPane = () => {
 
 	const [log, setLog] = createSignal<LogState>(logNone);
 
+	/** Set while a video is being uploaded or processed, which can be canceled */
+	const [videoUpload, setVideoUpload] = createSignal<AbortController>();
+
+	/** How many images and videos are still being added, across all the posts */
+	const [pendingMedia, setPendingMedia] = createSignal(0);
+
+	let disposed = false;
+	onCleanup(() => {
+		disposed = true;
+		videoUpload()?.abort();
+	});
+
 	const account = createMemo(() => {
 		const $author = state.author;
 		return multiagent.accounts.find((x) => x.did === $author);
@@ -203,6 +236,10 @@ const ComposerPane = () => {
 			return true;
 		}
 
+		if (pendingMedia() > 0) {
+			return true;
+		}
+
 		for (let i = 0, il = posts.length; i < il; i++) {
 			const draft = posts[i];
 			const length = getRtLength(getPostRt(draft));
@@ -212,8 +249,8 @@ const ComposerPane = () => {
 			// - any of these conditions matches:
 			//   - the length is over 0
 			//   - it has an image
-			//   - it has an external embed or a GIF
-			const hasMedia = draft.images.length > 0 || draft.external || draft.gif;
+			//   - it has an external embed, a GIF or a video
+			const hasMedia = draft.images.length > 0 || draft.external || draft.gif || draft.video;
 			if (!(length <= GRAPHEME_LIMIT && (length > 0 || hasMedia))) {
 				return true;
 			}
@@ -222,6 +259,11 @@ const ComposerPane = () => {
 		return false;
 	});
 
+	const openVideoReauthDialog = (did: Did) => {
+		const handle = renderAccountHandle(multiagent.accounts.find((x) => x.did === did)!);
+		openModal(() => <VideoReauthDialog did={did} handle={handle} hasContents={hasContents()} />);
+	};
+
 	const submitPost = async () => {
 		if (isSubmitDisabled()) {
 			return;
@@ -229,10 +271,21 @@ const ComposerPane = () => {
 
 		setLog(logPending(``));
 
+		// Replying to or quoting another post while this is being sent changes the
+		// state, which can be a while with videos. Hold on to what's there now.
 		const uid = state.author!;
+		const replyPost = state.reply ? replying.data : undefined;
+		const gate = unwrap(state.gate);
+		const posts = unwrap(state.posts).map((draft) => ({ ...draft }));
+
 		const agent = await multiagent.connect(uid);
 
-		const posts = unwrap(state.posts);
+		// The account might have been switched after adding the video
+		if (posts.some((draft) => draft.video) && !agent.canUploadVideo()) {
+			setLog(logNone);
+			openVideoReauthDialog(uid);
+			return;
+		}
 
 		// This holds whatever is required from the crawling process.
 		const cache = new Map<unknown, any>();
@@ -247,6 +300,7 @@ const ComposerPane = () => {
 				let imgCount = 0;
 				let linkCount = 0;
 				let gifCount = 0;
+				let videoCount = 0;
 				let embedCount = 0;
 
 				for (let i = 0, il = posts.length; i < il; i++) {
@@ -256,6 +310,7 @@ const ComposerPane = () => {
 					const images = draft.images;
 					const external = draft.external;
 					const gif = draft.gif;
+					const video = draft.video;
 					const record = draft.record;
 
 					try {
@@ -327,6 +382,55 @@ const ComposerPane = () => {
 						cache.set(gif, meta);
 					}
 
+					if (video) {
+						const num = ++videoCount;
+
+						for (const caption of video.captions) {
+							setLog(logPending(`Uploading captions for video #${num}`));
+
+							try {
+								await uploadBlob(uid, caption.file);
+							} catch (err) {
+								throw new ComposeError(`Failed to upload captions for video #${num}`, { cause: err });
+							}
+						}
+
+						const controller = new AbortController();
+						setVideoUpload(controller);
+
+						// The composer might be gone before the upload could start
+						if (disposed) {
+							controller.abort();
+						}
+
+						try {
+							const blob = await uploadVideo({
+								agent: agent,
+								did: uid,
+								file: video.file,
+								signal: controller.signal,
+								onProgress: ({ stage, progress }) => {
+									const label = stage === 'uploading' ? `Uploading` : `Processing`;
+									setLog(logPending(`${label} video #${num} (${Math.floor(progress * 100)}%)`));
+								},
+							});
+
+							// Canceling can come too late for the upload to notice
+							controller.signal.throwIfAborted();
+							cache.set(video, blob);
+						} catch (err) {
+							if (controller.signal.aborted) {
+								setLog(logNone);
+								return;
+							}
+
+							const reason = getVideoUploadErrorMessage(err);
+							throw new ComposeError(`Failed to upload video #${num}. ${reason}`, { cause: err });
+						} finally {
+							setVideoUpload(undefined);
+						}
+					}
+
 					if (record) {
 						setLog(logPending(`Resolving embed #${++embedCount}`));
 
@@ -372,8 +476,8 @@ const ComposerPane = () => {
 					let reply: AppBskyFeedPost.ReplyRef | undefined;
 
 					// Resolve the record
-					if (replying.data) {
-						const post = replying.data!;
+					if (replyPost) {
+						const post = replyPost;
 						const curr = post.record.value.reply;
 
 						const ref: StrongRef = {
@@ -399,15 +503,18 @@ const ComposerPane = () => {
 
 						const rt = RESOLVED_RT.get(getPostRt(draft))!;
 
-						let embed: PostRecord['embed'] | undefined;
+						let embed: PostRecord['embed'];
 
 						{
 							const images = draft.images;
 							const external = draft.external ?? draft.gif;
+							const video = draft.video;
 							const record = draft.record;
 
+							let media: MediaEmbed | undefined;
+
 							if (images.length > 0) {
-								embed = {
+								media = {
 									$type: 'app.bsky.embed.images',
 									images: images.map((img) => ({
 										image: getUploadedBlob(uid, img.blob)!,
@@ -430,35 +537,29 @@ const ComposerPane = () => {
 									ext.thumb = getUploadedBlob(uid, data.thumb)!;
 								}
 
-								embed = {
+								media = {
 									$type: 'app.bsky.embed.external',
 									external: ext,
 								};
 							}
 
+							if (video) {
+								const blob = cache.get(video) as AtBlob;
+								media = createVideoEmbed(video, blob, (file) => getUploadedBlob(uid, file));
+							}
+
+							embed = media;
+
 							if (record) {
 								const data = cache.get(record) as { cid: Signal<string>; uri: string };
 
-								const rec: PostRecordEmbed = {
+								embed = withRecordEmbed(media, {
 									$type: 'app.bsky.embed.record',
 									record: {
 										cid: data.cid.value,
 										uri: data.uri as ResourceUri,
 									},
-								};
-
-								if (
-									embed &&
-									(embed.$type === 'app.bsky.embed.images' || embed.$type === 'app.bsky.embed.external')
-								) {
-									embed = {
-										$type: 'app.bsky.embed.recordWithMedia',
-										media: embed,
-										record: rec,
-									};
-								} else {
-									embed = rec;
-								}
+								});
 							}
 						}
 
@@ -513,7 +614,7 @@ const ComposerPane = () => {
 
 				// Create threadgate record
 				{
-					const rules = buildGateRules(state.gate);
+					const rules = buildGateRules(gate);
 					if (rules) {
 						const rkey = writes[0].rkey!;
 
@@ -563,9 +664,9 @@ const ComposerPane = () => {
 		// here we'll just invalidate/mutate timelines and threads.
 		{
 			// 1. If it's attached to a reply, let's insert it to the threads.
-			if (replying.data) {
+			if (replyPost) {
 				const rootUri = topReply!.root.uri;
-				const parentUri = replying.data.uri;
+				const parentUri = replyPost.uri;
 
 				const results = await Promise.allSettled([
 					// We don't really need the parent posts for anything else other than
@@ -642,7 +743,7 @@ const ComposerPane = () => {
 			for (let i = 0, il = posts.length; i < il; i++) {
 				const draft = posts[i];
 
-				if (draft.images.some((image) => !image.alt.value)) {
+				if (draft.images.some((image) => !image.alt.value) || (draft.video && !draft.video.alt.value)) {
 					openModal(() => <ImageAltReminderDialog onIgnore={submitPost} />);
 					return;
 				}
@@ -718,6 +819,15 @@ const ComposerPane = () => {
 					<>
 						<span class="px-2 text-de text-muted-fg">{log().m}</span>
 						<CircularProgress />
+
+						{videoUpload() && (
+							<button
+								onClick={() => videoUpload()?.abort()}
+								class={/* @once */ Button({ variant: 'outline', size: 'xs' })}
+							>
+								Cancel
+							</button>
+						)}
 					</>
 				)}
 			</div>
@@ -837,8 +947,17 @@ const ComposerPane = () => {
 					{(draft, index) => {
 						let textareaRef!: HTMLTextAreaElement;
 						let fileInputRef!: HTMLInputElement;
+						let videoInputRef!: HTMLInputElement;
 
-						const [imageProcessing, setImageProcessing] = createSignal(0);
+						const [mediaProcessing, setMediaProcessing] = createSignal(0);
+						const [videoProcessing, setVideoProcessing] = createSignal(false);
+
+						const trackMedia = (change: 1 | -1) => {
+							batch(() => {
+								setMediaProcessing(mediaProcessing() + change);
+								setPendingMedia(pendingMedia() + change);
+							});
+						};
 
 						const images = draft.images;
 						const tags = draft.tags;
@@ -865,6 +984,67 @@ const ComposerPane = () => {
 							textareaRef.focus();
 						};
 
+						const addVideo = async (file: File) => {
+							const author = state.author;
+							const fileError = getVideoFileError(file);
+
+							if (fileError || !author) {
+								setLog(logError(fileError ?? `Choose an account to post from first`));
+								return;
+							}
+
+							setLog(logNone);
+							trackMedia(1);
+
+							try {
+								const agent = await multiagent.connect(author);
+
+								if (!agent.canUploadVideo()) {
+									openVideoReauthDialog(author);
+									return;
+								}
+
+								const { ratio, duration } = await getVideoMetadata(file);
+								const durationError = getVideoDurationError(duration);
+
+								if (durationError) {
+									setLog(logError(durationError));
+									return;
+								}
+
+								batch(() => {
+									draft.video = { file, ratio, alt: signal(''), captions: [] };
+
+									// External embeds can't be added alongside a video
+									draft.external = undefined;
+									draft.gif = undefined;
+								});
+							} catch (err) {
+								console.error(`Failed to add video`, err);
+								setLog(logError(`This video can't be added. ${formatQueryError(err)}`));
+							} finally {
+								trackMedia(-1);
+							}
+						};
+
+						const addMedia = (files: File[]) => {
+							const hasVideo = files.some((file) => file.type.startsWith('video/'));
+
+							// Wait for the media that is being added, it decides what else can be
+							if (videoProcessing() || (hasVideo && mediaProcessing() > 0)) {
+								return;
+							}
+
+							if (draft.video || (hasVideo && (files.length > 1 || images.length > 0))) {
+								setLog(logError(`A post can only have one video, without any images`));
+							} else if (hasVideo) {
+								setVideoProcessing(true);
+								addVideo(files[0]).finally(() => setVideoProcessing(false));
+							} else {
+								addImages(files);
+							}
+						};
+
 						const addImages = async (files: File[]) => {
 							if (images.length + files.length > MAX_IMAGE_LIMIT) {
 								setLog(logError(`A post can only have up to ${MAX_IMAGE_LIMIT} images`));
@@ -877,7 +1057,7 @@ const ComposerPane = () => {
 							let invalid = false;
 
 							setLog(logNone);
-							setImageProcessing(imageProcessing() + 1);
+							trackMedia(1);
 
 							for (let idx = 0, len = files.length; idx < len; idx++) {
 								const file = files[idx];
@@ -904,7 +1084,7 @@ const ComposerPane = () => {
 							}
 
 							batch(() => {
-								setImageProcessing(imageProcessing() - 1);
+								trackMedia(-1);
 
 								if (next.length > 0) {
 									addImagesRaw(next);
@@ -925,6 +1105,7 @@ const ComposerPane = () => {
 
 							draft.external;
 							draft.gif;
+							draft.video;
 							draft.record;
 
 							setTimeout(() => {
@@ -933,8 +1114,8 @@ const ComposerPane = () => {
 						});
 
 						createEffect(() => {
-							// Remove content warning if no images are present.
-							if (images.length === 0) {
+							// Remove content warning if no images or video are present.
+							if (images.length === 0 && !draft.video) {
 								draft.labels = [];
 							}
 						});
@@ -950,7 +1131,20 @@ const ComposerPane = () => {
 										const files = Array.from(fileInputRef.files!);
 
 										fileInputRef.value = '';
-										addImages(files);
+										addMedia(files);
+									}}
+									class="hidden"
+								/>
+
+								<input
+									ref={videoInputRef}
+									type="file"
+									accept={/* @once */ VIDEO_TYPES.join(',')}
+									onChange={() => {
+										const files = Array.from(videoInputRef.files!);
+
+										videoInputRef.value = '';
+										addMedia(files);
 									}}
 									class="hidden"
 								/>
@@ -1002,7 +1196,7 @@ const ComposerPane = () => {
 										onChange={(next) => {
 											draft.text = next;
 										}}
-										onImageDrop={addImages}
+										onMediaDrop={addMedia}
 										onSubmit={handleSubmitPrereq}
 									/>
 
@@ -1147,6 +1341,45 @@ const ComposerPane = () => {
 										)}
 									</Show>
 
+									{/* Video */}
+									<Show when={draft.video}>
+										{(video) => (
+											<div class="relative mb-2 mr-4 overflow-hidden rounded-md border border-divider">
+												<video
+													src={getBlobSrc(video().file)}
+													controls
+													class="block max-h-80 min-h-20 w-full bg-black"
+												/>
+
+												<button
+													title="Add video description and captions"
+													onClick={() => {
+														const $video = video();
+														const language = draft.languages[0];
+
+														openModal(() => <VideoDetailsDialog video={$video} language={language} />, {
+															disableBackdropClose: true,
+														});
+													}}
+													class={videoDetailsBtn}
+												>
+													<span class="drop-shadow">ALT / CC</span>
+													{video().alt.value && <CheckIcon class="ml-1 text-green-400" />}
+												</button>
+
+												<button
+													title="Remove video"
+													onClick={() => {
+														draft.video = undefined;
+													}}
+													class={`${removeEmbedBtn} m-px`}
+												>
+													<CloseIcon />
+												</button>
+											</div>
+										)}
+									</Show>
+
 									{/* Records */}
 									<Show when={state.author && draft.record}>
 										{(uri) => (
@@ -1174,6 +1407,7 @@ const ComposerPane = () => {
 												draft.images.length < 1 &&
 												!draft.external &&
 												!draft.gif &&
+												!draft.video &&
 												!draft.record
 													? getPostRt(draft).links
 													: undefined
@@ -1236,20 +1470,29 @@ const ComposerPane = () => {
 
 									{/* Toolbar */}
 									<div class="-ml-2.5 mr-3 flex flex-wrap items-center justify-end">
-										{imageProcessing() > 0 ? (
+										{mediaProcessing() > 0 ? (
 											<div class="flex h-9 w-9 items-center justify-center">
 												<CircularProgress size={16} />
 											</div>
 										) : (
 											<button
 												title="Attach image..."
-												disabled={images.length >= MAX_IMAGE_LIMIT}
+												disabled={images.length >= MAX_IMAGE_LIMIT || !!draft.video}
 												onClick={() => fileInputRef.click()}
 												class={toolbarIcon}
 											>
 												<ImageOutlinedIcon />
 											</button>
 										)}
+
+										<button
+											title="Attach video..."
+											disabled={images.length > 0 || !!draft.video || mediaProcessing() > 0}
+											onClick={() => videoInputRef.click()}
+											class={toolbarIcon}
+										>
+											<VideocamOutlinedIcon />
+										</button>
 
 										{isGifSearchAvailable && (
 											<GifFlyout
@@ -1263,7 +1506,7 @@ const ComposerPane = () => {
 											>
 												<button
 													title="Add GIF..."
-													disabled={images.length > 0 || imageProcessing() > 0}
+													disabled={images.length > 0 || !!draft.video || mediaProcessing() > 0}
 													class={toolbarIcon}
 												>
 													<GifBoxOutlinedIcon />
@@ -1304,7 +1547,7 @@ const ComposerPane = () => {
 											{GRAPHEME_LIMIT - length()}
 										</span>
 
-										{images.length > 0 && (
+										{(images.length > 0 || draft.video) && (
 											<ContentWarningAction labels={draft.labels}>
 												<button title="Add content warning..." class={toolbarIcon}>
 													<ShieldOutlinedIcon class={clsx([draft.labels.length > 0 && `text-accent`])} />
@@ -1365,7 +1608,11 @@ const ComposerPane = () => {
 							disabled={(() => {
 								const last = posts[posts.length - 1];
 								return (
-									!last.external && !last.gif && last.images.length === 0 && last.text.trim().length === 0
+									!last.external &&
+									!last.gif &&
+									!last.video &&
+									last.images.length === 0 &&
+									last.text.trim().length === 0
 								);
 							})()}
 							onClick={() => {
