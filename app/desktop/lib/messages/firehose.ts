@@ -44,6 +44,8 @@ export const createChatFirehose = (rpc: Client) => {
 	let pollId: number | undefined;
 	let pollImmediately = true;
 	let isPolling = false;
+	/** Something happened after the current poll started, so it might miss that */
+	let pollAgain = false;
 	let lastPollInterval: number | undefined;
 	let requestedPollIntervals: Map<string, number> = new Map();
 
@@ -116,6 +118,7 @@ export const createChatFirehose = (rpc: Client) => {
 						break;
 					}
 					case FirehoseAction.POLL_NOW: {
+						pollAgain = isPolling;
 						poll();
 						break;
 					}
@@ -282,6 +285,11 @@ export const createChatFirehose = (rpc: Client) => {
 			});
 		} finally {
 			isPolling = false;
+		}
+
+		if (pollAgain) {
+			pollAgain = false;
+			dispatch({ type: FirehoseAction.POLL_NOW });
 		}
 	};
 

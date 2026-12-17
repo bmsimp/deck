@@ -80,6 +80,12 @@ export const systemMessage = (
 	...extra,
 });
 
+export const reaction = (value: string, sender: Did, createdAt = '2026-12-10T12:01:00.000Z') => ({
+	value,
+	sender: { did: sender },
+	createdAt,
+});
+
 export interface FakeRequest {
 	nsid: string;
 	params: Record<string, string>;
@@ -99,6 +105,8 @@ export const createFakeChatServer = () => {
 		requests: [] as FakeRequest[],
 		/** Methods that fail */
 		failing: new Set<string>(),
+		/** Name of the error that failing methods return */
+		error: 'InvalidConvo',
 		/** Called before a request is answered, return a promise to hold it */
 		before: undefined as ((request: FakeRequest) => Promise<void> | undefined) | undefined,
 		/** Most conversations in one page */
@@ -152,6 +160,10 @@ export const createFakeChatServer = () => {
 			case 'chat.bsky.convo.sendMessage': {
 				return message('900', ME, { text: input.message.text });
 			}
+			case 'chat.bsky.convo.addReaction':
+			case 'chat.bsky.convo.removeReaction': {
+				return { message: server.messages.find((m) => m.id === input.messageId) };
+			}
 			case 'chat.bsky.convo.acceptConvo':
 			case 'chat.bsky.convo.leaveConvo': {
 				return { convoId: input.convoId, rev: '2' };
@@ -179,7 +191,7 @@ export const createFakeChatServer = () => {
 			}
 
 			if (server.failing.has(request.nsid) || result === undefined) {
-				return Response.json({ error: 'InvalidConvo', message: 'nope' }, { status: 400 });
+				return Response.json({ error: server.error, message: 'nope' }, { status: 400 });
 			}
 
 			return Response.json(result);

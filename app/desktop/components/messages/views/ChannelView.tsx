@@ -4,6 +4,10 @@ import { ok } from '@atcute/client';
 
 import { type SignalizedConvo, getCachedConvo, mergeConvo } from '~/api/stores/convo';
 
+import { signal } from '~/utils/signals';
+
+import type { ChannelMessage } from '~/desktop/lib/messages/channel';
+
 import ChannelHeader from '../components/ChannelHeader';
 import ChannelMessages, { type ChannelMessagesRef } from '../components/ChannelMessages';
 import Composition from '../components/Composition';
@@ -12,7 +16,7 @@ import CompositionDisabled from '../components/CompositionDisabled';
 import CompositionLocked from '../components/CompositionLocked';
 import FirehoseIndicator from '../components/FirehoseStatus';
 import RequestActions from '../components/RequestActions';
-import { ChannelContext } from '../contexts/channel';
+import { ChannelContext, type ChannelState } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
 import type { ViewKind, ViewParams } from '../contexts/router';
 
@@ -69,6 +73,26 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 					});
 				};
 
+				/** What keeps the viewer from sending messages and reacting to them */
+				const restriction = () => {
+					if (convo.disabled.value) {
+						return 'disabled';
+					}
+					if (isBlocking()) {
+						return 'blocking';
+					}
+					if (convo.lockStatus !== 'unlocked') {
+						return 'locked';
+					}
+				};
+
+				const state: ChannelState = {
+					convo,
+					channel,
+					canSend: () => restriction() === undefined,
+					replyTarget: signal<ChannelMessage | undefined>(undefined),
+				};
+
 				const handleKeyDown = (ev: KeyboardEvent) => {
 					if (!ev.defaultPrevented) {
 						if (ev.key === 'Escape') {
@@ -87,19 +111,19 @@ const ChannelView = ({ id }: ViewParams<ViewKind.CHANNEL>) => {
 
 				return (
 					<div onKeyDown={handleKeyDown} class="contents">
-						<ChannelContext.Provider value={{ convo, channel }}>
+						<ChannelContext.Provider value={state}>
 							<ChannelHeader />
 							<FirehoseIndicator />
 
 							<div class="flex min-h-0 shrink grow flex-col-reverse">
 								<Switch fallback={<Composition ref={(ref) => (inputRef = ref)} />}>
-									<Match when={convo.disabled.value}>
+									<Match when={restriction() === 'disabled'}>
 										<CompositionDisabled />
 									</Match>
-									<Match when={isBlocking()}>
+									<Match when={restriction() === 'blocking'}>
 										<CompositionBlocked />
 									</Match>
-									<Match when={convo.lockStatus !== 'unlocked'}>
+									<Match when={restriction() === 'locked'}>
 										<CompositionLocked permanent={convo.lockStatus === 'locked-permanently'} />
 									</Match>
 								</Switch>

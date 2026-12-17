@@ -3,12 +3,17 @@ import { createContext, useContext } from 'solid-js';
 import type { SignalizedConvo } from '~/api/stores/convo';
 
 import { assert } from '~/utils/misc';
+import type { Signal } from '~/utils/signals';
 
-import type { Channel } from '~/desktop/lib/messages/channel';
+import type { Channel, ChannelMessage } from '~/desktop/lib/messages/channel';
 
 export interface ChannelState {
 	convo: SignalizedConvo;
 	channel: Channel;
+	/** Whether the viewer can send messages and react to them */
+	canSend: () => boolean;
+	/** Message that the viewer is writing a reply to */
+	replyTarget: Signal<ChannelMessage | undefined>;
 }
 
 export const ChannelContext = createContext<ChannelState>();

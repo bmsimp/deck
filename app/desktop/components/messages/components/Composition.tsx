@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { Show, createEffect, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
 import { getRtLength, parseRt } from '~/api/richtext/composer';
@@ -9,11 +9,14 @@ import { IconButton } from '~/com/primitives/icon-button';
 
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
 
+import CloseIcon from '~/com/icons/baseline-close';
 import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions';
 import SendOutlinedIcon from '~/com/icons/outline-send';
 
 import { useChannel } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
+
+import ReplyPreview from './ReplyPreview';
 
 const MAX_MESSAGE_LIMIT = 1000;
 const SHOW_LIMIT_COUNTER = MAX_MESSAGE_LIMIT - 200;
@@ -26,7 +29,7 @@ const Composition = (props: CompositionProps) => {
 	let ref: HTMLTextAreaElement;
 
 	const { isOpen } = useChatPane();
-	const { channel } = useChannel();
+	const { channel, replyTarget } = useChannel();
 
 	// const [focused, setFocused] = createSignal(false);
 	// const [userExpanded, setUserExpanded] = createSignal(false);
@@ -36,10 +39,16 @@ const Composition = (props: CompositionProps) => {
 	const rt = createMemo(() => parseRt(text()));
 	const length = createMemo(() => getRtLength(rt()));
 
+	const replyTo = () => {
+		const target = replyTarget.value;
+		return target && !channel.isDeleted(target.id) ? target : undefined;
+	};
+
 	const sendMessage = () => {
 		if (length() !== 0) {
-			channel.sendMessage({ richtext: rt() });
+			channel.sendMessage({ richtext: rt(), replyTo: replyTo() });
 			setText('');
+			replyTarget.value = undefined;
 		}
 
 		ref.focus();
@@ -49,8 +58,34 @@ const Composition = (props: CompositionProps) => {
 		props.ref?.(ref);
 	});
 
+	createEffect(() => {
+		if (replyTarget.value) {
+			// The menu it was picked from gives focus back to its button first
+			setTimeout(() => ref.focus(), 0);
+		}
+	});
+
 	return (
 		<div class="px-3 pb-4">
+			<Show when={replyTo()} keyed>
+				{(target) => (
+					<div class="flex items-start gap-2 pb-2">
+						<ReplyPreview replyTo={target} class="grow" />
+
+						<button
+							title="Cancel reply"
+							onClick={() => {
+								replyTarget.value = undefined;
+								ref.focus();
+							}}
+							class={/* @once */ IconButton({ color: 'muted' })}
+						>
+							<CloseIcon />
+						</button>
+					</div>
+				)}
+			</Show>
+
 			<div class="relative flex items-start gap-2 rounded-md bg-secondary/30 px-1">
 				{/* {!focused() || text().length === 0 ? (
 					<div class="flex">
