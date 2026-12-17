@@ -29,6 +29,7 @@ import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking } from '../Link';
+import LiveRing from '../LiveRing';
 import RichTextRenderer from '../RichTextRenderer';
 import TimeAgo from '../TimeAgo';
 import VerificationBadge from '../VerificationBadge';
@@ -79,7 +80,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 				<Link
 					tabindex={-1}
 					to={authorPermalink}
-					class="h-5 w-5 overflow-hidden rounded-full bg-muted-fg hover:opacity-80"
+					class="relative h-5 w-5 overflow-hidden rounded-full bg-muted-fg hover:opacity-80"
 				>
 					<img
 						src={author.avatar.value || DefaultAvatar}
@@ -88,6 +89,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 							!!author.avatar.value && shouldBlurAvatar() && `blur`,
 						])}
 					/>
+					<LiveRing uid={author.uid} did={author.did} status={author.status.value} />
 				</Link>
 
 				{hasChildren && <div class="absolute -bottom-2 left-2 top-6 grow border-l-2 border-muted" />}

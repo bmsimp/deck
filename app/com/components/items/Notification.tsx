@@ -23,6 +23,7 @@ import PersonOffIcon from '../../icons/baseline-person-off';
 import RepeatIcon from '../../icons/baseline-repeat';
 import CircularProgress from '../CircularProgress';
 import { LINK_PROFILE, Link } from '../Link';
+import LiveRing from '../LiveRing';
 import ProfileAvatar from '../ProfileAvatar';
 import VerificationBadge from '../VerificationBadge';
 import { VirtualContainer } from '../VirtualContainer';
@@ -169,16 +170,17 @@ export default Notification;
 const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 	if (items.length === 1) {
 		const item = items[0];
-		const { did, avatar, displayName, handle, labels } = item.author;
+		const { did, avatar, displayName, handle, labels, status } = item.author;
 
 		return (
 			<div class="flex gap-2 overflow-hidden">
 				<Link
 					to={{ type: LINK_PROFILE, actor: did }}
 					title={displayName ? `${displayName} (@${handle})` : `@${handle}`}
-					class="h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80"
+					class="relative h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80"
 				>
 					<ProfileAvatar uid={uid} did={did} src={avatar} labels={labels} class="h-full w-full" />
+					<LiveRing uid={uid} did={did} status={status} />
 				</Link>
 			</div>
 		);
@@ -202,11 +204,12 @@ const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 					{(() => {
 						if (!show()) {
 							const avatars = items.slice(0, MAX_AVATARS).map((item) => {
-								const { did, avatar, labels } = item.author;
+								const { did, avatar, labels, status } = item.author;
 
 								return (
-									<div class="h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+									<div class="relative h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 										<ProfileAvatar uid={uid} did={did} src={avatar} labels={labels} class="h-full w-full" />
+										<LiveRing uid={uid} did={did} status={status} />
 									</div>
 								);
 							});
@@ -233,7 +236,7 @@ const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 					}
 
 					return items.map((item) => {
-						const { did, avatar, displayName, handle, labels, verification } = item.author;
+						const { did, avatar, displayName, handle, labels, status, verification } = item.author;
 
 						return (
 							<Link
@@ -244,8 +247,9 @@ const renderAvatars = (uid: Did, items: GroupedNotificationSlice['items']) => {
 									})
 								}
 							>
-								<div class="mr-2 h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+								<div class="relative mr-2 h-7.5 w-7.5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 									<ProfileAvatar uid={uid} did={did} src={avatar} labels={labels} class="h-full w-full" />
+									<LiveRing uid={uid} did={did} status={status} />
 								</div>
 
 								<span class="mr-1 overflow-hidden text-ellipsis whitespace-nowrap font-bold text-primary empty:hidden">
@@ -368,6 +372,7 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 											handle: author.handle.value,
 											displayName: author.displayName.value,
 											labels: author.labels.value,
+											status: author.status.value,
 										},
 										labels: data.labels.value,
 										embeds: data.embed.value ? [data.embed.value!] : [],

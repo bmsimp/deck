@@ -45,6 +45,7 @@ export class SignalizedProfile {
 	readonly associated: Signal<ProfileAssociated>;
 	readonly labels: Signal<NonNullable<ProfileDetailed['labels']>>;
 	readonly verification: Signal<ProfileDetailed['verification']>;
+	readonly status: Signal<ProfileDetailed['status']>;
 	readonly links: Signal<NonNullable<ProfileDetailed['links']>>;
 
 	readonly viewer: {
@@ -82,6 +83,7 @@ export class SignalizedProfile {
 		this.associated = signal(getAssociated(profile.associated), EQUALS_DEQUAL);
 		this.labels = signal(profile.labels || [], EQUALS_DEQUAL);
 		this.verification = signal(profile.verification, EQUALS_DEQUAL);
+		this.status = signal(profile.status, EQUALS_DEQUAL);
 		this.links = signal((isDetailed && profile.links) || [], EQUALS_DEQUAL);
 
 		this.viewer = {
@@ -132,6 +134,7 @@ export const mergeProfile = (uid: Did, profile: Profile | ProfileBasic | Profile
 		val.avatar.value = profile.avatar;
 		val.labels.value = profile.labels || [];
 		val.verification.value = profile.verification;
+		val.status.value = profile.status;
 
 		val.viewer.muted.value = profile.viewer?.muted;
 		val.viewer.mutedByList.value = profile.viewer?.mutedByList;

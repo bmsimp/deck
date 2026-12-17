@@ -4,7 +4,7 @@ import type { $type, Did } from '@atcute/lexicons';
 import { EQUALS_DEQUAL } from '~/utils/dequal';
 import { type Signal, signal } from '~/utils/signals';
 
-import { type SignalizedProfile, mergeProfile } from './profiles';
+import { type SignalizedProfile, getCachedProfile, mergeProfile } from './profiles';
 
 type Convo = ChatBskyConvoDefs.ConvoView;
 type ConvoMember = ChatBskyActorDefs.ProfileViewBasic;
@@ -51,7 +51,7 @@ export class SignalizedConvo {
 
 		this.id = convo.id;
 		this.rev = convo.rev;
-		this.self = mergeProfile(uid, self, key);
+		this.self = mergeConvoMember(uid, self, key);
 		this.recipients = signal(mapMembers(uid, convo.members, key), EQUALS_DEQUAL);
 		this.owner = signal(findOwner(uid, convo.members, key));
 		this.kind = signal(convo.kind, EQUALS_DEQUAL);
@@ -119,7 +119,7 @@ export const mergeConvo = (uid: Did, convo: Convo, key?: number) => {
 		const self = convo.members.find((m) => m.did === uid) as ConvoProfile;
 
 		val._key = key;
-		mergeProfile(uid, self, key);
+		mergeConvoMember(uid, self, key);
 
 		// A response from before the viewer accepted can still come in after it
 		if (val.status.peek() !== 'accepted' || convo.status !== 'request' || convo.rev > val.rev) {
@@ -140,7 +140,10 @@ export const mergeConvo = (uid: Did, convo: Convo, key?: number) => {
 };
 
 export const mergeConvoMember = (uid: Did, member: ConvoMember, key?: number): SignalizedProfile => {
-	return mergeProfile(uid, member as ConvoProfile, key);
+	// Chats never include the status, so keep what other views said about it
+	const status = getCachedProfile(uid, member.did)?.status.peek();
+
+	return mergeProfile(uid, { ...(member as ConvoProfile), status }, key);
 };
 
 const maxRev = (a: string, b: string) => (a > b ? a : b);

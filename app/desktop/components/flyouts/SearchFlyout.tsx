@@ -11,6 +11,7 @@ import { model } from '~/utils/input';
 import { clsx } from '~/utils/misc';
 
 import CircularProgress from '~/com/components/CircularProgress';
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import VerificationBadge from '~/com/components/VerificationBadge';
 import SearchInput from '~/com/components/inputs/SearchInput';
@@ -141,7 +142,7 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 
 						node = (
 							<div class="flex items-center gap-4 px-4 py-2">
-								<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+								<div class="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 									<ProfileAvatar
 										uid={profile.uid}
 										did={profile.did}
@@ -149,6 +150,7 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 										labels={profile.labels.value}
 										class="h-full w-full"
 									/>
+									<LiveRing uid={profile.uid} did={profile.did} status={profile.status.value} label />
 								</div>
 
 								<div class="flex min-w-0 grow flex-col text-sm">

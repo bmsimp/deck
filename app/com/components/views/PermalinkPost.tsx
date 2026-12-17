@@ -34,6 +34,7 @@ import {
 	LINK_PROFILE,
 	Link,
 } from '../Link';
+import LiveRing from '../LiveRing';
 import RichTextRenderer from '../RichTextRenderer';
 import VerificationBadge from '../VerificationBadge';
 import Embed from '../embeds/Embed';
@@ -85,11 +86,12 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					class="pointer-events-none inline-flex min-w-0 max-w-full items-center gap-3"
 				>
 					<div class="relative">
-						<div class="pointer-events-auto z-2 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
+						<div class="pointer-events-auto relative z-2 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
 							<img
 								src={author.avatar.value || DefaultAvatar}
 								class={clsx(['h-full w-full', !!author.avatar.value && shouldBlurAvatar() && `blur`])}
 							/>
+							<LiveRing uid={uid} did={did} status={author.status.value} label />
 						</div>
 					</div>
 

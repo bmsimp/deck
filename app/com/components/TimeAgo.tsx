@@ -14,6 +14,9 @@ export interface TimeAgoProps {
 
 const [watch, tick] = createSignal<void>(undefined, { equals: false });
 
+/** Reruns whatever reads this about every minute. */
+export const watchMinute = watch;
+
 const tickForward = () => {
 	tick();
 	setTimeout(() => requestIdle(tickForward), 60_000);

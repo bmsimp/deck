@@ -1,6 +1,7 @@
 import type { SignalizedConvo } from '~/api/stores/convo';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
@@ -41,7 +42,12 @@ const ConvoAvatar = (props: ConvoAvatarProps) => {
 				}
 
 				if (first) {
-					return renderMember(first, `h-full w-full`);
+					return (
+						<>
+							{renderMember(first, `h-full w-full`)}
+							<LiveRing uid={first.uid} did={first.did} status={first.status.value} />
+						</>
+					);
 				}
 
 				return <img src={DefaultUserAvatar} class="h-full w-full rounded-full" />;
