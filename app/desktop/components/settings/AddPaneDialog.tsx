@@ -39,7 +39,6 @@ import {
 	PANE_TYPE_NOTIFICATIONS,
 	PANE_TYPE_PROFILE,
 	PANE_TYPE_TRENDS,
-	type PaneType,
 	type TrendsPaneConfig,
 	labelizePaneType,
 } from '../../globals/panes';
@@ -57,20 +56,26 @@ export interface AddPaneDialogProps {
 	deck: DeckConfig;
 }
 
-/** Adds a search column, so it isn't a type of column itself */
-const SHORTCUT_HASHTAG = 'hashtag';
+interface PaneCreator {
+	label: string;
+	component: Component<PaneCreatorProps>;
+}
 
-type CreatorType =
-	| typeof PANE_TYPE_FEED
-	| typeof PANE_TYPE_LIST
-	| typeof PANE_TYPE_PROFILE
-	| typeof SHORTCUT_HASHTAG;
-
-const components: Record<CreatorType, Component<PaneCreatorProps>> = {
-	[PANE_TYPE_FEED]: CustomFeedPaneCreator,
-	[PANE_TYPE_LIST]: CustomListPaneCreator,
-	[PANE_TYPE_PROFILE]: ProfilePaneCreator,
-	[SHORTCUT_HASHTAG]: HashtagPaneCreator,
+const feedCreator: PaneCreator = {
+	label: labelizePaneType(PANE_TYPE_FEED),
+	component: CustomFeedPaneCreator,
+};
+const listCreator: PaneCreator = {
+	label: labelizePaneType(PANE_TYPE_LIST),
+	component: CustomListPaneCreator,
+};
+const profileCreator: PaneCreator = {
+	label: labelizePaneType(PANE_TYPE_PROFILE),
+	component: ProfilePaneCreator,
+};
+const hashtagCreator: PaneCreator = {
+	label: 'Hashtag',
+	component: HashtagPaneCreator,
 };
 
 const columnItem = Interactive({ class: 'flex items-center gap-4 p-4 text-sm' });
@@ -78,7 +83,7 @@ const columnItem = Interactive({ class: 'flex items-center gap-4 p-4 text-sm' })
 const AddPaneDialog = (props: AddPaneDialogProps) => {
 	const deck = props.deck;
 
-	const [type, setType] = createSignal<CreatorType>();
+	const [creator, setCreator] = createSignal<PaneCreator>();
 	const [user, setUser] = createDerivedSignal(() => multiagent.active);
 
 	const add: AddFn = (partial) => {
@@ -103,7 +108,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 			<div class={/* @once */ DialogRoot({ size: 'md', fullHeight: true })}>
 				<div class={/* @once */ DialogHeader({ divider: true })}>
 					{(() => {
-						if (type() === undefined) {
+						if (creator() === undefined) {
 							return (
 								<button
 									title="Close dialog"
@@ -117,7 +122,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 							return (
 								<button
 									title="Return to previous screen"
-									onClick={() => setType(undefined)}
+									onClick={() => setCreator(undefined)}
 									class={/* @once */ IconButton({ edge: 'left' })}
 								>
 									<ArrowLeftIcon />
@@ -126,13 +131,10 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 						}
 					})()}
 
-					<Show when={type()} fallback={<h1 class={/* @once */ DialogTitle()}>Add a new column</h1>}>
-						{(type) => (
+					<Show when={creator()} fallback={<h1 class={/* @once */ DialogTitle()}>Add a new column</h1>}>
+						{(creator) => (
 							<div class="flex min-w-0 grow flex-col gap-0.5">
-								<p class="text-base font-bold leading-5">
-									Add a {type() === SHORTCUT_HASHTAG ? `Hashtag` : labelizePaneType(type() as PaneType)}{' '}
-									column
-								</p>
+								<p class="text-base font-bold leading-5">Add a {creator().label} column</p>
 								<p class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-fg">
 									@{getAccountHandle(user() as Did)}
 								</p>
@@ -142,7 +144,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 				</div>
 
 				<Switch>
-					<Match when={type() === undefined}>
+					<Match when={creator() === undefined}>
 						<div class={/* @once */ DialogBody({ padded: false, scrollable: true })}>
 							<div class="flex items-center justify-between gap-4 p-4">
 								<p class="grow text-base font-bold leading-5">Choose one</p>
@@ -176,17 +178,17 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 									<span>Home timeline</span>
 								</button>
 
-								<button onClick={() => setType(PANE_TYPE_LIST)} class={columnItem}>
+								<button onClick={() => setCreator(listCreator)} class={columnItem}>
 									<ListBoxOutlinedIcon class="text-xl" />
 									<span>User lists</span>
 								</button>
 
-								<button onClick={() => setType(PANE_TYPE_FEED)} class={columnItem}>
+								<button onClick={() => setCreator(feedCreator)} class={columnItem}>
 									<PoundIcon class="text-xl" />
 									<span>Feeds</span>
 								</button>
 
-								<button onClick={() => setType(PANE_TYPE_PROFILE)} class={columnItem}>
+								<button onClick={() => setCreator(profileCreator)} class={columnItem}>
 									<PersonOutlinedIcon class="text-xl" />
 									<span>Profiles</span>
 								</button>
@@ -204,7 +206,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 									<span>Mentions</span>
 								</button>
 
-								<button onClick={() => setType(SHORTCUT_HASHTAG)} class={columnItem}>
+								<button onClick={() => setCreator(hashtagCreator)} class={columnItem}>
 									<SearchIcon class="text-xl" />
 									<span>Hashtag</span>
 								</button>
@@ -225,13 +227,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 						</div>
 					</Match>
 
-					<Match
-						when={(() => {
-							const $type = type();
-							return $type && components[$type];
-						})()}
-						keyed
-					>
+					<Match when={creator()?.component} keyed>
 						{(Component) => <Component {...creatorProps} />}
 					</Match>
 				</Switch>

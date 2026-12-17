@@ -3,6 +3,8 @@ import type { Did } from '@atcute/lexicons';
 import { isDid, isRecordKey } from '@atcute/lexicons/syntax';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
+import { mapDefined } from '~/utils/misc';
+
 import { multiagent } from '../globals/agent';
 
 export interface Trend {
@@ -77,7 +79,7 @@ export const getTrends = async (ctx: QC<ReturnType<typeof getTrendsKey>>): Promi
 	);
 
 	const items: unknown = data?.trends;
-	const trends = Array.isArray(items) ? items.flatMap((item) => parseTrend(item) ?? []) : [];
+	const trends = Array.isArray(items) ? mapDefined(items, parseTrend) : [];
 
 	if (trends.length === 0 && !(Array.isArray(items) && items.length === 0)) {
 		throw new Error(`Bluesky sent trending topics in a format this app can't read`);
