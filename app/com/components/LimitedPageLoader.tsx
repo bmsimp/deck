@@ -43,10 +43,16 @@ const LimitedPageLoader = (props: LimitedPageLoaderProps) => {
 	});
 
 	const observe = (node: HTMLElement & { $onintersect?: (entry: IntersectionObserverEntry) => void }) => {
+		// The first look is part of the run that's already going: the column
+		// opening, or "Keep looking" being pressed
+		let first = true;
+
 		node.$onintersect = (entry) => {
-			if (entry.isIntersecting && !inView()) {
+			if (entry.isIntersecting && !inView() && !first) {
 				restart();
 			}
+
+			first = false;
 
 			setInView(entry.isIntersecting);
 		};

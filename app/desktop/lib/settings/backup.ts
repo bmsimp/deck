@@ -12,6 +12,7 @@ import {
 	PreferenceIgnore,
 	PreferenceWarn,
 } from '~/api/moderation';
+import { POST_TYPES } from '~/api/post-types';
 import {
 	FILTER_CONTACT_MATCHES,
 	FILTER_FOLLOWS,
@@ -92,9 +93,7 @@ const gridView = {
 };
 const postTypeView = {
 	...gridView,
-	postTypes: v
-		.array(v.union(v.literal('photo'), v.literal('video'), v.literal('link'), v.literal('quote')))
-		.optional(),
+	postTypes: v.array(v.union(...POST_TYPES.map((type) => v.literal(type)))).optional(),
 };
 
 /** Kept only when they're on, so columns without them back up as they did before */

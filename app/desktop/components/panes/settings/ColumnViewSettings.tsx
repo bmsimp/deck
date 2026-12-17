@@ -1,6 +1,6 @@
 import { For } from 'solid-js';
 
-import { POST_TYPES, type PostType } from '~/api/post-types';
+import { POST_TYPES, type PostType, isPostTypeIgnored } from '~/api/post-types';
 
 import type { PaneConfig, PostTypePaneConfig } from '~/desktop/globals/panes';
 
@@ -28,7 +28,7 @@ const ColumnViewSettings = (props: ColumnViewSettingsProps) => {
 
 	// Saved values of boxes that are disabled are kept, and ignored while they are
 	const isDisabled = (type: PostType) => {
-		return (type === 'link' && !!pane.grid) || (type === 'quote' && pane.showQuotes === false);
+		return isPostTypeIgnored(type, { grid: !!pane.grid, showQuotes: pane.showQuotes !== false });
 	};
 
 	const setPostType = (type: PostType, checked: boolean) => {

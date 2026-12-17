@@ -83,9 +83,13 @@ export const hasGridMedia = (embed: Embed): boolean => {
 	return types.has('photo') || types.has('video');
 };
 
+/** Links mean nothing in a grid, and quotes can't match while they're hidden */
+export const isPostTypeIgnored = (type: PostType, opts: { grid: boolean; showQuotes: boolean }): boolean => {
+	return (type === 'link' && opts.grid) || (type === 'quote' && !opts.showQuotes);
+};
+
 /**
  * The kinds of post a column asks for, as its timeline should load them.
- * Links mean nothing in a grid, and quotes can't match while they're hidden.
  * Left out when nothing is left, so the column loads as it did before.
  */
 export const resolvePostTypes = (
@@ -96,11 +100,7 @@ export const resolvePostTypes = (
 		return;
 	}
 
-	const types = POST_TYPES.filter((type) => {
-		return (
-			ticked.includes(type) && !(type === 'link' && opts.grid) && !(type === 'quote' && !opts.showQuotes)
-		);
-	});
+	const types = POST_TYPES.filter((type) => ticked.includes(type) && !isPostTypeIgnored(type, opts));
 
 	return types.length > 0 ? types : undefined;
 };
