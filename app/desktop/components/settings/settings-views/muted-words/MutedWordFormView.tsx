@@ -6,6 +6,7 @@ import {
 	type MutedWordFields,
 	type PreferencesEdit,
 	addMutedWord,
+	createMutedWordId,
 	getMutedWordFields,
 	removeMutedWord,
 	sanitizeMutedWordValue,
@@ -50,6 +51,11 @@ const MutedWordFormView = () => {
 	const [invalid, setInvalid] = createSignal(false);
 	const [saving, setSaving] = createSignal(false);
 
+	// A save that failed may still have reached the server, so trying again has to
+	// be about the same word, and has to include what was sent before.
+	const newId = createMutedWordId();
+	const sent = new Set<keyof MutedWordFields>();
+
 	let closed = false;
 	onCleanup(() => (closed = true));
 
@@ -88,27 +94,27 @@ const MutedWordFormView = () => {
 		};
 
 		if (!word) {
-			save(addMutedWord(fields));
+			save(addMutedWord(fields, newId));
 			return;
 		}
 
 		// Only what was changed here, another app might've changed the rest
+		const before = { ...initial!, expiresAt: parseDate(initial!.expiresAt)?.toISOString() };
 		const changes: Partial<MutedWordFields> = {};
 
-		if (fields.value !== initial!.value) {
-			changes.value = fields.value;
-		}
-		if (fields.tagsOnly !== initial!.tagsOnly) {
-			changes.tagsOnly = fields.tagsOnly;
-		}
-		if (fields.excludeFollowing !== initial!.excludeFollowing) {
-			changes.excludeFollowing = fields.excludeFollowing;
-		}
-		if (fields.expiresAt !== parseDate(initial!.expiresAt)?.toISOString()) {
-			changes.expiresAt = fields.expiresAt;
-		}
+		const addChange = <K extends keyof MutedWordFields>(key: K) => {
+			if (fields[key] !== before[key] || sent.has(key)) {
+				sent.add(key);
+				changes[key] = fields[key];
+			}
+		};
 
-		save(updateMutedWord(word, changes));
+		addChange('value');
+		addChange('tagsOnly');
+		addChange('excludeFollowing');
+		addChange('expiresAt');
+
+		save(updateMutedWord(word, changes, newId));
 	};
 
 	return (

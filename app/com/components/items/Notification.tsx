@@ -353,6 +353,7 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 							<VirtualContainer estimateHeight={69.6} class="flex flex-col">
 								<EmbedQuote
 									uid={uid()}
+									following={!!author.viewer.following.value}
 									record={{
 										$type: 'app.bsky.embed.record#viewRecord',
 										uri: data.uri,

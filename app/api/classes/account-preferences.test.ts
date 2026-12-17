@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Did } from '@atcute/lexicons';
 
 import {
+	type MutedWord,
+	type PreferencesEdit,
 	type RawPreference,
 	addLabeler,
 	addMutedWord,
@@ -354,6 +356,36 @@ describe('editing muted words', () => {
 
 		expect(env.writes).toHaveLength(4);
 		expect(env.lists[BOB]).toEqual([]);
+	});
+
+	it('does not save a word twice when trying again after a save that went through', async () => {
+		const $type = 'app.bsky.actor.defs#mutedWordsPref';
+		const legacy = { value: 'legacy', targets: ['tag', 'content'] };
+
+		const { env, tab } = setup([{ $type, items: [legacy] }]);
+		await tab.refresh(ALICE);
+
+		const attempt = async (edit: PreferencesEdit, failWrite: typeof env.failWrite) => {
+			env.failWrite = failWrite;
+			await tab.update(ALICE, edit).catch(() => {});
+		};
+
+		const fields = { value: 'new', tagsOnly: false, excludeFollowing: false };
+		await attempt(addMutedWord(fields, 'id-1'), 'after');
+		await attempt(addMutedWord({ ...fields, tagsOnly: true }, 'id-1'), false);
+
+		await attempt(updateMutedWord(legacy as MutedWord, { value: 'renamed' }, 'id-2'), 'after');
+		await attempt(updateMutedWord(legacy as MutedWord, { value: 'again' }, 'id-2'), false);
+
+		expect(env.lists[ALICE]).toEqual([
+			{
+				$type,
+				items: [
+					{ ...legacy, id: 'id-2', value: 'again' },
+					{ id: 'id-1', value: 'new', targets: ['tag'], actorTarget: 'all' },
+				],
+			},
+		]);
 	});
 
 	it('keeps a word that another app added in the meantime', async () => {

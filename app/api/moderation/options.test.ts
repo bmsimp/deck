@@ -331,6 +331,18 @@ describe('muted words', () => {
 		expect(coversOf(decideQuote(quote({ text: 'spoilers' }), createOptions(AUTHOR, [muted])))).toEqual([]);
 	});
 
+	it('go by whether the author is followed, also if the quote itself does not tell', () => {
+		const strangers = { ...muted, items: [{ ...(muted.items as any)[0], actorTarget: 'exclude-following' }] };
+		const opts = createOptions(ALICE, [strangers]);
+		const quote: any = { author, value: { text: 'spoilers' } };
+
+		expect(coversOf(decideQuote(quote, opts))).toMatchObject(COVERED);
+		expect(coversOf(decideQuote(quote, opts, true))).toEqual([]);
+
+		const viewer = { following: 'at://follow' };
+		expect(coversOf(decideQuote({ ...quote, author: { ...author, viewer } }, opts))).toEqual([]);
+	});
+
 	it('are not applied without preferences', () => {
 		expect(createOptions(ALICE, undefined).mutedWords).toEqual([]);
 	});

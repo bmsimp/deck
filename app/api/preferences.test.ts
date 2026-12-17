@@ -340,6 +340,26 @@ describe('muted word edits', () => {
 		]);
 	});
 
+	it('still tells them apart after another app gave them IDs', () => {
+		const tag = { value: 'legacy', targets: ['tag'] };
+		const a = { ...LEGACY, id: 'a' };
+		const b = { ...tag, id: 'b' };
+
+		expect(removeMutedWord(tag)([words(a, b)])).toEqual([words(a)]);
+		expect(updateMutedWord(tag, { excludeFollowing: true })([words(a, b)])).toEqual([
+			words(a, { ...b, actorTarget: 'exclude-following' }),
+		]);
+
+		// This one was removed or changed there, which doesn't make the other one it
+		const list = [words(a)];
+		expect(removeMutedWord(tag)(list)).toBe(list);
+	});
+
+	it('never takes a word with another ID for the same one', () => {
+		const list = [words({ ...ONE, id: 'other' })];
+		expect(removeMutedWord(ONE)(list)).toBe(list);
+	});
+
 	it('saves an edited word even if it was removed elsewhere', () => {
 		expect(updateMutedWord(ONE, { excludeFollowing: true })([words(TWO)])).toEqual([
 			words(TWO, { ...ONE, actorTarget: 'exclude-following' }),

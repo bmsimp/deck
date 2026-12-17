@@ -12,7 +12,8 @@ type PostRecord = AppBskyFeedPost.Main;
  *
  * This is a port of what Bluesky's SDK does, so that an account's muted words
  * hide the same posts here as in the official app. Don't "fix" odd results here
- * without checking what the SDK does with them. Last compared on 2026-12-17:
+ * without checking what the SDK does with them. The one difference is that expiry
+ * dates are compared as dates rather than as text. Last compared on 2026-12-17:
  *
  * - `matchesText`: https://github.com/bluesky-social/atproto/blob/main/packages/api/src/moderation/mutewords.ts
  * - `getTexts`: `matchAllMuteWords` in https://github.com/bluesky-social/atproto/blob/main/packages/api/src/moderation/subjects/post.ts

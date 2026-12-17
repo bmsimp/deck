@@ -137,7 +137,6 @@ const createMapping = <T extends object>(): T => Object.create(null);
 /** Where a type that should appear once appears several times, the last one wins. */
 export const parsePreferences = (prefs: RawPreference[]): AccountPreferences => {
 	const labelers = prefs.findLast(isLabelers)?.labelers as unknown[] | undefined;
-	const mutedWords = prefs.findLast(isMutedWords)?.items as unknown[] | undefined;
 
 	const labels = createMapping<LabelVisibilityMapping>();
 	const labelerLabels = createMapping<AccountPreferences['labelerLabels']>();
@@ -173,7 +172,7 @@ export const parsePreferences = (prefs: RawPreference[]): AccountPreferences => 
 		labels: labels,
 		labelerLabels: labelerLabels,
 		adultContentEnabled: prefs.findLast(isAdultContent)?.enabled === true,
-		mutedWords: mutedWords?.filter(isMutedWord) ?? [],
+		mutedWords: getMutedWordItems(prefs).filter(isMutedWord),
 		hideVerificationBadges: prefs.findLast(isVerification)?.hideBadges === true,
 	};
 };
@@ -305,7 +304,10 @@ export const getMutedWordFields = (word: MutedWord): MutedWordFields => {
 	};
 };
 
-/** Same as Bluesky's SDK. Nothing might be left, such a word can't be muted. */
+/**
+ * Same as Bluesky's SDK, except that it takes out every invisible character rather
+ * than only the first few. Nothing might be left, such a word can't be muted.
+ */
 export const sanitizeMutedWordValue = (value: string): string => {
 	return (
 		value
@@ -316,7 +318,10 @@ export const sanitizeMutedWordValue = (value: string): string => {
 	);
 };
 
-/** Words keep whatever we don't know about, `changes` only has what should be different. */
+/**
+ * Words keep whatever we don't know about, `changes` only has what should be
+ * different. An `expiresAt` that's there but `undefined` takes the expiry off.
+ */
 const applyMutedWordFields = (word: MutedWord, changes: Partial<MutedWordFields>): MutedWord => {
 	const current = getMutedWordFields(word);
 	const next = { ...word };
@@ -352,74 +357,86 @@ const getMutedWordItems = (prefs: RawPreference[]): unknown[] => {
 };
 
 /**
- * Older words have no ID and are found by their value. That includes ones that
- * got an ID from another app since we last read them.
+ * Older words have no ID and are found by their value, like Bluesky's SDK does.
+ * Another app may have given them an ID since we last read them, in which case
+ * everything else still has to be the same.
  */
 const findMutedWordIndex = (items: unknown[], word: MutedWord): number => {
 	const findIndex = (predicate: (item: MutedWord) => boolean) => {
 		return items.findIndex((item) => isMutedWord(item) && predicate(item));
 	};
 
-	if (word.id) {
-		const index = findIndex((item) => item.id === word.id);
-
-		if (index !== -1) {
-			return index;
-		}
+	const index = word.id ? findIndex((item) => item.id === word.id) : -1;
+	if (index !== -1) {
+		return index;
 	}
 
-	// Several can have the same value, prefer the one that's the same in everything
-	const index = findIndex((item) => dequal(item, word));
+	// Several can have the same value, so prefer the one that's the same in everything
+	const same = findIndex((item) => {
+		return (!item.id || !word.id) && dequal({ ...item, id: undefined }, { ...word, id: undefined });
+	});
 
-	return index !== -1 ? index : findIndex((item) => item.value === word.value && (!item.id || !word.id));
+	return same !== -1 ? same : findIndex((item) => !item.id && item.value === word.value);
 };
 
-/** Does nothing if there's nothing left of the value after {@link sanitizeMutedWordValue}. */
-export const addMutedWord = (fields: MutedWordFields): PreferencesEdit => {
-	// Has to be the same word each time that the edit is applied
+/** IDs are in the same form as the ones from Bluesky's SDK. */
+export const createMutedWordId = (): string => TID.now();
+
+/**
+ * Does nothing if there's nothing left of the value after {@link sanitizeMutedWordValue}.
+ *
+ * A failed save may still have reached the server. Use the same `id` when trying
+ * again, so that the word isn't added twice.
+ */
+export const addMutedWord = (fields: MutedWordFields, id = createMutedWordId()): PreferencesEdit => {
 	const word = applyMutedWordFields(
-		{ id: TID.now(), value: '', targets: ['tag', 'content'], actorTarget: 'all' },
+		{ id: id, value: '', targets: ['tag', 'content'], actorTarget: 'all' },
 		fields,
 	);
 
-	return (prefs) => {
-		const items = getMutedWordItems(prefs);
+	return word.value !== '' ? updateMutedWord(word, fields) : (prefs) => prefs;
+};
 
-		if (word.value === '' || items.some((item) => isMutedWord(item) && item.id === word.id)) {
+/**
+ * Saves the word with these changes, which puts it back if another app removed it
+ * in the meantime.
+ *
+ * Older words are given `newId`, as they can't be found by a value that changes.
+ * Use the same one when trying again, see {@link addMutedWord}.
+ */
+export const updateMutedWord = (
+	word: MutedWord,
+	changes: Partial<MutedWordFields>,
+	newId = createMutedWordId(),
+): PreferencesEdit => {
+	const id = word.id || newId;
+
+	return (prefs) => {
+		if (Object.keys(changes).length === 0) {
 			return prefs;
 		}
 
-		return replaceSingle(prefs, TYPE_MUTED_WORDS, isMutedWords, { items: [...items, word] });
-	};
-};
-
-/** Saves the word with these changes, also if another app removed it in the meantime. */
-export const updateMutedWord = (word: MutedWord, changes: Partial<MutedWordFields>): PreferencesEdit => {
-	// Older words get an ID along the way, as they can't be found by a value that changes
-	const target = { ...word, id: word.id || TID.now() };
-
-	if (dequal(applyMutedWordFields(word, changes), word)) {
-		return (prefs) => prefs;
-	}
-
-	return (prefs) => {
 		const items = getMutedWordItems(prefs);
 
-		let index = items.findIndex((item) => isMutedWord(item) && item.id === target.id);
+		// It already has the new ID if this was applied before
+		let index = items.findIndex((item) => isMutedWord(item) && item.id === id);
 		if (index === -1) {
 			index = findMutedWordIndex(items, word);
 		}
 
-		const existing = index !== -1 ? (items[index] as MutedWord) : target;
-		const next = applyMutedWordFields({ ...existing, id: existing.id || target.id }, changes);
+		if (index === -1) {
+			const added = applyMutedWordFields({ ...word, id: id }, changes);
+			return replaceSingle(prefs, TYPE_MUTED_WORDS, isMutedWords, { items: [...items, added] });
+		}
 
-		if (dequal(next, existing) && index !== -1) {
+		const existing = items[index] as MutedWord;
+		const next = applyMutedWordFields({ ...existing, id: existing.id || id }, changes);
+
+		if (dequal(next, existing)) {
 			return prefs;
 		}
 
-		return replaceSingle(prefs, TYPE_MUTED_WORDS, isMutedWords, {
-			items: index !== -1 ? items.with(index, next) : [...items, next],
-		});
+		return replaceSingle(prefs, TYPE_MUTED_WORDS, isMutedWords, { items: items.with(index, next) });
 	};
 };
 

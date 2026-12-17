@@ -302,7 +302,7 @@ export interface MutedKeywordModerationCause extends BaseModerationCause {
 
 	/** Tells which keyword filter or muted word is in effect */
 	n: string;
-	/** User's set preference for this cause */
+	/** What the keyword filter is set to, muted words always hide */
 	v: KeywordPreference;
 }
 
