@@ -4,6 +4,7 @@ import type { ChannelMessage } from '~/desktop/lib/messages/channel';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import TimeAgo from '~/com/components/TimeAgo';
@@ -55,15 +56,18 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 
 			<div class={`group flex items-center`}>
 				{isAttributed && (
-					<div class="mr-2 h-8 w-8 shrink-0 self-end">
+					<div class="relative mr-2 h-8 w-8 shrink-0 self-end">
 						{!tail && (
-							<ProfileAvatar
-								uid={convo.uid}
-								did={/* @once */ item.sender.did}
-								src={sender()?.avatar.value}
-								labels={sender()?.labels.value}
-								class="h-8 w-8 rounded-full"
-							/>
+							<>
+								<ProfileAvatar
+									uid={convo.uid}
+									did={/* @once */ item.sender.did}
+									src={sender()?.avatar.value}
+									labels={sender()?.labels.value}
+									class="h-8 w-8 rounded-full"
+								/>
+								<LiveRing uid={convo.uid} did={/* @once */ item.sender.did} status={sender()?.status.value} />
+							</>
 						)}
 					</div>
 				)}

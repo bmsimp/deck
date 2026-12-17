@@ -34,6 +34,7 @@ import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking, useLinking } from '../Link';
+import LiveRing from '../LiveRing';
 import RichTextRenderer from '../RichTextRenderer';
 import TimeAgo from '../TimeAgo';
 import VerificationBadge from '../VerificationBadge';
@@ -192,11 +193,12 @@ const Post = (props: PostProps) => {
 
 			<div class="flex gap-3">
 				<div class="relative flex shrink-0 flex-col items-center">
-					<Link to={authorPermalink} class="h-9 w-9 overflow-hidden rounded-full hover:opacity-80">
+					<Link to={authorPermalink} class="relative h-9 w-9 overflow-hidden rounded-full hover:opacity-80">
 						<img
 							src={author.avatar.value || DefaultAvatar}
 							class={clsx([`h-full w-full`, !!author.avatar.value && shouldBlurAvatar() && `blur`])}
 						/>
+						<LiveRing uid={uid} did={did} status={author.status.value} label />
 					</Link>
 
 					{(() => {

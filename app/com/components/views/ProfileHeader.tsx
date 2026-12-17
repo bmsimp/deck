@@ -36,12 +36,14 @@ import {
 	LINK_PROFILE_MESSAGE,
 	Link,
 } from '../Link';
+import LiveRing from '../LiveRing';
 import ProfileAvatar from '../ProfileAvatar';
 import ProfileFollowButton from '../ProfileFollowButton';
 import VerificationBadge from '../VerificationBadge';
 import ModerationAlerts from '../moderation/ModerationAlerts';
 
 import ActivitySubscriptionAction from './profiles/ActivitySubscriptionAction';
+import LiveStreamCard from './profiles/LiveStreamCard';
 import ProfileHandleAction from './profiles/ProfileHandleAction';
 import ProfileOverflowAction from './profiles/ProfileOverflowAction';
 
@@ -136,19 +138,21 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 									onClick={() => {
 										openModal(() => <ImageViewerDialog images={[{ fullsize: avatar }]} />);
 									}}
-									class="group -mt-11 h-20 w-20 shrink-0 overflow-hidden rounded-full bg-background outline-2 outline-background outline focus-visible:outline-primary"
+									class="group relative -mt-11 h-20 w-20 shrink-0 overflow-hidden rounded-full bg-background outline-2 outline-background outline focus-visible:outline-primary"
 								>
 									<img
 										src={avatar}
 										class={clsx([`h-full w-full group-hover:opacity-75`, shouldBlurMedia() && `blur`])}
 									/>
+									<LiveRing uid={profile.uid} did={profile.did} status={profile.status.value} label />
 								</button>
 							);
 						}
 
 						return (
-							<div class="-mt-11 h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted-fg outline-2 outline-background outline">
+							<div class="relative -mt-11 h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted-fg outline-2 outline-background outline">
 								<img src={DefaultAvatar} class="h-full w-full" />
+								<LiveRing uid={profile.uid} did={profile.did} status={profile.status.value} label />
 							</div>
 						);
 					})()}
@@ -244,6 +248,8 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 
 				<ModerationAlerts ui={ui()} />
 
+				<LiveStreamCard profile={profile} />
+
 				<div class="whitespace-pre-wrap break-words text-sm empty:hidden">{profile.description.value}</div>
 
 				<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm empty:hidden">
@@ -293,7 +299,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							{knownFollowers.value.followers.slice(0, 3).map((profile, index) => (
 								<div
 									class={
-										`-mx-0.5 h-5 w-5 overflow-hidden rounded-full border-2 border-background bg-muted-fg` +
+										`relative -mx-0.5 h-5 w-5 overflow-hidden rounded-full border-2 border-background bg-muted-fg` +
 										(index !== 0 ? ` -ml-1.5` : ``)
 									}
 									style={{ 'z-index': 3 - index }}
@@ -305,6 +311,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 										labels={/* @once */ profile.labels}
 										class="h-full w-full object-cover"
 									/>
+									<LiveRing uid={uid} did={/* @once */ profile.did} status={/* @once */ profile.status} />
 								</div>
 							))}
 						</div>

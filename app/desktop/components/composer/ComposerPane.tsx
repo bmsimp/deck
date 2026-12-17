@@ -1761,6 +1761,7 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 									displayName: author.displayName.value,
 									did: author.did,
 									labels: author.labels.value,
+									status: author.status.value,
 								},
 								embeds: data.embed.value ? [data.embed.value!] : [],
 								value: {

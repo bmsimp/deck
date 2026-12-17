@@ -26,6 +26,7 @@ import { createDebouncedValue } from '~/utils/hooks';
 import { isCtrlKeyPressed } from '~/utils/interaction';
 import { assert, clsx } from '~/utils/misc';
 
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 import CircularProgress from '../CircularProgress';
@@ -535,13 +536,19 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 
 											node = (
 												<div class="contents">
-													<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+													<div class="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 														<ProfileAvatar
 															uid={props.uid!}
 															did={/* @once */ user.did}
 															src={/* @once */ user.avatar}
 															labels={/* @once */ user.labels}
 															class="h-full w-full"
+														/>
+														<LiveRing
+															uid={props.uid!}
+															did={/* @once */ user.did}
+															status={/* @once */ user.status}
+															label
 														/>
 													</div>
 

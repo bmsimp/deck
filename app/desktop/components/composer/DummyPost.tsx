@@ -2,6 +2,7 @@ import type { JSX } from 'solid-js';
 
 import type { SignalizedPost } from '~/api/stores/posts';
 
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 export interface DummyPostProps {
@@ -18,13 +19,16 @@ const DummyPost = (props: DummyPostProps) => {
 		return (
 			<div class="flex min-w-0 gap-3 px-4 pt-3">
 				<div class="flex shrink-0 flex-col items-center">
-					<ProfileAvatar
-						uid={author.uid}
-						did={author.did}
-						src={author.avatar.value}
-						labels={author.labels.value}
-						class="h-9 w-9 rounded-full"
-					/>
+					<div class="relative h-9 w-9 overflow-hidden rounded-full">
+						<ProfileAvatar
+							uid={author.uid}
+							did={author.did}
+							src={author.avatar.value}
+							labels={author.labels.value}
+							class="h-full w-full"
+						/>
+						<LiveRing uid={author.uid} did={author.did} status={author.status.value} label />
+					</div>
 					<div class="-mb-4 mt-2 grow border-l-2 border-divider" />
 				</div>
 

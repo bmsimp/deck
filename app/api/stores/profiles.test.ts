@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AppBskyActorDefs } from '@atcute/bluesky';
 
+import { mergeConvoMember } from './convo';
 import { mergeProfile } from './profiles';
 
 const UID = 'did:plc:mememememememememememe';
@@ -68,5 +69,34 @@ describe('mergeProfile activity subscriptions', () => {
 
 		mergeProfile(uid, basic());
 		expect(profile.associated.value.activitySubscription.allowSubscriptions).toBe('mutuals');
+	});
+});
+
+describe('mergeProfile live status', () => {
+	const uid = 'did:plc:viewerviewerviewerviewer';
+
+	const status: AppBskyActorDefs.StatusView = {
+		status: 'app.bsky.actor.status#live',
+		record: {},
+		isActive: true,
+	};
+
+	it('follows any Bluesky view, which leave it out once the stream is over', () => {
+		const profile = mergeProfile(uid, basic({ status }));
+		expect(profile.status.value).toEqual(status);
+
+		mergeProfile(uid, basic());
+		expect(profile.status.value).toBeUndefined();
+
+		mergeProfile(uid, detailed({ status }));
+		expect(profile.status.value).toEqual(status);
+	});
+
+	it('is kept when a chat loads the same person, as chats never include it', () => {
+		const profile = mergeProfile(uid, basic({ status }));
+
+		mergeConvoMember(uid, { did: DID, handle: 'alice.test', displayName: 'Alice' });
+		expect(profile.displayName.value).toBe('Alice');
+		expect(profile.status.value).toEqual(status);
 	});
 });
