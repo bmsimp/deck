@@ -73,8 +73,8 @@ export const linkSelection = (
 	const linkEnd = linkStart + link.length;
 
 	// Linking part of a word can turn the rest into a mention or hashtag, so escape it if needed
-	for (const escape of ['', '\\']) {
-		const replacement = before + link + after + escape;
+	for (const suffix of ['', '\\']) {
+		const replacement = before + link + after + suffix;
 		const next = locateSegments(text.slice(0, start) + replacement + text.slice(end));
 		const shift = replacement.length - (end - start);
 
@@ -84,6 +84,7 @@ export const linkSelection = (
 		});
 
 		const addsMentionOrTag = next.filter(isMentionOrTag).some((segment) => {
+			// Text after the selection has moved, so map it back to where it was
 			const oldStart = segment.start < linkStart ? segment.start : segment.start - shift;
 			return !segments.some((old) => {
 				return isMentionOrTag(old) && old.start === oldStart && old.raw === segment.raw;
@@ -94,4 +95,6 @@ export const linkSelection = (
 			return replacement;
 		}
 	}
+
+	return;
 };
