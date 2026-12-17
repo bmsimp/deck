@@ -40,6 +40,7 @@ import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
+import JoinLinkSection from '../components/JoinLinkSection';
 import { openLeaveGroupDialog } from '../components/LeaveGroupDialog';
 import { useChatPane } from '../contexts/chat';
 import { ViewKind, type ViewParams } from '../contexts/router';
@@ -272,6 +273,10 @@ const GroupDetailsView = ({ id }: ViewParams<ViewKind.GROUP_DETAILS>) => {
 									<p class="text-de text-red-500">{error()}</p>
 								</Show>
 							</div>
+
+							<Show when={permissions().isOwner}>
+								<JoinLinkSection convo={convo} />
+							</Show>
 
 							<p class="px-4 pb-1 pt-3 text-sm font-semibold text-muted-fg">Members</p>
 

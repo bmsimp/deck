@@ -206,6 +206,15 @@ export const createChannelListing = ({
 					case 'chat.bsky.convo.defs#logLockConvo':
 					case 'chat.bsky.convo.defs#logLockConvoPermanently':
 					case 'chat.bsky.convo.defs#logUnlockConvo':
+					case 'chat.bsky.convo.defs#logCreateJoinLink':
+					case 'chat.bsky.convo.defs#logEditJoinLink':
+					case 'chat.bsky.convo.defs#logEnableJoinLink':
+					case 'chat.bsky.convo.defs#logDisableJoinLink':
+					case 'chat.bsky.convo.defs#logIncomingJoinRequest':
+					case 'chat.bsky.convo.defs#logApproveJoinRequest':
+					case 'chat.bsky.convo.defs#logRejectJoinRequest':
+					case 'chat.bsky.convo.defs#logWithdrawIncomingJoinRequest':
+					case 'chat.bsky.convo.defs#logReadJoinRequests':
 						break;
 
 					// Nothing here shows these
@@ -215,17 +224,9 @@ export const createChannelListing = ({
 					case 'chat.bsky.convo.defs#logReadMessage':
 					case 'chat.bsky.convo.defs#logAddReaction':
 					case 'chat.bsky.convo.defs#logRemoveReaction':
-					case 'chat.bsky.convo.defs#logCreateJoinLink':
-					case 'chat.bsky.convo.defs#logEditJoinLink':
-					case 'chat.bsky.convo.defs#logEnableJoinLink':
-					case 'chat.bsky.convo.defs#logDisableJoinLink':
-					case 'chat.bsky.convo.defs#logIncomingJoinRequest':
+					// The viewer's own requests to join, a join link card follows these
 					case 'chat.bsky.convo.defs#logOutgoingJoinRequest':
-					case 'chat.bsky.convo.defs#logApproveJoinRequest':
-					case 'chat.bsky.convo.defs#logRejectJoinRequest':
-					case 'chat.bsky.convo.defs#logWithdrawIncomingJoinRequest':
 					case 'chat.bsky.convo.defs#logWithdrawOutgoingJoinRequest':
-					case 'chat.bsky.convo.defs#logReadJoinRequests':
 						break;
 				}
 			}

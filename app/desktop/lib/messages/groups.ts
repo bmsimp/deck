@@ -226,6 +226,15 @@ const ERROR_MESSAGES: Record<string, string> = {
 	RecipientNotFound: `Some of these accounts no longer exist.`,
 	AccountSuspended: `Your account is suspended.`,
 	InvalidConvo: `This group no longer exists, or you're not in it.`,
+	// Join links
+	EnabledJoinLinkAlreadyExists: `This group already has a join link.`,
+	NoJoinLink: `This group doesn't have a join link.`,
+	LinkAlreadyEnabled: `This join link is already on.`,
+	FollowRequired: `Only people the owner follows can join this group.`,
+	LinkDisabled: `This invite link is turned off.`,
+	InvalidCode: `This invite link doesn't work anymore.`,
+	UserKicked: `You were removed from this group, so you can't join it again.`,
+	InvalidJoinRequest: `This request is no longer waiting for an answer.`,
 };
 
 /** Puts an error from a group action into plain words */
