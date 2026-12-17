@@ -375,8 +375,10 @@ describe('muted word edits', () => {
 		expect(removeMutedWord(tag)(list)).toBe(list);
 	});
 
-	it('never takes a word with another ID for the same one', () => {
-		const list = [words({ ...ONE, id: 'other' })];
+	it('never takes another word with the same value for one that has an ID', () => {
+		const { id: _id, ...older } = ONE;
+		const list = [words({ ...ONE, id: 'other' }, older)];
+
 		expect(removeMutedWord(ONE)(list)).toBe(list);
 	});
 

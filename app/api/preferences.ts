@@ -357,7 +357,9 @@ const getMutedWordItems = (prefs: RawPreference[]): unknown[] => {
 };
 
 /**
- * Older words have no ID and are found by their value, like Bluesky's SDK does.
+ * Words are found by their ID. Older ones that have none are found by their value,
+ * like Bluesky's SDK does.
+ *
  * Another app may have given them an ID since we last read them, in which case
  * everything else still has to be the same.
  *
@@ -370,14 +372,12 @@ const findMutedWordIndex = (items: unknown[], word: MutedWord, newId?: string): 
 
 	const id = word.id || newId;
 	const index = id ? findIndex((item) => item.id === id) : -1;
-	if (index !== -1) {
+	if (index !== -1 || word.id) {
 		return index;
 	}
 
 	// Several can have the same value, so prefer the one that's the same in everything
-	const same = findIndex((item) => {
-		return (!item.id || !word.id) && dequal({ ...item, id: undefined }, { ...word, id: undefined });
-	});
+	const same = findIndex((item) => dequal({ ...item, id: undefined }, { ...word, id: undefined }));
 
 	return same !== -1 ? same : findIndex((item) => !item.id && item.value === word.value);
 };
