@@ -124,6 +124,12 @@ describe('columns in a settings backup', () => {
 		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
 	});
 
+	it('include starter pack searches', () => {
+		const pane = { ...base, type: 'starter-pack-search', query: 'cat people' };
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
 	it('include the filters of a post search', () => {
 		const pane = {
 			...base,

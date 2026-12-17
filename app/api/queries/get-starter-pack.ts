@@ -42,7 +42,8 @@ export const createStarterPackSummary = (
 		name: record.name,
 		description: record.description,
 		descriptionFacets: record.descriptionFacets,
-		peopleCount: 'listItemCount' in view ? view.listItemCount : undefined,
+		peopleCount:
+			'listItemCount' in view ? view.listItemCount : 'list' in view ? view.list?.listItemCount : undefined,
 	};
 };
 
@@ -65,7 +66,6 @@ export const getStarterPack = async (ctx: QC<ReturnType<typeof getStarterPackKey
 
 	return {
 		...createStarterPackSummary(uid, view),
-		peopleCount: view.list?.listItemCount,
 		list: view.list?.uri,
 		feeds: (view.feeds ?? []).map((feed) => mergeFeed(uid, feed)),
 	};

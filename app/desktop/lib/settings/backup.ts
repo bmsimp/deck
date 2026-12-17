@@ -39,6 +39,7 @@ import {
 	PANE_TYPE_NOTIFICATIONS,
 	PANE_TYPE_PROFILE,
 	PANE_TYPE_SEARCH,
+	PANE_TYPE_STARTER_PACK_SEARCH,
 	PANE_TYPE_THREAD,
 	PANE_TYPE_TRENDS,
 	PANE_TYPE_USER_SEARCH,
@@ -244,6 +245,11 @@ const trendsPane = basePane.extend({
 	type: v.literal('trends'),
 });
 
+const starterPackSearchPane = basePane.extend({
+	type: v.literal('starter-pack-search'),
+	query: v.string(),
+});
+
 const pane = v.union(
 	homePane,
 	notificationPane,
@@ -255,6 +261,7 @@ const pane = v.union(
 	bookmarksPane,
 	userSearchPane,
 	trendsPane,
+	starterPackSearchPane,
 );
 
 type Pane = v.Infer<typeof pane>;
@@ -731,6 +738,18 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				uid: pane.uid,
 			};
 		}
+		case 'starter-pack-search': {
+			return {
+				type: PANE_TYPE_STARTER_PACK_SEARCH,
+
+				id: pane.id,
+				title: pane.title,
+				size: fromBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+
+				query: pane.query,
+			};
+		}
 	}
 };
 
@@ -925,6 +944,18 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				title: pane.title,
 				size: toBackupSpecificPaneSize(pane.size),
 				uid: pane.uid,
+			};
+		}
+		case PANE_TYPE_STARTER_PACK_SEARCH: {
+			return {
+				type: 'starter-pack-search',
+
+				id: pane.id,
+				title: pane.title,
+				size: toBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+
+				query: pane.query,
 			};
 		}
 	}

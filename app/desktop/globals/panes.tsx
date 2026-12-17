@@ -14,6 +14,7 @@ export const PANE_TYPE_THREAD = 'thread';
 export const PANE_TYPE_BOOKMARKS = 'bookmarks';
 export const PANE_TYPE_USER_SEARCH = 'user-search';
 export const PANE_TYPE_TRENDS = 'trends';
+export const PANE_TYPE_STARTER_PACK_SEARCH = 'starter-pack-search';
 
 export type PaneType =
 	| typeof PANE_TYPE_HOME
@@ -25,7 +26,8 @@ export type PaneType =
 	| typeof PANE_TYPE_THREAD
 	| typeof PANE_TYPE_BOOKMARKS
 	| typeof PANE_TYPE_USER_SEARCH
-	| typeof PANE_TYPE_TRENDS;
+	| typeof PANE_TYPE_TRENDS
+	| typeof PANE_TYPE_STARTER_PACK_SEARCH;
 
 export const labelizePaneType = (type: PaneType) => {
 	switch (type) {
@@ -47,6 +49,8 @@ export const labelizePaneType = (type: PaneType) => {
 			return 'User search';
 		case PANE_TYPE_TRENDS:
 			return 'Trending topics';
+		case PANE_TYPE_STARTER_PACK_SEARCH:
+			return 'Starter pack search';
 		default:
 			return 'N/A';
 	}
@@ -167,6 +171,11 @@ export interface TrendsPaneConfig extends BasePaneConfig {
 	readonly type: typeof PANE_TYPE_TRENDS;
 }
 
+export interface StarterPackSearchPaneConfig extends BasePaneConfig {
+	readonly type: typeof PANE_TYPE_STARTER_PACK_SEARCH;
+	query: string;
+}
+
 export type PaneConfig =
 	| HomePaneConfig
 	| NotificationsPaneConfig
@@ -177,7 +186,8 @@ export type PaneConfig =
 	| ThreadPaneConfig
 	| BookmarksPaneConfig
 	| UserSearchPaneConfig
-	| TrendsPaneConfig;
+	| TrendsPaneConfig
+	| StarterPackSearchPaneConfig;
 
 /** What has to be given to add a column, besides the account it's for */
 export type NewPane<T extends PaneConfig> = Omit<T, 'id' | 'size' | 'title' | 'uid'> & {
