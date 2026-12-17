@@ -24,7 +24,12 @@ export interface FirehoseError {
 
 export type ChatFirehoseEvents = {
 	event: (event: ConvoEvent) => void;
+	/** The viewer read a conversation from here */
 	read: (channelId: string, messageId: string) => void;
+	/** The viewer accepted a conversation from here */
+	accepted: (channelId: string) => void;
+	/** The viewer left a conversation from here */
+	left: (channelId: string) => void;
 };
 
 export type ChatFirehose = ReturnType<typeof createChatFirehose>;

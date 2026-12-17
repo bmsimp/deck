@@ -6,6 +6,7 @@ import type { Did } from '@atcute/lexicons';
 import { assert } from '~/utils/misc';
 
 import type { Channel } from '~/desktop/lib/messages/channel';
+import type { ChannelListing } from '~/desktop/lib/messages/channel-listing';
 import type { ChatFirehose } from '~/desktop/lib/messages/firehose';
 import type { LRU } from '~/desktop/lib/messages/lru';
 
@@ -24,6 +25,10 @@ export interface ChatPaneState {
 	rpc: Client;
 	firehose: ChatFirehose;
 	channels: LRU<string, Channel>;
+	/** Conversations the viewer has accepted */
+	inbox: ChannelListing;
+	/** Conversations waiting for an answer from the viewer */
+	requests: ChannelListing;
 
 	router: ChatRouterState;
 

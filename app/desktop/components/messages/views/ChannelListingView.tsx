@@ -1,14 +1,16 @@
-import { createEffect, createMemo, onCleanup, onMount } from 'solid-js';
+import { Show, createEffect, createMemo, onMount } from 'solid-js';
 
 import { getAccountData } from '~/api/globals/agent';
 
-import { FetchState, createChannelListing } from '~/desktop/lib/messages/channel-listing';
+import { FetchState } from '~/desktop/lib/messages/channel-listing';
 
 import { IconButton } from '~/com/primitives/icon-button';
+import { Interactive } from '~/com/primitives/interactive';
 
 import List from '~/com/components/List';
 
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
+import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 import MailAddOutlinedIcon from '~/com/icons/outline-mail-add';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
@@ -21,18 +23,31 @@ import { useChatPane } from '../contexts/chat';
 import { ViewKind, type ViewParams } from '../contexts/router';
 import { isChatDeletedAccount } from '../utils/chat';
 
+const requestsClass = Interactive({
+	class: `flex h-13 shrink-0 items-center justify-between border-b border-divider px-4 text-sm font-medium`,
+});
+
 const ChannelListingView = ({}: ViewParams<ViewKind.CHANNEL_LISTING>) => {
 	const { setUnreadCount } = useMessages();
-	const { close, did, rpc, firehose, router } = useChatPane();
+	const { close, did, inbox: listing, requests, router } = useChatPane();
 
 	const profile = createMemo(() => getAccountData(did)?.profile);
 
-	const listing = createChannelListing({ did, firehose, rpc });
-
 	onMount(() => {
 		listing.mount();
-		onCleanup(listing.destroy);
+		requests.mount();
 	});
+
+	const requestsLabel = () => {
+		const count = requests.channels().length;
+
+		if (count === 0) {
+			// Worth opening if there might be some that we couldn't load
+			return requests.failed() || requests.hasNew() || requests.cursor() != null ? `Requests` : undefined;
+		}
+
+		return `Requests (${count}${requests.cursor() != null ? `+` : ``})`;
+	};
 
 	createEffect(() => {
 		const unreadChannels = listing.channels().filter((channel) => {
@@ -74,6 +89,15 @@ const ChannelListingView = ({}: ViewParams<ViewKind.CHANNEL_LISTING>) => {
 			<FirehoseIndicator />
 
 			<div class="flex min-h-0 grow flex-col overflow-y-auto">
+				<Show when={requestsLabel()}>
+					{(label) => (
+						<button onClick={() => router.to({ kind: ViewKind.REQUESTS })} class={requestsClass}>
+							<span>{label()}</span>
+							<ChevronRightIcon class="text-xl text-muted-fg" />
+						</button>
+					)}
+				</Show>
+
 				<List
 					data={listing.channels()}
 					error={listing.failed()?.error}
