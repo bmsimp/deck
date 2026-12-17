@@ -12,7 +12,7 @@ type ProfileViewer = AppBskyActorDefs.ViewerState;
 type ProfileAssociated = Required<
 	Pick<
 		$type.omit<AppBskyActorDefs.ProfileAssociated>,
-		'feedgens' | 'labeler' | 'lists' | 'chat' | 'starterPacks'
+		'feedgens' | 'labeler' | 'lists' | 'chat' | 'starterPacks' | 'activitySubscription'
 	>
 >;
 
@@ -58,6 +58,8 @@ export class SignalizedProfile {
 		readonly following: Signal<ProfileViewer['following']>;
 		readonly followedBy: Signal<ProfileViewer['followedBy']>;
 		readonly knownFollowers: Signal<KnownFollowers | null | undefined>;
+		/** Only known once a detailed view or the list of subscriptions has been loaded */
+		readonly activitySubscription: Signal<ProfileViewer['activitySubscription']>;
 	};
 
 	constructor(uid: Did, profile: Profile | ProfileBasic | ProfileDetailed, key?: number) {
@@ -94,6 +96,7 @@ export class SignalizedProfile {
 				isDetailed ? profile.viewer?.knownFollowers || null : undefined,
 				EQUALS_DEQUAL,
 			),
+			activitySubscription: signal(profile.viewer?.activitySubscription, EQUALS_DEQUAL),
 		};
 	}
 }
@@ -138,6 +141,11 @@ export const mergeProfile = (uid: Did, profile: Profile | ProfileBasic | Profile
 		val.viewer.following.value = profile.viewer?.following;
 		val.viewer.followedBy.value = profile.viewer?.followedBy;
 
+		// Other views leave it out, even when there is a subscription
+		if ('postsCount' in profile || profile.viewer?.activitySubscription) {
+			val.viewer.activitySubscription.value = profile.viewer?.activitySubscription;
+		}
+
 		if ('description' in profile) {
 			val.description.value = profile.description;
 		}
@@ -162,6 +170,10 @@ const DEFAULT_CHAT_ASSOCIATION: AppBskyActorDefs.ProfileAssociatedChat = {
 	allowIncoming: 'following',
 };
 
+const DEFAULT_ACTIVITY_SUBSCRIPTION_ASSOCIATION: AppBskyActorDefs.ProfileAssociatedActivitySubscription = {
+	allowSubscriptions: 'followers',
+};
+
 const getAssociated = (o: AppBskyActorDefs.ProfileAssociated | undefined): ProfileAssociated => {
 	const {
 		feedgens = 0,
@@ -169,9 +181,10 @@ const getAssociated = (o: AppBskyActorDefs.ProfileAssociated | undefined): Profi
 		lists = 0,
 		chat = DEFAULT_CHAT_ASSOCIATION,
 		starterPacks = 0,
+		activitySubscription = DEFAULT_ACTIVITY_SUBSCRIPTION_ASSOCIATION,
 	} = o || {};
 
-	return { feedgens, labeler, lists, chat, starterPacks };
+	return { feedgens, labeler, lists, chat, starterPacks, activitySubscription };
 };
 
 const mergeAssociatedBasic = (

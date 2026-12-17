@@ -10,6 +10,7 @@ import {
 	isProfileTempMuted,
 } from '~/api/moderation';
 import { moderateProfile } from '~/api/moderation/entities/profile';
+import { canSubscribeToActivity } from '~/api/mutations/update-activity-subscription';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 import { getProfileLinkLabel } from '~/api/utils/profile';
@@ -40,6 +41,7 @@ import ProfileFollowButton from '../ProfileFollowButton';
 import VerificationBadge from '../VerificationBadge';
 import ModerationAlerts from '../moderation/ModerationAlerts';
 
+import ActivitySubscriptionAction from './profiles/ActivitySubscriptionAction';
 import ProfileHandleAction from './profiles/ProfileHandleAction';
 import ProfileOverflowAction from './profiles/ProfileOverflowAction';
 
@@ -91,6 +93,8 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 
 		return false;
 	});
+
+	const canSubscribe = createMemo(() => canSubscribeToActivity(profile));
 
 	return (
 		<div class="flex flex-col">
@@ -159,6 +163,11 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 											<MoreHorizIcon />
 										</button>
 									</ProfileOverflowAction>,
+									(() => {
+										if (canSubscribe()) {
+											return <ActivitySubscriptionAction profile={profile} />;
+										}
+									}) as unknown as JSX.Element,
 									(() => {
 										if (canMessage()) {
 											return (

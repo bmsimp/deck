@@ -4,6 +4,7 @@ import {
 	VIEW_ABOUT,
 	VIEW_ACCOUNTS,
 	VIEW_ACCOUNT_CONFIG,
+	VIEW_ACTIVITY_SUBSCRIPTIONS,
 	VIEW_ADDITIONAL_LANGUAGE,
 	VIEW_CONTENT,
 	VIEW_EXCLUDED_TRANSLATION,
@@ -35,6 +36,8 @@ const ImportExportSettingsView = lazy(() => import('./ImportExportSettingsView')
 
 const AccountConfigView = lazy(() => import('./account/AccountConfigView'));
 
+const ActivitySubscriptionsView = lazy(() => import('./activity-subscriptions/ActivitySubscriptionsView'));
+
 const HiddenRepostersView = lazy(() => import('./content-filters/HiddenRepostersView'));
 const LabelerConfigView = lazy(() => import('./content-filters/LabelerConfigView'));
 const LabelerPopularView = lazy(() => import('./content-filters/LabelerPopularView'));
@@ -64,6 +67,8 @@ const views: Record<ViewType, Component> = {
 	[VIEW_CONTENT]: ContentView,
 
 	[VIEW_ACCOUNT_CONFIG]: AccountConfigView,
+
+	[VIEW_ACTIVITY_SUBSCRIPTIONS]: ActivitySubscriptionsView,
 
 	[VIEW_HIDDEN_REPOSTERS]: HiddenRepostersView,
 	[VIEW_LABELER_CONFIG]: LabelerConfigView,
