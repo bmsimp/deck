@@ -2,10 +2,12 @@ import { IconButton } from '~/com/primitives/icon-button';
 
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
+import InfoOutlinedIcon from '~/com/icons/outline-info';
 import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 
 import { useChannel } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
+import { ViewKind } from '../contexts/router';
 import { formatMemberCount, getChatName } from '../utils/chat';
 
 import ChannelOverflowAction from './ChannelOverflowAction';
@@ -55,6 +57,16 @@ const ChannelHeader = () => {
 			</div>
 
 			<div class="flex min-w-0 shrink-0 gap-1 empty:hidden">
+				{convo.isGroup && (
+					<button
+						title="Group details"
+						onClick={() => router.to({ kind: ViewKind.GROUP_DETAILS, id: convo.id })}
+						class={/* @once */ IconButton()}
+					>
+						<InfoOutlinedIcon />
+					</button>
+				)}
+
 				<ChannelOverflowAction convo={convo} onDeleteConfirm={router.back}>
 					<button title="Actions" class={/* @once */ IconButton({ edge: 'right' })}>
 						<MoreHorizIcon />

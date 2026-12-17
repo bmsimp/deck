@@ -13,6 +13,9 @@ const views: Record<ViewKind, Component<any> | undefined> = {
 	[ViewKind.NEW_CHANNEL]: lazy(() => import('../views/NewChannelView')),
 	[ViewKind.RESOLVE_CHANNEL]: lazy(() => import('../views/ResolveChannelView')),
 	[ViewKind.SETTINGS]: lazy(() => import('../views/SettingsView')),
+	[ViewKind.NEW_GROUP]: lazy(() => import('../views/NewGroupView')),
+	[ViewKind.GROUP_DETAILS]: lazy(() => import('../views/GroupDetailsView')),
+	[ViewKind.ADD_GROUP_MEMBERS]: lazy(() => import('../views/AddGroupMembersView')),
 };
 
 export const ChatRouterView = ({ view }: ChatRouterViewProps) => {

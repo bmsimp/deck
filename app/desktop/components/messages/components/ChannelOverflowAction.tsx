@@ -19,6 +19,8 @@ import VolumeUpOutlinedIcon from '~/com/icons/outline-volume-up';
 
 import { useChatPane } from '../contexts/chat';
 
+import { openLeaveGroupDialog } from './LeaveGroupDialog';
+
 const BlockConfirmDialog = lazy(() => import('~/com/components/dialogs/BlockConfirmDialog'));
 const ConfirmDialog = lazy(() => import('~/com/components/dialogs/ConfirmDialog'));
 
@@ -110,6 +112,12 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 						onClick={() => {
 							close();
 
+							if (convo.isGroup) {
+								// An open conversation closes itself once it's left
+								openLeaveGroupDialog({ convo, firehose, rpc }, () => channels.delete(convo.id));
+								return;
+							}
+
 							openModal(() => (
 								<ConfirmDialog
 									title="Leave this conversation?"
@@ -129,7 +137,7 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 						class={/* @once */ MenuItem()}
 					>
 						<DoorOpenOutlinedIcon class={/* @once */ MenuItemIcon()} />
-						<span>Leave this conversation</span>
+						<span>{convo.isGroup ? `Leave this group` : `Leave this conversation`}</span>
 					</button>
 				</div>
 			)}

@@ -18,6 +18,7 @@ import { createDebouncedValue } from '~/utils/hooks';
 import { autofocusIf, model, refs } from '~/utils/input';
 
 import { IconButton } from '~/com/primitives/icon-button';
+import { Interactive } from '~/com/primitives/interactive';
 
 import CircularProgress from '~/com/components/CircularProgress';
 import List from '~/com/components/List';
@@ -26,6 +27,7 @@ import SearchInput from '~/com/components/inputs/SearchInput';
 import ProfileItem from '~/com/components/items/ProfileItem';
 
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
+import PeopleOutlinedIcon from '~/com/icons/outline-people';
 
 import { useChatPane } from '../contexts/chat';
 import { ViewKind, type ViewParams } from '../contexts/router';
@@ -118,6 +120,23 @@ const NewChannelView = ({}: ViewParams<ViewKind.NEW_CHANNEL>) => {
 						disabled={mutation.isPending}
 					/>
 				</div>
+
+				<button
+					disabled={mutation.isPending}
+					onClick={() => router.to({ kind: ViewKind.NEW_GROUP })}
+					class={
+						/* @once */ Interactive({
+							variant: 'muted',
+							class:
+								'flex shrink-0 items-center gap-3 px-4 py-3 text-left text-sm font-bold disabled:opacity-50',
+						})
+					}
+				>
+					<span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-secondary/20 text-lg">
+						<PeopleOutlinedIcon />
+					</span>
+					<span>Create a group</span>
+				</button>
 
 				<List
 					data={query().data}
