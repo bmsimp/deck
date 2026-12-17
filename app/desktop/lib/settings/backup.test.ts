@@ -112,6 +112,12 @@ describe('columns in a settings backup', () => {
 		return JSON.parse(JSON.stringify(backup.toBackup({ ...preferences, decks })));
 	};
 
+	it('include Trending topics', () => {
+		const pane = { ...base, type: 'trends' };
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
 	it('include user searches', () => {
 		const pane = { ...base, type: 'user-search', query: 'cat people' };
 

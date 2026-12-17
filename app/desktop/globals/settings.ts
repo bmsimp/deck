@@ -9,7 +9,7 @@ import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
 import { createReactiveLocalStorage } from '~/utils/storage';
 
 import { desktopEvents } from './events';
-import { type DeckConfig, type PaneConfig, PaneSize, SpecificPaneSize } from './panes';
+import { type DeckConfig, type NewPane, type PaneConfig, PaneSize, SpecificPaneSize } from './panes';
 
 export interface ModerationPreferences extends DeviceModerationOptions {
 	/**
@@ -193,7 +193,7 @@ export const preferences = createReactiveLocalStorage<PreferencesSchema>(PREF_KE
 
 export const addPane = <T extends PaneConfig>(
 	deck: DeckConfig,
-	partial: Omit<T, 'id' | 'size' | 'title'>,
+	partial: NewPane<T> & { uid: Did },
 	index?: number,
 ) => {
 	// @ts-expect-error
@@ -201,7 +201,7 @@ export const addPane = <T extends PaneConfig>(
 		...partial,
 		id: TID.now(),
 		size: SpecificPaneSize.INHERIT,
-		title: null,
+		title: partial.title ?? null,
 	};
 
 	if (index !== undefined) {

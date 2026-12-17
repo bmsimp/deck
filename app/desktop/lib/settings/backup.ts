@@ -39,6 +39,7 @@ import {
 	PANE_TYPE_PROFILE,
 	PANE_TYPE_SEARCH,
 	PANE_TYPE_THREAD,
+	PANE_TYPE_TRENDS,
 	PANE_TYPE_USER_SEARCH,
 	type PaneConfig,
 	PaneSize,
@@ -215,6 +216,10 @@ const userSearchPane = basePane.extend({
 	query: v.string(),
 });
 
+const trendsPane = basePane.extend({
+	type: v.literal('trends'),
+});
+
 const pane = v.union(
 	homePane,
 	notificationPane,
@@ -225,6 +230,7 @@ const pane = v.union(
 	threadPane,
 	bookmarksPane,
 	userSearchPane,
+	trendsPane,
 );
 
 type Pane = v.Infer<typeof pane>;
@@ -686,6 +692,16 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				query: pane.query,
 			};
 		}
+		case 'trends': {
+			return {
+				type: PANE_TYPE_TRENDS,
+
+				id: pane.id,
+				title: pane.title,
+				size: fromBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+			};
+		}
 	}
 };
 
@@ -865,6 +881,16 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				uid: pane.uid,
 
 				query: pane.query,
+			};
+		}
+		case PANE_TYPE_TRENDS: {
+			return {
+				type: 'trends',
+
+				id: pane.id,
+				title: pane.title,
+				size: toBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
 			};
 		}
 	}
