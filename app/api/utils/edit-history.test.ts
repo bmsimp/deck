@@ -152,6 +152,12 @@ describe('buildEditHistory', () => {
 			'read the {<new|https://example.com/docs>}< docs|https://example.com/docs> {now}',
 			'read the <docs |https://example.com/docs>[<today|https://example.com/docs>]',
 		]);
+
+		// Each piece knows the whole link's text, which is what decides whether a link looks misleading
+		expect(history[0].segments.filter((s) => s.feature).map((s) => [s.text, s.linkText])).toEqual([
+			['new', 'new docs'],
+			[' docs', 'new docs'],
+		]);
 	});
 
 	it('works out offsets for text with emoji before a link', () => {

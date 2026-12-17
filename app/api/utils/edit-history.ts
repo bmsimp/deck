@@ -12,6 +12,11 @@ type PostRecord = AppBskyFeedPost.Main;
 export interface EditHistorySegment {
 	text: string;
 	feature: FacetFeature | undefined;
+	/**
+	 * For a piece of a link, the link's whole text. A change can split a link in
+	 * pieces, while whether a link looks misleading goes by all of its text.
+	 */
+	linkText: string | undefined;
 	/** Not in the version before this one */
 	added: boolean;
 	/** Not in the version after this one */
@@ -105,7 +110,7 @@ const segmentVersion = (
 		cuts.add(end);
 	}
 
-	const isIn = (ranges: TextRange[], offset: number) => {
+	const isInRanges = (ranges: TextRange[], offset: number) => {
 		return ranges.some(({ start, end }) => start <= offset && offset < end);
 	};
 
@@ -121,8 +126,9 @@ const segmentVersion = (
 				segments.push({
 					text: text.slice(start, at),
 					feature: piece.feature,
-					added: isIn(added, start),
-					removed: isIn(removed, start),
+					linkText: piece.feature?.$type === 'app.bsky.richtext.facet#link' ? piece.text : undefined,
+					added: isInRanges(added, start),
+					removed: isInRanges(removed, start),
 				});
 
 				start = at;

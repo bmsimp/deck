@@ -109,6 +109,12 @@ it('says when the post is not found', async () => {
 	await expect(load()).rejects.toBeInstanceOf(PostVersionsNotFoundError);
 });
 
+it('says the same when there are no versions at all', async () => {
+	server.reply = { ok: true, data: { uri: URI, versions: [] } };
+
+	await expect(load()).rejects.toBeInstanceOf(PostVersionsNotFoundError);
+});
+
 it('passes on other errors', async () => {
 	server.reply = { ok: false, status: 500, data: { error: 'InternalServerError' } };
 

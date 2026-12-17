@@ -38,5 +38,9 @@ export const getPostVersions = async (ctx: QC<ReturnType<typeof getPostVersionsK
 
 	const data = ok(response);
 
+	if (data.versions.length === 0) {
+		throw new PostVersionsNotFoundError();
+	}
+
 	return buildEditHistory(data.versions) satisfies EditHistoryVersion[];
 };

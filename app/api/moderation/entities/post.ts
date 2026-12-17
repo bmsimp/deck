@@ -40,6 +40,7 @@ export const moderatePostVersion = (
 
 	decideLabelModeration(accu, TargetContent, labels, did, opts);
 	decideMutedKeywordModeration(accu, text, !!isFollowing, PreferenceWarn, opts);
+	// The loaded post's embed has the account's view of a quoted post, and an edit can't change embeds anyway
 	decideMutedWordModeration(accu, did, { record, embed: post.embed.value, following: !!isFollowing }, opts);
 
 	return accu.concat(moderateProfile(author, opts));

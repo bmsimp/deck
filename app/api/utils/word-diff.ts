@@ -41,7 +41,7 @@ const tokenize = (text: string): Token[] => {
 };
 
 /** Which tokens of each side are part of their longest common sequence. */
-const findCommon = (a: Token[], b: Token[]): [kept: boolean[], kept: boolean[]] => {
+const findCommon = (a: Token[], b: Token[]): [keptOlder: boolean[], keptNewer: boolean[]] => {
 	const n = a.length;
 	const m = b.length;
 	const width = m + 1;
@@ -85,29 +85,29 @@ const findCommon = (a: Token[], b: Token[]): [kept: boolean[], kept: boolean[]] 
 const toRanges = (tokens: Token[], kept: boolean[]): TextRange[] => {
 	const ranges: TextRange[] = [];
 	let last: TextRange | undefined;
-	let gapOk = false;
+	let canJoin = false;
 
 	for (let idx = 0, len = tokens.length; idx < len; idx++) {
 		const token = tokens[idx];
 
 		if (token.space) {
-			gapOk = gapOk && !token.text.includes('\n');
+			canJoin = canJoin && !token.text.includes('\n');
 			continue;
 		}
 
 		if (kept[idx]) {
 			last = undefined;
-			gapOk = false;
+			canJoin = false;
 			continue;
 		}
 
-		if (last !== undefined && gapOk) {
+		if (last !== undefined && canJoin) {
 			last.end = token.end;
 		} else {
 			ranges.push((last = { start: token.start, end: token.end }));
 		}
 
-		gapOk = true;
+		canJoin = true;
 	}
 
 	return ranges;

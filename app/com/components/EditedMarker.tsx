@@ -34,9 +34,7 @@ const EditedMarker = (props: EditedMarkerProps) => {
 
 			return (
 				<>
-					<span aria-hidden="true" class="px-1">
-						·
-					</span>
+					<span class="px-1">·</span>
 					{post ? (
 						<button
 							type="button"

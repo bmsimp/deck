@@ -20,7 +20,8 @@ import CloseIcon from '../../icons/baseline-close';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
 import { IconButton } from '../../primitives/icon-button';
 import CircularProgress from '../CircularProgress';
-import { LINK_EXTERNAL, LINK_PROFILE, LINK_TAG, type Linking, useLinking } from '../Link';
+import { useLinking } from '../Link';
+import { getFacetLinking } from '../RichTextRenderer';
 import ContentWarning from '../moderation/ContentWarning';
 import GenericErrorView from '../views/GenericErrorView';
 
@@ -163,16 +164,8 @@ const formatCount = ({ kind, count }: EditHistoryCount) => {
 const VersionText = (props: { segments: EditHistorySegment[] }) => {
 	const linking = useLinking();
 
-	return props.segments.map(({ text, feature, added, removed }) => {
-		let to: Linking | undefined;
-
-		if (feature?.$type === 'app.bsky.richtext.facet#link') {
-			to = { type: LINK_EXTERNAL, url: feature.uri, text: text };
-		} else if (feature?.$type === 'app.bsky.richtext.facet#mention') {
-			to = { type: LINK_PROFILE, actor: feature.did };
-		} else if (feature?.$type === 'app.bsky.richtext.facet#tag') {
-			to = { type: LINK_TAG, tag: feature.tag };
-		}
+	return props.segments.map(({ text, feature, linkText, added, removed }) => {
+		const to = feature && getFacetLinking(feature, linkText ?? text);
 
 		let node: JSX.Element = to
 			? linking.render({ to, children: text, class: 'text-accent hover:underline' })
