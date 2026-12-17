@@ -18,7 +18,12 @@ import {
 import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import { CheckItem, type SelectOption, SelectionItem } from './_components';
-import { VIEW_ADDITIONAL_LANGUAGE, VIEW_EXCLUDED_TRANSLATION, useViewRouter } from './_router';
+import {
+	VIEW_ADDITIONAL_LANGUAGE,
+	VIEW_EXCLUDED_TRANSLATION,
+	VIEW_TAG_GROUPS,
+	useViewRouter,
+} from './_router';
 
 const LanguageView = () => {
 	const router = useViewRouter();
@@ -50,6 +55,11 @@ const LanguageView = () => {
 							options={getReplyGateOptions()}
 							onChange={(next) => (ui.defaultReplyGate = next)}
 						/>
+
+						<button onClick={() => router.to({ type: VIEW_TAG_GROUPS })} class={ListBoxItemInteractive}>
+							<span class="grow font-medium">Hashtag groups</span>
+							<ChevronRightIcon class={ListBoxItemChevron} />
+						</button>
 					</div>
 
 					<p class={ListGroupBlurb}>This will not affect existing posts.</p>

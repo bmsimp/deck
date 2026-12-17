@@ -19,6 +19,7 @@ import type { Did } from '@atcute/lexicons';
 
 import { multiagent } from '~/api/globals/agent';
 import type { PreliminaryRichText } from '~/api/richtext/composer';
+import { linkSelection } from '~/api/richtext/paste-link';
 
 // import { graphemeLen } from '~/api/richtext/intl';
 import { createDebouncedValue } from '~/utils/hooks';
@@ -321,10 +322,15 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 						// type === 'dm' && `py-2.5`,
 					])
 				}
-				onPaste={
-					onImageDrop &&
-					((ev) => {
-						const items = ev.clipboardData?.items ?? [];
+				onPaste={(ev) => {
+					const clipboard = ev.clipboardData;
+
+					if (!clipboard) {
+						return;
+					}
+
+					if (onImageDrop) {
+						const items = clipboard.items;
 						let images: File[] = [];
 
 						for (let idx = 0, len = items.length; idx < len; idx++) {
@@ -342,9 +348,25 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 						if (images.length > 0) {
 							ev.preventDefault();
 							onImageDrop(images);
+
+							return;
 						}
-					})
-				}
+					}
+
+					const target = ev.currentTarget;
+					const link = linkSelection(
+						target.value,
+						target.selectionStart,
+						target.selectionEnd,
+						clipboard.getData('text/plain'),
+					);
+
+					if (link !== undefined) {
+						ev.preventDefault();
+						// Unlike `setRangeText`, this fires `input` and can be undone
+						document.execCommand('insertText', false, link);
+					}
+				}}
 				onDragEnter={
 					onImageDrop &&
 					((ev) => {
