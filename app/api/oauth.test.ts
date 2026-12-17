@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { OAUTH_FALLBACK_SCOPE, OAUTH_SCOPE, hasVideoScope } from './oauth';
+import { OAUTH_FALLBACK_SCOPE, OAUTH_SCOPE, hasChatScope, hasVideoScope } from './oauth';
 
 /** What accounts signed in before video upload were granted. */
 const SCOPE_BEFORE_VIDEO =
@@ -33,5 +33,44 @@ describe('permission to upload videos', () => {
 	it('is recognized when the server joins scopes together', () => {
 		const scope = 'atproto rpc?lxm=app.bsky.video.getUploadLimits&lxm=com.atproto.repo.uploadBlob&aud=*';
 		expect(hasVideoScope(scope)).toBe(true);
+	});
+});
+
+describe('permission to use Bluesky chat', () => {
+	it('comes with the scopes requested at sign-in', () => {
+		expect(hasChatScope(OAUTH_SCOPE)).toBe(true);
+		expect(hasChatScope(OAUTH_FALLBACK_SCOPE)).toBe(true);
+	});
+
+	it.each([
+		[
+			'audience last',
+			'rpc?lxm=chat.bsky.convo.getLog&lxm=chat.bsky.convo.sendMessage&aud=did:web:api.bsky.chat%23bsky_chat',
+		],
+		[
+			'audience first',
+			'rpc?aud=did:web:api.bsky.chat%23bsky_chat&lxm=chat.bsky.convo.getLog&lxm=chat.bsky.convo.sendMessage',
+		],
+		['another method first', 'rpc?lxm=app.bsky.feed.getTimeline&lxm=chat.bsky.convo.sendMessage&aud=*'],
+		['a single method', 'rpc:chat.bsky.convo.sendMessage?aud=did:web:api.bsky.chat%23bsky_chat'],
+		['every method', 'rpc:*?aud=did:web:api.bsky.chat%23bsky_chat'],
+	])('is recognized when the server expands the permission set: %s', (_name, scope) => {
+		expect(hasChatScope(`atproto ${scope} repo:chat.bsky.actor.declaration blob:image/*`)).toBe(true);
+	});
+
+	it.each([
+		['nothing for chat', 'atproto transition:generic'],
+		['only the declaration record', 'atproto repo:chat.bsky.actor.declaration'],
+		[
+			'only methods of other services',
+			'atproto rpc?lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getFeed&aud=did:web:api.bsky.app%23bsky_appview',
+		],
+		['every method of another service', 'atproto rpc:*?aud=did:web:api.bsky.app%23bsky_appview'],
+		[
+			'chat methods for another service',
+			'atproto rpc?lxm=chat.bsky.convo.getLog&lxm=chat.bsky.convo.sendMessage&aud=did:web:chat.test%23chat',
+		],
+	])('is missing with %s', (_name, scope) => {
+		expect(hasChatScope(scope)).toBe(false);
 	});
 });

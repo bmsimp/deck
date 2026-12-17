@@ -133,16 +133,48 @@ export const startOAuthLogin = async ({ target, prompt }: StartOAuthLoginOptions
 	return new Promise<never>(() => {});
 };
 
-/** Whether a granted scope string lets the account use Bluesky chat. */
+interface RpcScope {
+	methods: string[];
+	audience: string | null;
+}
+
+/**
+ * Parses a scope that allows calling methods of a service. Servers write one
+ * method as `rpc:<method>?aud=…` and several as `rpc?lxm=…&lxm=…&aud=…`.
+ */
+const parseRpcScope = (scope: string): RpcScope | undefined => {
+	const [name, query] = scope.split('?');
+	const params = new URLSearchParams(query);
+
+	if (name === 'rpc') {
+		return { methods: params.getAll('lxm'), audience: params.get('aud') };
+	}
+
+	if (name.startsWith('rpc:')) {
+		return { methods: [name.slice('rpc:'.length)], audience: params.get('aud') };
+	}
+};
+
+const CHAT_AUDIENCE = 'did:web:api.bsky.chat#bsky_chat';
+
+/** Whether a granted scope allows calling chat methods on Bluesky's chat service. */
+const grantsChat = (scope: string): boolean => {
+	const rpc = parseRpcScope(scope);
+
+	return (
+		rpc !== undefined &&
+		(rpc.audience === '*' || rpc.audience === CHAT_AUDIENCE) &&
+		rpc.methods.some((method) => method === '*' || method.startsWith('chat.bsky.'))
+	);
+};
+
+/**
+ * Whether a granted scope string lets the account use Bluesky chat. Servers
+ * replace the `include:` scope we request with the permissions in it.
+ */
 export const hasChatScope = (scope: string): boolean => {
 	return scope.split(' ').some((s) => {
-		return (
-			s === 'transition:chat.bsky' ||
-			s.startsWith('include:chat.bsky.') ||
-			s.startsWith('rpc:chat.bsky.') ||
-			s === 'rpc:*' ||
-			s.startsWith('rpc:*?')
-		);
+		return s === 'transition:chat.bsky' || s.startsWith('include:chat.bsky.') || grantsChat(s);
 	});
 };
 
@@ -150,13 +182,8 @@ const VIDEO_UPLOAD_METHODS = ['app.bsky.video.getUploadLimits', 'com.atproto.rep
 
 /** Whether a granted scope allows service auth tokens for `method`, for any service. */
 const grantsServiceAuth = (scope: string, method: string): boolean => {
-	const [name, query] = scope.split('?');
-	const params = new URLSearchParams(query);
-
-	return (
-		params.get('aud') === '*' &&
-		(name === `rpc:${method}` || (name === 'rpc' && params.getAll('lxm').includes(method)))
-	);
+	const rpc = parseRpcScope(scope);
+	return rpc !== undefined && rpc.audience === '*' && rpc.methods.includes(method);
 };
 
 /**
