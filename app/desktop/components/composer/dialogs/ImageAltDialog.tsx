@@ -6,8 +6,8 @@ import { graphemeLen } from '~/api/richtext/intl';
 
 import { closeModal } from '~/com/globals/modals';
 
-import type { ComposedImage } from '~/utils/image';
 import { formatLong } from '~/utils/intl/number';
+import type { Signal } from '~/utils/signals';
 
 import { Button } from '~/com/primitives/button';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '~/com/primitives/dialog';
@@ -21,7 +21,8 @@ import CloseIcon from '~/com/icons/baseline-close';
 
 export interface ImageAltDialogProps {
 	/** Expected to be static */
-	image: ComposedImage;
+	image: { blob: Blob | string | undefined; alt: Signal<string> };
+	title?: string;
 }
 
 const MAX_ALT_LENGTH = 5000;
@@ -49,7 +50,7 @@ const ImageAltDialog = (props: ImageAltDialogProps) => {
 						<CloseIcon />
 					</button>
 
-					<h1 class={/* @once */ DialogTitle()}>Edit image description</h1>
+					<h1 class={/* @once */ DialogTitle()}>{props.title ?? `Edit image description`}</h1>
 
 					<button
 						disabled={length() > MAX_ALT_LENGTH}

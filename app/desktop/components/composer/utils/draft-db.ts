@@ -10,9 +10,18 @@ export interface SerializedImage {
 	alt: string;
 }
 
+export interface SerializedGif {
+	uri: string;
+	title: string;
+	preview: Blob | string | undefined;
+	alt: string;
+}
+
 export interface SerializedPostState {
 	text: string;
 	external: string | undefined;
+	/** Missing from drafts saved before GIFs could be added */
+	gif?: SerializedGif;
 	record: ResourceUri | undefined;
 	images: SerializedImage[];
 	tags: string[];

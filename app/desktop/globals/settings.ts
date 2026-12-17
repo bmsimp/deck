@@ -2,6 +2,7 @@ import * as TID from '@atcute/tid';
 
 import { DEFAULT_MODERATION_LABELER } from '~/api/globals/defaults';
 import type { ModerationOptions } from '~/api/moderation';
+import type { GifRating } from '~/api/queries/get-gifs';
 import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
 
 import { createReactiveLocalStorage } from '~/utils/storage';
@@ -33,6 +34,8 @@ export interface PreferencesSchema {
 		defaultReplyGate: 'e' | 'm' | 'f';
 		/** Hide verification badges; optional so existing preferences need no migration */
 		hideVerificationBadges?: boolean;
+		/** Highest rating in GIF search results, PG-13 if unset; optional for the same reason */
+		gifRating?: GifRating;
 	};
 	/** Accessibility configuration */
 	a11y: {
