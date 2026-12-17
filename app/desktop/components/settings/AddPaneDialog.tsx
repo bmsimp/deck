@@ -120,7 +120,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 		get uid() {
 			return user() as Did;
 		},
-		deck: deck,
+		deck,
 		onAdd: add,
 		onAddMany: addMany,
 	};

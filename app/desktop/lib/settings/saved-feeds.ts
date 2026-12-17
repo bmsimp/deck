@@ -1,6 +1,6 @@
 import type { Did } from '@atcute/lexicons';
 
-import type { SavedFeedRow } from '~/api/queries/get-saved-feeds';
+import type { SavedFeedInfo } from '~/api/queries/get-saved-feeds';
 
 import {
 	type DeckConfig,
@@ -17,7 +17,7 @@ import { createFeedPane, createHomePane, createListPane } from './pane-presets';
  * Whether the deck already has a column for this saved feed, for the same
  * account. Following counts as there if the account has any Home column.
  */
-export const isSavedFeedInDeck = (deck: DeckConfig, uid: Did, row: SavedFeedRow): boolean => {
+export const isSavedFeedInDeck = (deck: DeckConfig, uid: Did, row: SavedFeedInfo): boolean => {
 	return deck.panes.some((pane) => {
 		if (pane.uid !== uid) {
 			return false;
@@ -35,7 +35,7 @@ export const isSavedFeedInDeck = (deck: DeckConfig, uid: Did, row: SavedFeedRow)
 };
 
 /** The column a saved feed becomes, set up the same as one added by hand. */
-export const createSavedFeedPane = (row: SavedFeedRow): NewPane<PaneConfig> => {
+export const createSavedFeedPane = (row: SavedFeedInfo): NewPane<PaneConfig> => {
 	switch (row.type) {
 		case 'timeline':
 			return createHomePane();

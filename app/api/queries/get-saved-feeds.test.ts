@@ -88,7 +88,7 @@ it('splits pinned from saved, each in the order from Bluesky', async () => {
 			{ type: 'timeline', name: 'Following' },
 			{ type: 'feed', uri: CATS, name: 'Cats', avatar: 'https://cdn/cats', creator: 'creator.test' },
 		],
-		saved: [
+		unpinned: [
 			{ type: 'feed', uri: DOGS, name: 'Dogs', avatar: undefined, creator: 'creator.test' },
 			{ type: 'list', uri: FRIENDS, name: 'Friends', avatar: undefined, creator: 'creator.test' },
 		],
@@ -117,7 +117,7 @@ it('counts feeds and lists that cannot be loaded, and keeps the rest', async () 
 	const data = await load();
 
 	expect(data.pinned.map((row) => row.name)).toEqual(['Cats']);
-	expect(data.saved.map((row) => row.name)).toEqual(['Friends']);
+	expect(data.unpinned.map((row) => row.name)).toEqual(['Friends']);
 	expect(data.failed).toBe(2);
 });
 
@@ -127,13 +127,13 @@ it('leaves out moderation lists without counting them', async () => {
 		['list', FRIENDS, true],
 	]);
 
-	expect(await load()).toMatchObject({ pinned: [{ name: 'Friends' }], saved: [], failed: 0 });
+	expect(await load()).toMatchObject({ pinned: [{ name: 'Friends' }], unpinned: [], failed: 0 });
 });
 
 it('is empty when the account has no saved feeds', async () => {
 	server.preferences = [];
 
-	expect(await load()).toEqual({ pinned: [], saved: [], failed: 0 });
+	expect(await load()).toEqual({ pinned: [], unpinned: [], failed: 0 });
 });
 
 it('fails when the preferences cannot be read', async () => {

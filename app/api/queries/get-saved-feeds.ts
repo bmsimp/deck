@@ -7,14 +7,14 @@ import { type RawPreference, type SavedFeed, parseSavedFeeds } from '../preferen
 
 import { fetchFeedBatched } from './get-feed-info';
 
-export type SavedFeedRow =
+export type SavedFeedInfo =
 	| { type: 'timeline'; name: string }
 	| { type: 'feed' | 'list'; uri: string; name: string; avatar: string | undefined; creator: string };
 
 export interface SavedFeedsData {
-	pinned: SavedFeedRow[];
-	/** Saved but not pinned */
-	saved: SavedFeedRow[];
+	pinned: SavedFeedInfo[];
+	/** Saved but not pinned, as "saved" covers both */
+	unpinned: SavedFeedInfo[];
 	/** Feeds and lists that couldn't be loaded */
 	failed: number;
 }
@@ -34,7 +34,7 @@ export const getSavedFeeds = async (ctx: QC<ReturnType<typeof getSavedFeedsKey>>
 
 	const { preferences } = await ok(rpc.get('app.bsky.actor.getPreferences', { signal, params: {} }));
 
-	const load = async (item: SavedFeed): Promise<SavedFeedRow | null> => {
+	const load = async (item: SavedFeed): Promise<SavedFeedInfo | null> => {
 		switch (item.type) {
 			case 'timeline': {
 				return { type: 'timeline', name: 'Following' };
@@ -68,13 +68,13 @@ export const getSavedFeeds = async (ctx: QC<ReturnType<typeof getSavedFeedsKey>>
 	const results = await Promise.allSettled(items.map(load));
 	signal.throwIfAborted();
 
-	const data: SavedFeedsData = { pinned: [], saved: [], failed: 0 };
+	const data: SavedFeedsData = { pinned: [], unpinned: [], failed: 0 };
 
 	results.forEach((result, idx) => {
 		if (result.status === 'rejected') {
 			data.failed++;
 		} else if (result.value !== null) {
-			(items[idx].pinned ? data.pinned : data.saved).push(result.value);
+			(items[idx].pinned ? data.pinned : data.unpinned).push(result.value);
 		}
 	});
 

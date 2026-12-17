@@ -1,5 +1,6 @@
 import type { AppBskyActorDefs } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
+import { isCanonicalResourceUri } from '@atcute/lexicons/syntax';
 import * as TID from '@atcute/tid';
 
 import { dequal } from '~/utils/dequal';
@@ -63,6 +64,7 @@ const TYPE_CONTENT_LABEL = 'app.bsky.actor.defs#contentLabelPref';
 const TYPE_INTERACTION = 'app.bsky.actor.defs#postInteractionSettingsPref';
 const TYPE_LABELERS = 'app.bsky.actor.defs#labelersPref';
 const TYPE_MUTED_WORDS = 'app.bsky.actor.defs#mutedWordsPref';
+const TYPE_SAVED_FEEDS = 'app.bsky.actor.defs#savedFeedsPrefV2';
 const TYPE_VERIFICATION = 'app.bsky.actor.defs#verificationPrefs';
 
 const USED_TYPES = new Set([
@@ -218,10 +220,6 @@ export type SavedFeed =
 	| { type: 'timeline'; value: 'following'; pinned: boolean }
 	| { type: 'feed' | 'list'; value: string; pinned: boolean };
 
-// Not one of the members we use: the stored copy leaves it out, so it's read
-// from a fresh copy of the list each time.
-const TYPE_SAVED_FEEDS = 'app.bsky.actor.defs#savedFeedsPrefV2';
-
 const isSavedFeeds: Predicate = (pref) => {
 	return pref.$type === TYPE_SAVED_FEEDS && Array.isArray(pref.items);
 };
@@ -239,19 +237,31 @@ const parseSavedFeed = (item: unknown): SavedFeed | undefined => {
 			return value === 'following' ? { type, value, pinned } : undefined;
 		case 'feed':
 		case 'list':
-			return value.startsWith('at://') ? { type, value, pinned } : undefined;
+			// Anything else can make Bluesky reject the lookup for every feed with it.
+			return isCanonicalResourceUri(value) ? { type, value, pinned } : undefined;
 	}
 };
 
 /**
  * The account's saved feeds in its own order, pinned or not. Items of types we
- * don't know about are left out. The older `savedFeedsPref` is ignored, as
- * Bluesky's SDK converts it to this one.
+ * don't know about are left out, as are repeats. The older `savedFeedsPref` is
+ * ignored, as Bluesky's SDK converts it to this one.
+ *
+ * Not one of the members we use: the stored copy of the list leaves it out, so
+ * this needs a copy freshly read from the server.
  */
 export const parseSavedFeeds = (prefs: RawPreference[]): SavedFeed[] => {
 	const items = prefs.findLast(isSavedFeeds)?.items as unknown[] | undefined;
+	const seen = new Set<string>();
 
-	return items?.map(parseSavedFeed).filter((item) => item !== undefined) ?? [];
+	return (items ?? []).map(parseSavedFeed).filter((item): item is SavedFeed => {
+		if (item === undefined || seen.has(`${item.type} ${item.value}`)) {
+			return false;
+		}
+
+		seen.add(`${item.type} ${item.value}`);
+		return true;
+	});
 };
 
 // #endregion

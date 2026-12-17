@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import type { SavedFeedRow } from '~/api/queries/get-saved-feeds';
+import type { SavedFeedInfo } from '~/api/queries/get-saved-feeds';
 
 import type { DeckConfig, PaneConfig } from '~/desktop/globals/panes';
 
@@ -18,9 +18,9 @@ const ALT = 'did:plc:altaltaltaltaltaltaltal';
 const CATS = 'at://did:plc:creatorcreatorcreatorcr/app.bsky.feed.generator/cats';
 const FRIENDS = 'at://did:plc:creatorcreatorcreatorcr/app.bsky.graph.list/3kfriends';
 
-const following: SavedFeedRow = { type: 'timeline', name: 'Following' };
-const cats: SavedFeedRow = { type: 'feed', uri: CATS, name: 'Cats', avatar: undefined, creator: 'c.test' };
-const friends: SavedFeedRow = { type: 'list', uri: FRIENDS, name: 'Friends', avatar: undefined, creator: 'c.test' };
+const following: SavedFeedInfo = { type: 'timeline', name: 'Following' };
+const cats: SavedFeedInfo = { type: 'feed', uri: CATS, name: 'Cats', avatar: undefined, creator: 'c.test' };
+const friends: SavedFeedInfo = { type: 'list', uri: FRIENDS, name: 'Friends', avatar: undefined, creator: 'c.test' };
 
 const deckOf = (...panes: Partial<PaneConfig>[]): DeckConfig => {
 	return { id: 'deck', name: 'Deck', emoji: '', panes: panes as PaneConfig[] };

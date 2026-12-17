@@ -1,8 +1,8 @@
-import { For, Match, Show, Switch, createSignal } from 'solid-js';
+import { For, Match, Show, Switch, createSignal, createUniqueId } from 'solid-js';
 
 import { createQuery } from '@mary/solid-query';
 
-import { type SavedFeedRow, getSavedFeeds, getSavedFeedsKey } from '~/api/queries/get-saved-feeds';
+import { type SavedFeedInfo, getSavedFeeds, getSavedFeedsKey } from '~/api/queries/get-saved-feeds';
 
 import { Button } from '~/com/primitives/button';
 import { DialogActions, DialogBody } from '~/com/primitives/dialog';
@@ -19,7 +19,7 @@ import { createSavedFeedPane, isSavedFeedInDeck } from '../../../lib/settings/sa
 
 import type { PaneCreatorProps } from './types';
 
-const rowKey = (row: SavedFeedRow) => {
+const rowKey = (row: SavedFeedInfo) => {
 	return row.type === 'timeline' ? 'timeline' : `${row.type}:${row.uri}`;
 };
 
@@ -35,9 +35,9 @@ const SavedFeedsPaneCreator = (props: PaneCreatorProps) => {
 		gcTime: 0,
 	}));
 
-	const isInDeck = (row: SavedFeedRow) => isSavedFeedInDeck(props.deck, props.uid, row);
+	const isInDeck = (row: SavedFeedInfo) => isSavedFeedInDeck(props.deck, props.uid, row);
 
-	const toggle = (row: SavedFeedRow, checked: boolean) => {
+	const toggle = (row: SavedFeedInfo, checked: boolean) => {
 		const next = new Set(selected());
 		if (checked) {
 			next.add(rowKey(row));
@@ -47,7 +47,7 @@ const SavedFeedsPaneCreator = (props: PaneCreatorProps) => {
 		setSelected(next);
 	};
 
-	const selectAll = (rows: SavedFeedRow[]) => {
+	const selectAll = (rows: SavedFeedInfo[]) => {
 		const next = new Set(selected());
 		for (const row of rows) {
 			if (!isInDeck(row)) {
@@ -64,12 +64,12 @@ const SavedFeedsPaneCreator = (props: PaneCreatorProps) => {
 		}
 
 		const set = selected();
-		const rows = [...data.pinned, ...data.saved].filter((row) => set.has(rowKey(row)));
+		const rows = [...data.pinned, ...data.unpinned].filter((row) => set.has(rowKey(row)));
 
 		props.onAddMany(rows.map(createSavedFeedPane));
 	};
 
-	const renderSection = (title: string, rows: SavedFeedRow[]) => {
+	const renderSection = (title: string, rows: SavedFeedInfo[]) => {
 		return (
 			<Show when={rows.length > 0}>
 				<div class="flex items-center justify-between gap-4 px-4 pb-1 pt-4">
@@ -81,9 +81,18 @@ const SavedFeedsPaneCreator = (props: PaneCreatorProps) => {
 				</div>
 
 				<For each={rows}>
-					{(row) => (
-						<label class="flex cursor-pointer items-center gap-4 px-4 py-3 text-sm hover:bg-secondary/10">
-							<Checkbox checked={selected().has(rowKey(row))} onChange={(ev) => toggle(row, ev.target.checked)} />
+					{(row) => {
+						const id = createUniqueId();
+
+						return (
+						<div class="flex items-center gap-4 px-4 py-3 text-sm hover:bg-secondary/10">
+							<Checkbox
+								id={id}
+								checked={selected().has(rowKey(row))}
+								onChange={(ev) => toggle(row, ev.target.checked)}
+							/>
+
+							<label for={id} class="flex min-w-0 grow cursor-pointer items-center gap-4">
 
 							{row.type === 'timeline' ? (
 								<div class="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-muted">
@@ -105,8 +114,10 @@ const SavedFeedsPaneCreator = (props: PaneCreatorProps) => {
 									<p class="text-muted-fg">Already in this deck</p>
 								</Show>
 							</div>
-						</label>
-					)}
+							</label>
+						</div>
+						);
+					}}
 				</For>
 			</Show>
 		);
@@ -129,12 +140,12 @@ const SavedFeedsPaneCreator = (props: PaneCreatorProps) => {
 					<Match when={query.data}>
 						{(data) => (
 							<>
-								<Show when={data().pinned.length === 0 && data().saved.length === 0}>
+								<Show when={data().pinned.length === 0 && data().unpinned.length === 0}>
 									<p class="p-4 text-sm text-muted-fg">This account has no pinned or saved feeds.</p>
 								</Show>
 
 								{renderSection('Pinned', data().pinned)}
-								{renderSection('Saved', data().saved)}
+								{renderSection('Saved', data().unpinned)}
 
 								<Show when={data().failed > 0}>
 									<p class="p-4 text-sm text-muted-fg">

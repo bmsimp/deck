@@ -548,6 +548,8 @@ describe('parseSavedFeeds', () => {
 					{ type: 'feed', value: FEED },
 					{ type: 'feed', value: 42, pinned: true },
 					item('feed', 'https://example.com', true),
+					item('feed', 'at://creator.test/app.bsky.feed.generator/cats', true),
+					item('list', 'at://did:plc:listlistlistlistlistlist', true),
 					null,
 					item('feed', FEED, true),
 				],
@@ -555,6 +557,19 @@ describe('parseSavedFeeds', () => {
 		];
 
 		expect(parseSavedFeeds(prefs)).toEqual([{ type: 'feed', value: FEED, pinned: true }]);
+	});
+
+	it('keeps the first of items that repeat', () => {
+		const prefs = [
+			defs('savedFeedsPrefV2', {
+				items: [item('feed', FEED, false, 'a'), item('feed', FEED, true, 'b'), item('list', FEED, true)],
+			}),
+		];
+
+		expect(parseSavedFeeds(prefs)).toEqual([
+			{ type: 'feed', value: FEED, pinned: false },
+			{ type: 'list', value: FEED, pinned: true },
+		]);
 	});
 
 	it('ignores the older savedFeedsPref', () => {
