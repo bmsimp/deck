@@ -14,8 +14,8 @@ import { safeUrlParse } from '../richtext/renderer';
 
 /**
  * Returns the stream that someone's live status links to, or null if they
- * aren't live. They also don't count as live when the viewing account hides the
- * labels on their status, or when there's no website to send people to.
+ * aren't live. They also don't count as live when the labels on their status hide
+ * it from the viewing account, or when there's no website to send people to.
  */
 export const getLiveStream = (
 	status: AppBskyActorDefs.StatusView | undefined,
@@ -40,7 +40,9 @@ export const getLiveStream = (
 	const causes: ModerationCause[] = [];
 	decideLabelModeration(causes, TargetContent, status.labels, did, opts);
 
-	if (getModerationUI(causes, ContextContentList).f.length > 0) {
+	// Neither the ring nor the card can hold a content warning, so don't show those either
+	const ui = getModerationUI(causes, ContextContentList);
+	if (ui.f.length > 0 || ui.b.length > 0) {
 		return null;
 	}
 

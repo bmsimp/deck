@@ -18,13 +18,16 @@ const ConvoAvatar = (props: ConvoAvatarProps) => {
 	const convo = props.convo;
 
 	const renderMember = (profile: SignalizedProfile, className: string) => (
-		<ProfileAvatar
-			uid={profile.uid}
-			did={profile.did}
-			src={profile.avatar.value}
-			labels={profile.labels.value}
-			class={`rounded-full ` + className}
-		/>
+		<div class={`overflow-hidden rounded-full ` + className}>
+			<ProfileAvatar
+				uid={profile.uid}
+				did={profile.did}
+				src={profile.avatar.value}
+				labels={profile.labels.value}
+				class="h-full w-full"
+			/>
+			<LiveRing uid={profile.uid} did={profile.did} status={profile.status.value} />
+		</div>
 	);
 
 	return (
@@ -42,12 +45,7 @@ const ConvoAvatar = (props: ConvoAvatarProps) => {
 				}
 
 				if (first) {
-					return (
-						<>
-							{renderMember(first, `h-full w-full`)}
-							<LiveRing uid={first.uid} did={first.did} status={first.status.value} />
-						</>
-					);
+					return renderMember(first, `relative h-full w-full`);
 				}
 
 				return <img src={DefaultUserAvatar} class="h-full w-full rounded-full" />;

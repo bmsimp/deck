@@ -1,7 +1,7 @@
 import { type Accessor, type JSX, createRenderEffect, createSignal } from 'solid-js';
 
 import { formatAbsDateTime, formatReltime } from '~/utils/intl/time';
-import { requestIdle } from '~/utils/misc';
+import { watchMinute } from '~/utils/minute-tick';
 
 export interface TimeAgoProps {
 	value: string | number;
@@ -11,16 +11,6 @@ export interface TimeAgoProps {
 	relative?: (time: number) => string;
 	children: (relative: Accessor<string>, absolute: Accessor<string>) => JSX.Element;
 }
-
-const [watch, tick] = createSignal<void>(undefined, { equals: false });
-
-/** Reruns whatever reads this about every minute. */
-export const watchMinute = watch;
-
-const tickForward = () => {
-	tick();
-	setTimeout(() => requestIdle(tickForward), 60_000);
-};
 
 const TimeAgo = (props: TimeAgoProps) => {
 	const formatAbsolute = props.absolute ?? formatAbsDateTime;
@@ -35,7 +25,7 @@ const TimeAgo = (props: TimeAgoProps) => {
 		setAbsolute(formatAbsolute(time));
 
 		createRenderEffect(() => {
-			watch();
+			watchMinute();
 			return setRelative(formatRelative(time));
 		});
 	});
@@ -48,4 +38,3 @@ const toInt = (date: string | number): number => {
 };
 
 export default TimeAgo;
-tickForward();

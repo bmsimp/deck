@@ -70,16 +70,17 @@ describe('getLiveStream', () => {
 });
 
 describe('getLiveStream with a labeled status', () => {
-	const labeled = live({
-		labels: [
-			{
-				src: DEFAULT_MODERATION_LABELER,
-				uri: `at://${STREAMER}/app.bsky.actor.status/self`,
-				val: 'porn',
-				cts: '2026-12-17T11:00:00.000Z',
-			},
-		],
-	});
+	const labeled = (val: string) =>
+		live({
+			labels: [
+				{
+					src: DEFAULT_MODERATION_LABELER,
+					uri: `at://${STREAMER}/app.bsky.actor.status/self`,
+					val,
+					cts: '2026-12-17T11:00:00.000Z',
+				},
+			],
+		});
 
 	const prefs = (visibility: string): RawPreference[] => [
 		{ $type: 'app.bsky.actor.defs#adultContentPref', enabled: true },
@@ -87,11 +88,15 @@ describe('getLiveStream with a labeled status', () => {
 	];
 
 	it('follows what the viewing account chose for that label', () => {
-		expect(stream(labeled, prefs('hide'))).toBeNull();
-		expect(stream(labeled, prefs('ignore'))).toEqual(STREAM);
+		expect(stream(labeled('porn'), prefs('hide'))).toBeNull();
+		expect(stream(labeled('porn'), prefs('ignore'))).toEqual(STREAM);
 	});
 
-	it('leaves the picture out when the label only warns', () => {
-		expect(stream(labeled, prefs('warn'))).toEqual({ ...STREAM, thumb: undefined });
+	it('leaves the picture out when the label warns about media', () => {
+		expect(stream(labeled('porn'), prefs('warn'))).toEqual({ ...STREAM, thumb: undefined });
+	});
+
+	it('is nothing when the label warns about all of it, as there is nowhere to show the warning', () => {
+		expect(stream(labeled('!warn'))).toBeNull();
 	});
 });

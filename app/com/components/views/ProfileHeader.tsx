@@ -299,7 +299,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							{knownFollowers.value.followers.slice(0, 3).map((profile, index) => (
 								<div
 									class={
-										`-mx-0.5 h-5 w-5 overflow-hidden rounded-full border-2 border-background bg-muted-fg` +
+										`relative -mx-0.5 h-5 w-5 overflow-hidden rounded-full border-2 border-background bg-muted-fg` +
 										(index !== 0 ? ` -ml-1.5` : ``)
 									}
 									style={{ 'z-index': 3 - index }}
@@ -311,6 +311,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 										labels={/* @once */ profile.labels}
 										class="h-full w-full object-cover"
 									/>
+									<LiveRing uid={uid} did={/* @once */ profile.did} status={/* @once */ profile.status} />
 								</div>
 							))}
 						</div>

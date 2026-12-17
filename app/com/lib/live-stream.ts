@@ -6,8 +6,8 @@ import type { Did } from '@atcute/lexicons';
 import { getLiveStream } from '~/api/utils/live-status';
 
 import { EQUALS_DEQUAL } from '~/utils/dequal';
+import { watchMinute } from '~/utils/minute-tick';
 
-import { watchMinute } from '../components/TimeAgo';
 import { getModerationOptions } from '../globals/shared';
 
 export interface LiveStatusProps {

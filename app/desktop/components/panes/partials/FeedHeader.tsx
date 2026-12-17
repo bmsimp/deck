@@ -11,6 +11,7 @@ import { formatCompact } from '~/utils/intl/number';
 import { BoxedIconButton } from '~/com/primitives/boxed-icon-button';
 
 import { LINK_FEED_LIKED_BY, LINK_PROFILE, Link } from '~/com/components/Link';
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
@@ -74,13 +75,16 @@ const FeedHeader = (props: FeedHeaderProps) => {
 								to={/* @once */ { type: LINK_PROFILE, actor: creator.did }}
 								class="group mt-1 flex items-center"
 							>
-								<ProfileAvatar
-									uid={creator.uid}
-									did={creator.did}
-									src={creator.avatar.value}
-									labels={creator.labels.value}
-									class="mr-2 h-5 w-5 rounded-full"
-								/>
+								<div class="relative mr-2 h-5 w-5 shrink-0 overflow-hidden rounded-full">
+									<ProfileAvatar
+										uid={creator.uid}
+										did={creator.did}
+										src={creator.avatar.value}
+										labels={creator.labels.value}
+										class="h-full w-full"
+									/>
+									<LiveRing uid={creator.uid} did={creator.did} status={creator.status.value} />
+								</div>
 								<span class="mr-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-bold empty:hidden group-hover:underline">
 									{creator.displayName.value}
 								</span>
