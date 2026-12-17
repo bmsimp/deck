@@ -261,7 +261,7 @@ const Post = (props: PostProps) => {
 								)}
 							</TimeAgo>
 
-							<EditedMarker editedAt={post.editedAt.value} />
+							<EditedMarker editedAt={post.editedAt.value} post={post} />
 						</div>
 					</div>
 
