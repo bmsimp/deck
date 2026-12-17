@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import type { Did } from '@atcute/lexicons';
 
-import { type RawPreference, addLabeler, setAdultContentEnabled, setLabelVisibility } from '../preferences';
+import {
+	type MutedWord,
+	type PreferencesEdit,
+	type RawPreference,
+	addLabeler,
+	addMutedWord,
+	removeMutedWord,
+	setAdultContentEnabled,
+	setLabelVisibility,
+	updateMutedWord,
+} from '../preferences';
 
 import { AccountPreferencesStore, type ExclusiveRunner, createLocalRunner } from './account-preferences';
 
@@ -299,6 +309,98 @@ describe('editing', () => {
 
 		await tab.update(ALICE, setAdultContentEnabled(true));
 		expect(tab.get(ALICE)?.adultContentEnabled).toBe(true);
+	});
+});
+
+describe('editing muted words', () => {
+	it('sends back every other preference, and what it does not know about a word, unchanged', async () => {
+		const others: RawPreference[] = [
+			ADULT_ON,
+			BIRTH_DATE,
+			UNKNOWN,
+			{ $type: 'app.bsky.actor.defs#savedFeedsPrefV2', items: [{ id: 'a', pinned: true }] },
+			{ $type: 'app.bsky.actor.defs#contentLabelPref', label: 'porn', visibility: 'hide', future: 1 },
+		];
+
+		const known = {
+			id: '1',
+			value: 'one',
+			targets: ['tag', 'future'],
+			actorTarget: 'all',
+			future: { a: [1] },
+		};
+		const legacy = { value: 'legacy', targets: ['content'], future: 2 };
+		const pref = { $type: 'app.bsky.actor.defs#mutedWordsPref', future: 3 };
+
+		const { env, tab } = setup([...others, { ...pref, items: [known, legacy] }]);
+		await tab.refresh(ALICE);
+
+		// What the rest of the app works with, rather than the objects from above
+		const word = (value: string) => tab.get(ALICE)!.mutedWords.find((word) => word.value === value)!;
+
+		await tab.update(ALICE, updateMutedWord(word('one'), { value: 'renamed' }));
+		expect(env.lists[ALICE]).toEqual([
+			...others,
+			{ ...pref, items: [{ ...known, value: 'renamed' }, legacy] },
+		]);
+
+		await tab.update(ALICE, addMutedWord({ value: 'new', tagsOnly: false, excludeFollowing: false }));
+		expect(env.lists[ALICE]).toEqual([
+			...others,
+			{ ...pref, items: [{ ...known, value: 'renamed' }, legacy, word('new')] },
+		]);
+
+		await tab.update(ALICE, removeMutedWord(word('new')));
+		await tab.update(ALICE, removeMutedWord(word('renamed')));
+		expect(env.lists[ALICE]).toEqual([...others, { ...pref, items: [legacy] }]);
+
+		expect(env.writes).toHaveLength(4);
+		expect(env.lists[BOB]).toEqual([]);
+	});
+
+	it('does not save a word twice when trying again after a save that went through', async () => {
+		const $type = 'app.bsky.actor.defs#mutedWordsPref';
+		const legacy = { value: 'legacy', targets: ['tag', 'content'] };
+
+		const { env, tab } = setup([{ $type, items: [legacy] }]);
+		await tab.refresh(ALICE);
+
+		const attempt = async (edit: PreferencesEdit, failWrite: typeof env.failWrite) => {
+			env.failWrite = failWrite;
+			await tab.update(ALICE, edit).catch(() => {});
+		};
+
+		const fields = { value: 'new', tagsOnly: false, excludeFollowing: false };
+		await attempt(addMutedWord(fields, 'id-1'), 'after');
+		await attempt(addMutedWord({ ...fields, tagsOnly: true }, 'id-1'), false);
+
+		await attempt(updateMutedWord(legacy as MutedWord, { value: 'renamed' }, 'id-2'), 'after');
+		await attempt(updateMutedWord(legacy as MutedWord, { value: 'again' }, 'id-2'), false);
+
+		expect(env.lists[ALICE]).toEqual([
+			{
+				$type,
+				items: [
+					{ ...legacy, id: 'id-2', value: 'again' },
+					{ id: 'id-1', value: 'new', targets: ['tag'], actorTarget: 'all' },
+				],
+			},
+		]);
+	});
+
+	it('keeps a word that another app added in the meantime', async () => {
+		const items = [{ id: '1', value: 'one', targets: ['tag'] }];
+		const added = { id: '2', value: 'two', targets: ['tag'] };
+		const $type = 'app.bsky.actor.defs#mutedWordsPref';
+
+		const { env, tab } = setup([{ $type, items }]);
+		await tab.refresh(ALICE);
+
+		env.lists[ALICE] = [{ $type, items: [added, ...items] }];
+		await tab.update(ALICE, removeMutedWord(tab.get(ALICE)!.mutedWords[0]));
+
+		expect(env.lists[ALICE]).toEqual([{ $type, items: [added] }]);
+		expect(tab.get(ALICE)!.mutedWords).toEqual([added]);
 	});
 });
 

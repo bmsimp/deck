@@ -40,6 +40,8 @@ export interface EmbedQuoteProps {
 	/** Account that loaded the record */
 	uid: Did;
 	record: EmbeddedPostRecord;
+	/** Whether the account follows the author, only needed if the record doesn't tell */
+	following?: boolean;
 	/** Whether it should show a large UI for image embeds */
 	large?: boolean;
 }
@@ -149,7 +151,7 @@ const EmbedQuote = (props: EmbedQuoteProps) => {
 		const post = props.record;
 		const author = post.author;
 
-		const causes = decideQuote(post, getModerationOptions(props.uid));
+		const causes = decideQuote(post, getModerationOptions(props.uid), props.following);
 
 		return (
 			<ContentWarning ui={getModerationUI(causes, ContextContentList)} innerClass="mt-2">

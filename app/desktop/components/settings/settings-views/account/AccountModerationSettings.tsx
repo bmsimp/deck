@@ -16,6 +16,7 @@ import { setAdultContentEnabled, setHideVerificationBadges, setLabelVisibility }
 
 import {
 	ListBox,
+	ListBoxItemChevron,
 	ListBoxItemInteractive,
 	ListGroup,
 	ListGroupBlurb,
@@ -28,7 +29,7 @@ import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 import DefaultLabelerAvatar from '~/com/assets/default-labeler-avatar.svg?url';
 
 import { CheckItem } from '../_components';
-import { VIEW_LABELER_CONFIG, VIEW_LABELER_POPULAR, useViewRouter } from '../_router';
+import { VIEW_LABELER_CONFIG, VIEW_LABELER_POPULAR, VIEW_MUTED_WORDS, useViewRouter } from '../_router';
 import LabelItem from '../content-filters/components/LabelItem';
 
 import { PreferencesStatus, createPreferencesEditor } from './_preferences';
@@ -57,6 +58,21 @@ const AccountModerationSettings = (props: AccountModerationSettingsProps) => {
 			<div class="contents">
 				<PreferencesStatus uid={uid} editor={editor} />
 			</div>
+
+			<fieldset disabled={!editor.current} class={ListGroup}>
+				<p class={ListGroupHeader}>Muted words</p>
+
+				<div class={ListBox}>
+					<button
+						onClick={() => router.to({ type: VIEW_MUTED_WORDS, uid: uid })}
+						class={ListBoxItemInteractive}
+					>
+						<span class="grow font-medium">Words, phrases and tags</span>
+						<span class="text-de text-muted-fg">{editor.current?.mutedWords.length}</span>
+						<ChevronRightIcon class={ListBoxItemChevron} />
+					</button>
+				</div>
+			</fieldset>
 
 			<fieldset disabled={!editor.current} class={ListGroup}>
 				<p class={ListGroupHeader}>Content labels</p>

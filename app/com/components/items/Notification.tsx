@@ -353,6 +353,7 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 							<VirtualContainer estimateHeight={69.6} class="flex flex-col">
 								<EmbedQuote
 									uid={uid()}
+									following={!!author.viewer.following.value}
 									record={{
 										$type: 'app.bsky.embed.record#viewRecord',
 										uri: data.uri,
@@ -373,6 +374,11 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 										value: {
 											createdAt: record().createdAt,
 											text: record().text,
+											// Not shown, but muted words are looked for in these
+											tags: record().tags,
+											facets: record().facets,
+											langs: record().langs,
+											embed: record().embed,
 										},
 									}}
 								/>

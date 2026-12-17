@@ -15,7 +15,8 @@ export interface PreferencesEditor {
 	readonly current: AccountPreferences | undefined;
 	/** Why the last change wasn't saved. Reactive. */
 	readonly error: unknown;
-	update: (edit: PreferencesEdit) => void;
+	/** Resolves to whether the change was saved, it never rejects. */
+	update: (edit: PreferencesEdit) => Promise<boolean>;
 }
 
 /** Changes show right away, and are undone if they can't be saved to the account. */
@@ -29,9 +30,16 @@ export const createPreferencesEditor = (uid: Did): PreferencesEditor => {
 		get error() {
 			return error();
 		},
-		update: (edit) => {
+		update: async (edit) => {
 			setError(undefined);
-			accountPreferences.update(uid, edit).catch((err) => setError(() => err));
+
+			try {
+				await accountPreferences.update(uid, edit);
+				return true;
+			} catch (err) {
+				setError(() => err);
+				return false;
+			}
 		},
 	};
 };
