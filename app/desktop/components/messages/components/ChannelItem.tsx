@@ -4,6 +4,7 @@ import type { SignalizedConvo } from '~/api/stores/convo';
 
 import { isElementClicked } from '~/utils/interaction';
 
+import { formatJoinRequestCount } from '~/desktop/lib/messages/join-links';
 import { getSystemMessageText } from '~/desktop/lib/messages/system-message';
 
 import { IconButton } from '~/com/primitives/icon-button';
@@ -57,9 +58,26 @@ const ChannelItem = (props: ChannelItemProps) => {
 						{(() => {
 							if (item.isGroup) {
 								return (
-									<bdi class="overflow-hidden text-ellipsis whitespace-nowrap font-bold text-primary">
-										{item.name}
-									</bdi>
+									<>
+										<bdi class="overflow-hidden text-ellipsis whitespace-nowrap font-bold text-primary">
+											{item.name}
+										</bdi>
+
+										{(() => {
+											const count = formatJoinRequestCount(item);
+
+											return (
+												count && (
+													<span
+														title="People waiting to join"
+														class="ml-1.5 shrink-0 rounded-full bg-accent px-1.5 text-de font-bold text-white"
+													>
+														{count}
+													</span>
+												)
+											);
+										})()}
+									</>
 								);
 							}
 

@@ -295,6 +295,41 @@ describe('group changes', () => {
 		expect(convo.lastMessage.value?.id).toBe('7');
 	});
 
+	it('keeps the join link and the count of join requests up to date', async () => {
+		const owned = { members: [groupMember(ME, 'owner'), groupMember(ALICE)] };
+		server.convos = [group('g', owned)];
+		const [convo] = (await open('inbox')).channels();
+
+		const joinLink = {
+			code: 'abc',
+			createdAt: '2026-12-10T12:00:00.000Z',
+			enabledStatus: 'enabled',
+			joinRule: 'anyone',
+			requireApproval: true,
+		};
+
+		server.convos = [group('g', owned, { joinLink, joinRequestCount: 1 })];
+		await receive({
+			$type: 'chat.bsky.convo.defs#logIncomingJoinRequest',
+			convoId: 'g',
+			rev: '5',
+			member: member(BOB),
+		});
+
+		expect(convo.group?.joinRequestCount).toBe(1);
+		expect(convo.group?.joinLink?.code).toBe('abc');
+
+		server.convos = [group('g', owned, { joinLink, joinRequestCount: 0 })];
+		await receive({
+			$type: 'chat.bsky.convo.defs#logWithdrawIncomingJoinRequest',
+			convoId: 'g',
+			rev: '6',
+			member: member(BOB),
+		});
+
+		expect(convo.group?.joinRequestCount).toBe(0);
+	});
+
 	it("doesn't undo a newer message with an older refresh", async () => {
 		server.convos = [group('g', { lastMessage: message('3', BOB) })];
 		const [convo] = (await open('inbox')).channels();

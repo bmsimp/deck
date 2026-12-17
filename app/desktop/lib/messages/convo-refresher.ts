@@ -124,7 +124,17 @@ export const createConvoRefresher = ({ did, rpc, firehose }: ConvoRefresherOptio
 				case 'chat.bsky.convo.defs#logEditGroup':
 				case 'chat.bsky.convo.defs#logLockConvo':
 				case 'chat.bsky.convo.defs#logLockConvoPermanently':
-				case 'chat.bsky.convo.defs#logUnlockConvo': {
+				case 'chat.bsky.convo.defs#logUnlockConvo':
+				// The owner's join link and how many people are waiting to be let in
+				case 'chat.bsky.convo.defs#logCreateJoinLink':
+				case 'chat.bsky.convo.defs#logEditJoinLink':
+				case 'chat.bsky.convo.defs#logEnableJoinLink':
+				case 'chat.bsky.convo.defs#logDisableJoinLink':
+				case 'chat.bsky.convo.defs#logIncomingJoinRequest':
+				case 'chat.bsky.convo.defs#logApproveJoinRequest':
+				case 'chat.bsky.convo.defs#logRejectJoinRequest':
+				case 'chat.bsky.convo.defs#logWithdrawIncomingJoinRequest':
+				case 'chat.bsky.convo.defs#logReadJoinRequests': {
 					if (getCachedConvo(did, event.convoId)) {
 						refresh(event.convoId);
 					}

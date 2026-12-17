@@ -1,5 +1,5 @@
 // A chat server for tests, it keeps conversations and a log in memory.
-import type { ChatBskyActorDefs, ChatBskyConvoDefs } from '@atcute/bluesky';
+import type { ChatBskyActorDefs, ChatBskyConvoDefs, ChatBskyGroupDefs } from '@atcute/bluesky';
 import { Client } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
 
@@ -86,6 +86,30 @@ export const reaction = (value: string, sender: Did, createdAt = '2026-12-10T12:
 	createdAt,
 });
 
+export const joinRequest = (convoId: string, did: Did): ChatBskyGroupDefs.JoinRequestView => ({
+	convoId,
+	requestedBy: member(did),
+	requestedAt: '2026-12-10T12:00:00.000Z',
+});
+
+type JoinLinkPreviewView = ChatBskyGroupDefs.JoinLinkPreviewView & {
+	$type: 'chat.bsky.group.defs#joinLinkPreviewView';
+};
+
+export const joinLinkPreview = (code: string, extra?: Partial<JoinLinkPreviewView>): JoinLinkPreviewView => ({
+	$type: 'chat.bsky.group.defs#joinLinkPreviewView',
+	code,
+	convoId: 'g',
+	joinRule: 'anyone',
+	memberCount: 3,
+	memberLimit: 100,
+	name: 'Book club',
+	owner: member(ALICE),
+	requireApproval: false,
+	viewer: {},
+	...extra,
+});
+
 /** Throw from an answer to fail with a named error */
 class FakeError {
 	constructor(readonly error: string) {}
@@ -94,6 +118,8 @@ class FakeError {
 export interface FakeRequest {
 	nsid: string;
 	params: Record<string, string>;
+	/** The query as sent, for repeated parameters */
+	search: URLSearchParams;
 	input: any;
 	headers: Headers;
 }
@@ -103,6 +129,10 @@ export const createFakeChatServer = () => {
 		convos: [] as ConvoView[],
 		/** What `listConvoRequests` returns besides conversations */
 		joinRequests: [] as unknown[],
+		/** Requests to join the viewer's groups, what `listJoinRequests` returns */
+		joinRequestViews: [] as ChatBskyGroupDefs.JoinRequestView[],
+		/** What `getJoinLinkPreviews` knows, other codes are invalid */
+		joinLinkPreviews: [] as JoinLinkPreviewView[],
 		messages: [] as (MessageView | SystemMessageView)[],
 		relatedProfiles: [] as Member[],
 		logs: [] as ConvoEvent[],
@@ -121,6 +151,9 @@ export const createFakeChatServer = () => {
 			return server.requests.filter((request) => request.nsid === nsid);
 		},
 	};
+
+	/** Join link codes handed out so far */
+	let codes = 0;
 
 	const paginate = <T>(items: T[], params: Record<string, string>) => {
 		const start = Number(params.cursor ?? 0);
@@ -151,7 +184,7 @@ export const createFakeChatServer = () => {
 		return { convo };
 	};
 
-	const answer = ({ nsid, params, input }: FakeRequest): unknown => {
+	const answer = ({ nsid, params, search, input }: FakeRequest): unknown => {
 		switch (nsid) {
 			case 'chat.bsky.group.createGroup': {
 				const convo = group(`group${server.convos.length + 1}`, {
@@ -186,6 +219,117 @@ export const createFakeChatServer = () => {
 				groupInfo(convo).memberCount -= before - convo.members.length;
 
 				return changed(convo);
+			}
+			case 'chat.bsky.group.createJoinLink': {
+				const info = groupInfo(findConvo(input.convoId));
+
+				if (info.joinLink?.enabledStatus === 'enabled') {
+					throw new FakeError('EnabledJoinLinkAlreadyExists');
+				}
+
+				info.joinLink = {
+					code: `code${++codes}`,
+					createdAt: '2026-12-10T12:00:00.000Z',
+					enabledStatus: 'enabled',
+					joinRule: input.joinRule,
+					requireApproval: input.requireApproval ?? false,
+				};
+
+				return { joinLink: info.joinLink };
+			}
+			case 'chat.bsky.group.editJoinLink':
+			case 'chat.bsky.group.disableJoinLink':
+			case 'chat.bsky.group.enableJoinLink': {
+				const link = groupInfo(findConvo(input.convoId)).joinLink;
+
+				if (!link) {
+					throw new FakeError('NoJoinLink');
+				}
+
+				if (nsid === 'chat.bsky.group.editJoinLink') {
+					Object.assign(link, { joinRule: input.joinRule ?? link.joinRule });
+					Object.assign(link, { requireApproval: input.requireApproval ?? link.requireApproval });
+				} else {
+					link.enabledStatus = nsid === 'chat.bsky.group.enableJoinLink' ? 'enabled' : 'disabled';
+				}
+
+				return { joinLink: link };
+			}
+			case 'chat.bsky.group.listJoinRequests': {
+				findConvo(params.convoId);
+
+				const matches = server.joinRequestViews.filter((r) => r.convoId === params.convoId);
+				const { items, cursor } = paginate(matches, params);
+
+				return { requests: items, cursor };
+			}
+			case 'chat.bsky.group.approveJoinRequest':
+			case 'chat.bsky.group.rejectJoinRequest': {
+				const convo = findConvo(input.convoId);
+				const info = groupInfo(convo);
+
+				server.joinRequestViews = server.joinRequestViews.filter(
+					(r) => r.convoId !== convo.id || r.requestedBy.did !== input.member,
+				);
+				info.joinRequestCount = Math.min(
+					21,
+					server.joinRequestViews.filter((r) => r.convoId === convo.id).length,
+				);
+
+				if (nsid === 'chat.bsky.group.rejectJoinRequest') {
+					changed(convo);
+					return {};
+				}
+
+				convo.members = [...convo.members, groupMember(input.member)];
+				info.memberCount += 1;
+
+				return changed(convo);
+			}
+			case 'chat.bsky.group.updateJoinRequestsRead': {
+				groupInfo(findConvo(input.convoId)).unreadJoinRequestCount = 0;
+				return {};
+			}
+			case 'chat.bsky.group.getJoinLinkPreviews': {
+				const codes = search.getAll('codes');
+
+				return {
+					joinLinkPreviews: codes.map(
+						(code) =>
+							server.joinLinkPreviews.find((p) => p.code === code) ?? {
+								$type: 'chat.bsky.group.defs#invalidJoinLinkPreviewView',
+								code,
+							},
+					),
+				};
+			}
+			case 'chat.bsky.group.requestJoin': {
+				const preview = server.joinLinkPreviews.find((p) => p.code === input.code);
+				if (!preview) {
+					throw new FakeError('InvalidCode');
+				}
+
+				if (preview.requireApproval) {
+					preview.viewer = { requestedAt: '2026-12-10T12:00:00.000Z' };
+					return { status: 'pending' };
+				}
+
+				const convo = group(preview.convoId);
+				server.convos.push(convo);
+				preview.convo = convo;
+
+				return { status: 'joined', convo };
+			}
+			case 'chat.bsky.group.withdrawJoinRequest': {
+				const preview = server.joinLinkPreviews.find(
+					(p) => p.convoId === input.convoId && p.viewer?.requestedAt,
+				);
+				if (!preview) {
+					throw new FakeError('InvalidJoinRequest');
+				}
+
+				preview.viewer = {};
+				return {};
 			}
 			case 'chat.bsky.convo.lockConvo':
 			case 'chat.bsky.convo.unlockConvo': {
@@ -260,6 +404,7 @@ export const createFakeChatServer = () => {
 			const request: FakeRequest = {
 				nsid: url.pathname.slice('/xrpc/'.length),
 				params: Object.fromEntries(url.searchParams),
+				search: url.searchParams,
 				input: init.body ? JSON.parse(await new Response(init.body).text()) : undefined,
 				headers: new Headers(init.headers),
 			};

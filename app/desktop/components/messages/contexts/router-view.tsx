@@ -16,6 +16,7 @@ const views: Record<ViewKind, Component<any> | undefined> = {
 	[ViewKind.NEW_GROUP]: lazy(() => import('../views/NewGroupView')),
 	[ViewKind.GROUP_DETAILS]: lazy(() => import('../views/GroupDetailsView')),
 	[ViewKind.ADD_GROUP_MEMBERS]: lazy(() => import('../views/AddGroupMembersView')),
+	[ViewKind.JOIN_REQUESTS]: lazy(() => import('../views/JoinRequestsView')),
 };
 
 export const ChatRouterView = ({ view }: ChatRouterViewProps) => {
