@@ -354,8 +354,12 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 					}
 
 					const target = ev.currentTarget;
-					const selected = target.value.slice(target.selectionStart, target.selectionEnd);
-					const link = linkSelection(selected, clipboard.getData('text/plain'));
+					const link = linkSelection(
+						target.value,
+						target.selectionStart,
+						target.selectionEnd,
+						clipboard.getData('text/plain'),
+					);
 
 					if (link !== undefined) {
 						ev.preventDefault();
