@@ -13,8 +13,8 @@ export type EmbedVariant = (typeof EMBED_VARIANTS)[number]['key'];
 const STORAGE = 'prototype-embed-variant';
 
 const initial = (): EmbedVariant => {
-	const v = new URLSearchParams(location.search).get('variant') ?? localStorage.getItem(STORAGE) ?? 'B';
-	return EMBED_VARIANTS.some((x) => x.key === v) ? (v as EmbedVariant) : 'B';
+	const v = new URLSearchParams(location.search).get('variant') ?? 'D'; // #132: media embeds are decided (D)
+	return EMBED_VARIANTS.some((x) => x.key === v) ? (v as EmbedVariant) : 'D';
 };
 
 const [embedVariant, _set] = createSignal<EmbedVariant>(initial());

@@ -24,6 +24,8 @@ import { resolveEmbed } from './resolve-embed';
 import { asGalleryView } from './gallery';
 import { ProtoImages, ProtoLink, ProtoVideo, type ProtoMode } from './prototype/ProtoMedia';
 import { embedVariant } from './prototype/variant';
+import { ProtoRecord } from './prototype/ProtoRecord';
+import { recordVariant } from './prototype/record-variant';
 
 export interface EmbedProps {
 	causes?: ModerationCause[];
@@ -84,7 +86,14 @@ const Embed = (props: EmbedProps) => {
 							innerClass="mt-2 flex flex-col gap-3 empty:hidden"
 						/>
 					),
-					record && renderRecord(post.uid, record, () => props.large),
+					record &&
+						// PROTOTYPE (#132): record embed variant switch
+						((() =>
+							recordVariant() === 'A' ? (
+								renderRecord(post.uid, record, () => props.large)
+							) : (
+								<ProtoRecord uid={post.uid} view={record} />
+							)) as unknown as JSX.Element),
 					unsupported && renderUnsupportedEmbed(post),
 				];
 			})()}

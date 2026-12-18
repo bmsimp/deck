@@ -20,7 +20,7 @@ import ComposerContextProvider from './components/composer/ComposerContextProvid
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
 import PostLayoutBar from './components/prototype/PostLayoutBar';
 import ThemePrototypeBar from './components/prototype/ThemePrototypeBar';
-import EmbedSwitcher from './prototype/EmbedSwitcher';
+import RecordSwitcher from './prototype/RecordSwitcher';
 import './prototype/type-density.css';
 import { queryClient } from './globals/query';
 import { preferences } from './globals/settings';
@@ -43,7 +43,7 @@ const App = () => {
 						<Router />
 						<ModalProvider />
 						<ThemePrototypeBar />
-						<EmbedSwitcher />
+						<RecordSwitcher />
 						<PostLayoutBar />
 					</MessagesContextProvider>
 				</ComposerContextProvider>
