@@ -8,6 +8,7 @@ import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
 
 import { createReactiveLocalStorage } from '~/utils/storage';
 
+import type { Density, FontSize } from '../lib/column-overrides';
 import type { Accent, ColorMode, DarkTheme } from '../lib/theme';
 
 import { desktopEvents } from './events';
@@ -48,6 +49,10 @@ export interface PreferencesSchema {
 		darkTheme: DarkTheme;
 		/** Accent colour */
 		accent: Accent;
+		/** Font size, Default if unset; optional so existing preferences need no migration */
+		fontSize?: FontSize;
+		/** Density, Comfortable if unset; optional for the same reason */
+		density?: Density;
 		/** Default pane size */
 		defaultPaneSize: PaneSize;
 		/** Show grid UI for profile media */

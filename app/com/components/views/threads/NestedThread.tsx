@@ -19,8 +19,9 @@ export interface NestedThreadProps {
 const NestedThread = (props: NestedThreadProps) => {
 	const { items, reveal } = createThreadItems(() => props.data);
 
+	// The nested thread tree keeps its own layout in every density (bmsimp/deck#139)
 	return (
-		<div class="flex flex-col px-3 py-2 empty:hidden">
+		<div data-density="comfortable" class="flex flex-col px-3 py-2 empty:hidden">
 			<For each={items()}>
 				{(x) => {
 					return (

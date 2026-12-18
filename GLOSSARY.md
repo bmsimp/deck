@@ -26,7 +26,18 @@ _Avoid_: Dark mode (that's the color mode)
 The colour of buttons, links, focus rings and indicators: Bluesky blue (the default), classic blue, violet, green, orange or pink. It is a device setting.
 _Avoid_: Theme colour, brand colour
 
+**Font size**:
+How big text is: Smaller, Default or Larger, Bluesky's 0.9375, 1 and 1.0625 times. It scales text only; avatars, spacing, icons and column widths stay the same. It is a device setting, and a column override.
+_Avoid_: Zoom, text scale
+
+**Density**:
+How tightly a column's items are spaced: Comfortable (the default) or Compact. It changes spacing and avatar sizes only, never text, and is separate from font size. It is a device setting, and a column override.
+_Avoid_: Compact mode, spacing
+
 ### Columns
+
+**Column override**:
+A column setting that replaces the app setting for that one column while it isn't "Same as app". Column width, font size and density work this way. It covers everything inside the column; hover cards, menus, the composer and dialogs follow the app setting.
 
 **Post type filter**:
 A column's choice to show only posts with photos, videos, links or quotes. It belongs to one column.

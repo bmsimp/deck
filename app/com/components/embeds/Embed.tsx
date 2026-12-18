@@ -30,7 +30,7 @@ const Embed = (props: EmbedProps) => {
 
 	return (
 		// `embed-root` lets media embeds pick their layout by their own width
-		<div class="embed-root mt-2 flex flex-col gap-2 empty:hidden">
+		<div class="embed-root mt-[--embed-gap] flex flex-col gap-[--embed-gap] empty:hidden">
 			{(() => {
 				const { image, link, record, video, gallery, unsupported } = resolveEmbed(post.embed.value);
 

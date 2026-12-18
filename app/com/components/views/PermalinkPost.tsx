@@ -65,8 +65,9 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 		return getRecordId(post.uri);
 	};
 
+	// The thread's main post keeps its own layout in every density (bmsimp/deck#139)
 	return (
-		<div class="pl-[18px] pr-[15px] pt-3">
+		<div data-density="comfortable" class="pl-[18px] pr-[15px] pt-3">
 			<div class="relative mb-3 flex items-center gap-3 text-post text-muted-fg">
 				<Link
 					to={{ type: LINK_PROFILE, actor: did }}
@@ -84,7 +85,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					<span class="group pointer-events-auto block max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
 						<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-							<span class="text-[16.9px] font-semibold text-primary">{author.displayName.value}</span>
+							<span class="text-anchor font-semibold text-primary">{author.displayName.value}</span>
 						</bdi>
 						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle.value}</span>
 					</span>
@@ -110,7 +111,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 			<ModerationAlerts ui={ui()} class="mb-2" />
 
 			<ContentWarning ui={ui()} ignoreMute containerClass="mb-3" outerClass="mb-3" innerClass="mt-2">
-				<div class="overflow-hidden whitespace-pre-wrap break-words text-[16.9px] leading-[23px] empty:hidden">
+				<div class="overflow-hidden whitespace-pre-wrap break-words text-anchor leading-anchor empty:hidden">
 					<RichTextRenderer text={record.value.text} facets={record.value.facets} />
 				</div>
 
@@ -139,7 +140,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				))}
 			</div>
 
-			<div class="mb-3 text-[13.1px] text-muted-fg">
+			<div class="mb-3 text-meta text-muted-fg">
 				<span>{formatAbsDateTime(record.value.createdAt)}</span>
 				<EditedMarker editedAt={post.editedAt.value} post={post} />
 			</div>

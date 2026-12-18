@@ -85,7 +85,7 @@ const Post = (props: PostProps) => {
 	};
 
 	const reasonRow = (icon: JSX.Element, label: JSX.Element) => (
-		<div class="-mt-0.5 mb-1 flex min-w-0 items-center pl-[52px] text-[13.1px] font-medium leading-[17px] text-muted-fg">
+		<div class="-mt-0.5 mb-1 flex min-w-0 items-center pl-[calc(var(--post-avatar)+var(--post-gap))] text-meta font-medium leading-reason text-muted-fg">
 			<span class="-ml-4 mr-[3px] flex shrink-0">{icon}</span>
 			{label}
 		</div>
@@ -98,7 +98,7 @@ const Post = (props: PostProps) => {
 			onAuxClick={handleClick}
 			onKeyDown={handleClick}
 			class={clsx([
-				`relative border-divider pl-[18px] pr-[15px] outline-2 -outline-offset-2 outline-primary focus-visible:outline`,
+				`relative border-divider pl-[--post-pad-l] pr-[--post-pad-r] outline-2 -outline-offset-2 outline-primary focus-visible:outline`,
 				!props.next && `border-b`,
 				props.interactive && `transition-colors duration-[120ms] hover:bg-[rgb(var(--muted)/var(--post-hover))]`,
 			])}
@@ -109,7 +109,7 @@ const Post = (props: PostProps) => {
 				}
 			})()}
 
-			<div class="pt-2.5">
+			<div class="pt-[--post-pad-t]">
 				{(() => {
 					const reason = props.reason;
 
@@ -172,16 +172,18 @@ const Post = (props: PostProps) => {
 				})()}
 			</div>
 
-			<div class="flex gap-2.5">
+			<div class="flex gap-[--post-gap]">
 				<div class="relative flex shrink-0 flex-col items-center">
 					{(() => {
 						if (props.prev) {
-							// Meets the line coming down from the post above
-							return <div class="absolute -top-2.5 left-1/2 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-thread" />;
+							// Meets the line coming down from the post above, stopping 4px short of the avatar
+							return (
+								<div class="absolute left-1/2 top-[calc(-1*var(--post-pad-t))] h-[calc(var(--post-pad-t)-4px)] w-0.5 -translate-x-1/2 rounded-full bg-thread" />
+							);
 						}
 					})()}
 
-					<Link to={authorPermalink} class="relative h-[42px] w-[42px] overflow-hidden rounded-full hover:opacity-80">
+					<Link to={authorPermalink} class="relative h-[--post-avatar] w-[--post-avatar] overflow-hidden rounded-full hover:opacity-80">
 						<img
 							src={author.avatar.value || DefaultAvatar}
 							class={clsx([`h-full w-full object-cover`, !!author.avatar.value && shouldBlurAvatar() && `blur`])}
@@ -196,7 +198,7 @@ const Post = (props: PostProps) => {
 					})()}
 				</div>
 
-				<div class="min-w-0 grow pb-2">
+				<div class="min-w-0 grow pb-[--post-pad-b]">
 					<div class="flex items-center gap-1 overflow-hidden pb-0.5 text-post text-muted-fg">
 						{(() => {
 							const children = [

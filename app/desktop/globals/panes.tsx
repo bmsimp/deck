@@ -4,6 +4,8 @@ import { type PostType, resolvePostTypes } from '~/api/post-types';
 import type { PostTypeParams } from '~/api/queries/get-timeline';
 import type { SearchFilters } from '~/api/search-filters';
 
+import type { ColumnOverrides } from '../lib/column-overrides';
+
 export const PANE_TYPE_HOME = 'home';
 export const PANE_TYPE_NOTIFICATIONS = 'notifications';
 export const PANE_TYPE_PROFILE = 'profile';
@@ -76,7 +78,8 @@ export const enum ProfilePaneTab {
 	LIKES = 'likes',
 }
 
-export interface BasePaneConfig {
+/** A column's font size and density, when they aren't "Same as app" */
+export interface BasePaneConfig extends ColumnOverrides {
 	readonly type: PaneType;
 	readonly id: string;
 	title: string | null;

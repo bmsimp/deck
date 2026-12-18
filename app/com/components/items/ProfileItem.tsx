@@ -32,7 +32,7 @@ export interface ProfileItemProps {
 
 const profileItem = Interactive({
 	variant: 'muted',
-	class: `flex w-full gap-3 px-4 py-3 text-left disabled:opacity-50`,
+	class: `flex w-full gap-3 px-[--row-x] py-[--row-y] text-left disabled:opacity-50`,
 	userSelect: true,
 });
 
@@ -65,7 +65,7 @@ export const ProfileItem = (props: ProfileItemProps) => {
 			class={profileItem}
 		>
 			<div class="relative shrink-0">
-				<div class="relative h-10 w-10 overflow-hidden rounded-full">
+				<div class="relative h-[--row-avatar] w-[--row-avatar] overflow-hidden rounded-full">
 					<img
 						src={profile().avatar.value || DefaultAvatar}
 						class={clsx([

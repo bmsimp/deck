@@ -1,16 +1,38 @@
 import colors from 'tailwindcss/colors';
+import defaultTheme from 'tailwindcss/defaultTheme';
 import plugin from 'tailwindcss/plugin';
+
+import { scaleFontSizes, scaleLineHeights } from './lib/type-scale.js';
 
 /** @type {import('tailwindcss').Config} */
 export default {
 	content: ['./{com,desktop}/**/*.{ts,tsx}'],
 	theme: {
+		// Every text size and fixed line height follows the font size setting
+		// (bmsimp/deck#135). Add new ones here, not as arbitrary values.
+		fontSize: scaleFontSizes({
+			...defaultTheme.fontSize,
+			de: ['0.8125rem', '1.25rem'],
+			// Post body and author line, Bluesky's 15/20px
+			post: ['0.9375rem', '1.25rem'],
+			// Reason rows, action counts and the thread's main post metadata
+			meta: '13.1px',
+			// The thread's main post
+			anchor: '16.9px',
+			// The LIVE badge on an avatar
+			live: ['0.5rem', '0.625rem'],
+			// Profile hover card
+			'card-name': '1.0625rem',
+			'card-handle': '0.9375rem',
+			'card-badge': '0.6875rem',
+		}),
+		lineHeight: scaleLineHeights({
+			...defaultTheme.lineHeight,
+			reason: '17px',
+			anchor: '23px',
+			'card-bio': '1.1875rem',
+		}),
 		extend: {
-			fontSize: {
-				de: ['0.8125rem', '1.25rem'],
-				// Post body and author line, Bluesky's 15/20px
-				post: ['0.9375rem', '1.25rem'],
-			},
 			zIndex: {
 				1: '1',
 				2: '2',
