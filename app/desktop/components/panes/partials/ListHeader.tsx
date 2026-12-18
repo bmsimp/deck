@@ -1,3 +1,5 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import PencilIcon from 'lucide-solid/icons/pencil';
 import { type JSX, lazy } from 'solid-js';
 
 import type { SignalizedList } from '~/api/stores/lists';
@@ -12,9 +14,6 @@ import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
-
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-import EditOutlinedIcon from '~/com/icons/outline-edit';
 
 import DefaultListAvatar from '~/com/assets/default-list-avatar.svg?url';
 
@@ -145,14 +144,14 @@ const ListHeader = (props: ListHeaderProps) => {
 									}}
 									class={/* @once */ BoxedIconButton()}
 								>
-									<EditOutlinedIcon />
+									<PencilIcon />
 								</button>
 							)
 						}
 
 						<ListOverflowAction list={list}>
 							<button title="Actions" class={/* @once */ BoxedIconButton()}>
-								<MoreHorizIcon />
+								<EllipsisIcon />
 							</button>
 						</ListOverflowAction>
 					</div>

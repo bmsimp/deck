@@ -1,3 +1,6 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import PlusIcon from 'lucide-solid/icons/plus';
 import { For, type JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -19,10 +22,6 @@ import { MenuItem, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout } from '~/com/components/Flyout';
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
@@ -52,7 +51,7 @@ const AccountsView = () => {
 					}}
 					class={/* @once */ IconButton({ edge: 'right' })}
 				>
-					<AddIcon />
+					<PlusIcon />
 				</button>
 			</div>
 			<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
@@ -117,7 +116,7 @@ const AccountsView = () => {
 									<div class="flex items-center px-2">
 										<AccountActionMenu account={account}>
 											<button title="Actions" class={/* @once */ IconButton({ color: 'muted' })}>
-												<MoreHorizIcon />
+												<EllipsisIcon />
 											</button>
 										</AccountActionMenu>
 									</div>

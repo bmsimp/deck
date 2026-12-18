@@ -1,3 +1,5 @@
+import XIcon from 'lucide-solid/icons/x';
+
 import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
@@ -7,7 +9,6 @@ import { dequal } from '~/utils/dequal';
 import { formatAbsDateTime } from '~/utils/intl/time';
 
 import { closeModal } from '../../globals/modals';
-import CloseIcon from '../../icons/baseline-close';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
 import { IconButton } from '../../primitives/icon-button';
 import CircularProgress from '../CircularProgress';
@@ -76,7 +77,7 @@ const HandleHistoryDialog = (props: HandleHistoryDialogProps) => {
 							onClick={closeModal}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
-							<CloseIcon />
+							<XIcon />
 						</button>
 
 						<h1 class={/* @once */ DialogTitle()}>Handle history for @{profile.handle.value}</h1>

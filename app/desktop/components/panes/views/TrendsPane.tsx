@@ -1,3 +1,4 @@
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type JSX, createSignal, lazy } from 'solid-js';
 
 import { createQuery } from '@mary/solid-query';
@@ -12,8 +13,6 @@ import { Interactive } from '~/com/primitives/interactive';
 import { LINK_FEED, Link } from '~/com/components/Link';
 import List from '~/com/components/List';
 import TimeAgo from '~/com/components/TimeAgo';
-
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import type { TrendsPaneConfig } from '../../../globals/panes';
 import Pane from '../Pane';
@@ -50,7 +49,7 @@ const TrendsPane = () => {
 						onClick={() => setIsSettingsOpen(!isSettingsOpen())}
 						class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 					>
-						<SettingsOutlinedIcon />
+						<SettingsIcon />
 					</button>
 				</>
 			}

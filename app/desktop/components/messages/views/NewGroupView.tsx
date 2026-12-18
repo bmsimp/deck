@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { Show, createSignal } from 'solid-js';
 
 import type { SignalizedProfile } from '~/api/stores/profiles';
@@ -11,8 +12,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { Input } from '~/com/primitives/input';
 
 import CircularProgress from '~/com/components/CircularProgress';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import PeoplePicker from '../components/PeoplePicker';
 import { useChatPane } from '../contexts/chat';

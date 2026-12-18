@@ -1,3 +1,7 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import PlusIcon from 'lucide-solid/icons/plus';
+import WholeWordIcon from 'lucide-solid/icons/whole-word';
+import XIcon from 'lucide-solid/icons/x';
 import { For, type Signal, batch, createSignal, onMount } from 'solid-js';
 
 import {
@@ -28,11 +32,6 @@ import {
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 
 import DateTimeDialog from '~/desktop/components/dialogs/DateTimeDialog';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import CloseIcon from '~/com/icons/baseline-close';
-import FormatLetterMatchesIcon from '~/com/icons/baseline-format-letter-matches';
 
 import { preferences } from '../../../../globals/settings';
 import { SelectionItem } from '../_components';
@@ -213,7 +212,7 @@ const KeywordFilterFormView = () => {
 											onClick={() => setWhole(!whole())}
 											class={/* @once */ IconButton()}
 										>
-											<FormatLetterMatchesIcon class={!whole() ? `text-muted-fg` : `text-link`} />
+											<WholeWordIcon class={!whole() ? `text-muted-fg` : `text-link`} />
 										</button>
 										<button
 											type="button"
@@ -222,7 +221,7 @@ const KeywordFilterFormView = () => {
 											onClick={() => setMatchers(matchers().toSpliced(index(), 1))}
 											class={/* @once */ IconButton()}
 										>
-											<CloseIcon />
+											<XIcon />
 										</button>
 									</div>
 								</div>
@@ -234,7 +233,7 @@ const KeywordFilterFormView = () => {
 							onClick={() => setMatchers([...matchers(), createKeywordState('', true)])}
 							class={ListBoxItemInteractive}
 						>
-							<AddIcon class="w-8 shrink-0 text-lg text-muted-fg" />
+							<PlusIcon class="w-8 shrink-0 text-lg text-muted-fg" />
 							<span class="grow font-medium">Add new phrase</span>
 						</button>
 					</div>

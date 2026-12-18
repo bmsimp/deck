@@ -1,3 +1,6 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import LinkIcon from 'lucide-solid/icons/link';
+import MailIcon from 'lucide-solid/icons/mail';
 import { type JSX, createMemo, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -22,9 +25,6 @@ import { clsx } from '~/utils/misc';
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { openModal } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
-import LinkIcon from '../../icons/baseline-link';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
-import MailOutlinedIcon from '../../icons/outline-mail';
 import { BoxedIconButton } from '../../primitives/boxed-icon-button';
 import { Button } from '../../primitives/button';
 import {
@@ -164,7 +164,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							? [
 									<ProfileOverflowAction profile={profile}>
 										<button title="Actions" class={/* @once */ BoxedIconButton()}>
-											<MoreHorizIcon />
+											<EllipsisIcon />
 										</button>
 									</ProfileOverflowAction>,
 									(() => {
@@ -180,7 +180,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 													to={{ type: LINK_PROFILE_MESSAGE, actor: profile.did }}
 													class={/* @once */ BoxedIconButton()}
 												>
-													<MailOutlinedIcon />
+													<MailIcon />
 												</Link>
 											);
 										}
@@ -194,7 +194,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							: [
 									<ProfileOverflowAction profile={profile}>
 										<button title="Actions" class={/* @once */ BoxedIconButton()}>
-											<MoreHorizIcon />
+											<EllipsisIcon />
 										</button>
 									</ProfileOverflowAction>,
 									<Link

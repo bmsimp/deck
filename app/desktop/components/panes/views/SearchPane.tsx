@@ -1,10 +1,9 @@
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type JSX, createSignal, lazy } from 'solid-js';
 
 import { getActiveSearchFilters } from '~/api/search-filters';
 
 import { IconButton } from '~/com/primitives/icon-button';
-
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import { type SearchPaneConfig, getColumnViewParams } from '../../../globals/panes';
 import Pane from '../Pane';
@@ -33,7 +32,7 @@ const SearchPane = () => {
 						onClick={() => setIsSettingsOpen(!isSettingsOpen())}
 						class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 					>
-						<SettingsOutlinedIcon />
+						<SettingsIcon />
 					</button>
 				</>
 			}

@@ -1,3 +1,10 @@
+import BookmarkIcon from 'lucide-solid/icons/bookmark';
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import HeartIcon from 'lucide-solid/icons/heart';
+import MessageSquareIcon from 'lucide-solid/icons/message-square';
+import PinIcon from 'lucide-solid/icons/pin';
+import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import ReplyIcon from 'lucide-solid/icons/reply';
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -22,17 +29,8 @@ import { isElementAltClicked, isElementClicked } from '~/utils/interaction';
 import { formatCompact } from '~/utils/intl/number';
 import { clsx } from '~/utils/misc';
 
-import PushPinIcon from '~/com/icons/baseline-push-pin';
-
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
-import BookmarkIcon from '../../icons/baseline-bookmark';
-import FavoriteIcon from '../../icons/baseline-favorite';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
-import RepeatIcon from '../../icons/baseline-repeat';
-import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
-import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
-import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking, useLinking } from '../Link';
 import LiveRing from '../LiveRing';
@@ -121,7 +119,7 @@ const Post = (props: PostProps) => {
 						return (
 							<div class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
 								<div class="flex w-9 shrink-0 justify-end">
-									<RepeatIcon />
+									<Repeat2Icon />
 								</div>
 								<Link
 									to={/* @once */ { type: LINK_PROFILE, actor: reason.by.did }}
@@ -138,7 +136,7 @@ const Post = (props: PostProps) => {
 						return (
 							<div class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
 								<div class="flex w-9 shrink-0 justify-end">
-									<PushPinIcon />
+									<PinIcon />
 								</div>
 								<span>Pinned</span>
 							</div>
@@ -155,7 +153,7 @@ const Post = (props: PostProps) => {
 							return (
 								<div class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
 									<div class="flex w-9 shrink-0 justify-end">
-										<ChatBubbleOutlinedIcon />
+										<MessageSquareIcon />
 									</div>
 									<Link
 										to={
@@ -183,7 +181,7 @@ const Post = (props: PostProps) => {
 							return (
 								<div class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
 									<div class="flex w-9 shrink-0 justify-end">
-										<ChatBubbleOutlinedIcon />
+										<MessageSquareIcon />
 									</div>
 									<Link to={postPermalink} class="flex min-w-0 font-medium hover:underline">
 										Show full thread
@@ -317,7 +315,7 @@ const Post = (props: PostProps) => {
 															])
 														}
 													>
-														<ChatBubbleOutlinedIcon />
+														<ReplyIcon />
 													</div>
 													<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 														{formatCompact(post.replyCount.value)}
@@ -336,7 +334,7 @@ const Post = (props: PostProps) => {
 												])}
 											>
 												<div class="-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
-													<RepeatIcon />
+													<Repeat2Icon />
 												</div>
 
 												<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
@@ -355,8 +353,7 @@ const Post = (props: PostProps) => {
 											])}
 										>
 											<div class="-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
-												<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
-												<FavoriteIcon class="hidden group-[.is-active]:block" />
+												<HeartIcon class="group-[.is-active]:fill-current" />
 											</div>
 											<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 												{formatCompact(post.likeCount.value)}
@@ -373,15 +370,14 @@ const Post = (props: PostProps) => {
 												viewer.bookmarked.value && `is-active text-link`,
 											])}
 										>
-											<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
-											<BookmarkIcon class="hidden group-[.is-active]:block" />
+											<BookmarkIcon class="group-[.is-active]:fill-current" />
 										</button>
 									</div>
 
 									<div class="shrink-0">
 										<PostOverflowAction post={post} feedback={props.feedback}>
 											<button class="-mx-2 -my-1.5 flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-secondary/40">
-												<MoreHorizIcon />
+												<EllipsisIcon />
 											</button>
 										</PostOverflowAction>
 									</div>

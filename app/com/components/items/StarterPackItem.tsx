@@ -1,10 +1,10 @@
+import UsersIcon from 'lucide-solid/icons/users';
 import type { JSX } from 'solid-js';
 
 import { renderPeopleCount } from '~/api/display';
 import type { StarterPackSummary } from '~/api/queries/get-starter-pack';
 import { getRecordId } from '~/api/utils/misc';
 
-import PeopleIcon from '../../icons/baseline-people';
 import { Interactive } from '../../primitives/interactive';
 import { LINK_STARTER_PACK, Link } from '../Link';
 
@@ -26,7 +26,7 @@ const StarterPackItem = (props: StarterPackItemProps) => {
 			>
 				<div class="flex gap-3 px-4 py-3">
 					<div class="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-accent text-white">
-						<PeopleIcon class="text-2xl" />
+						<UsersIcon class="text-2xl" />
 					</div>
 
 					<div class="flex min-w-0 grow flex-col gap-1">

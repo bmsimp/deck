@@ -1,3 +1,5 @@
+import XIcon from 'lucide-solid/icons/x';
+
 import type { AppBskyActorDefs } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
@@ -15,7 +17,6 @@ import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 import { closeModal } from '../../globals/modals';
-import CloseIcon from '../../icons/baseline-close';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
 import { IconButton } from '../../primitives/icon-button';
 
@@ -40,7 +41,7 @@ const VerificationDialog = (props: VerificationDialogProps) => {
 			<div class={/* @once */ DialogRoot({ size: 'sm' })}>
 				<div class={/* @once */ DialogHeader({ divider: true })}>
 					<button title="Close dialog" onClick={closeModal} class={/* @once */ IconButton({ edge: 'left' })}>
-						<CloseIcon />
+						<XIcon />
 					</button>
 
 					<h1 class={/* @once */ DialogTitle()}>{VERIFICATION_BADGE_LABELS[kind]}</h1>

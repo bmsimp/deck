@@ -1,3 +1,4 @@
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
 import { For, Match, Show, Switch } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -15,8 +16,6 @@ import { VirtualContainer } from '~/com/components/VirtualContainer';
 import FeedItem from '~/com/components/items/FeedItem';
 import ProfileItem, { ProfileFollowAccessory } from '~/com/components/items/ProfileItem';
 import GenericErrorView from '~/com/components/views/GenericErrorView';
-
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
 
 import { addPane } from '../../../globals/settings';
 import { starterPackColumn } from '../../../lib/link-columns';
@@ -67,7 +66,7 @@ const StarterPackPaneDialog = (props: StarterPackPaneDialogProps) => {
 							}}
 							class={/* @once */ IconButton({ edge: 'right' })}
 						>
-							<TableColumnRightAddIcon />
+							<Columns2PlusRightIcon />
 						</button>
 					)}
 				</Show>

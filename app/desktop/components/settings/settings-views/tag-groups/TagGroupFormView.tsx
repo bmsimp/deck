@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { createSignal } from 'solid-js';
 import { createMutable, unwrap } from 'solid-js/store';
 
@@ -23,8 +24,6 @@ import {
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 
 import TagsInput from '~/desktop/components/composer/TagInput';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import { VIEW_TAG_GROUP_FORM, type ViewParams, useViewRouter } from '../_router';
 

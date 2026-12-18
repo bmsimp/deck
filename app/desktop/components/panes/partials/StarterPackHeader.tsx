@@ -1,3 +1,6 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import PencilIcon from 'lucide-solid/icons/pencil';
+import UsersIcon from 'lucide-solid/icons/users';
 import { type JSX, lazy } from 'solid-js';
 
 import { renderPeopleCount } from '~/api/display';
@@ -12,10 +15,6 @@ import { LINK_PROFILE, Link } from '~/com/components/Link';
 import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
-
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-import PeopleIcon from '~/com/icons/baseline-people';
-import EditOutlinedIcon from '~/com/icons/outline-edit';
 
 import { usePaneContext } from '../PaneContext';
 
@@ -39,7 +38,7 @@ const StarterPackHeader = (props: StarterPackHeaderProps) => {
 			<div class="flex shrink-0 flex-col gap-4 p-4">
 				<div class="flex gap-4">
 					<div class="grid h-13 w-13 shrink-0 place-items-center rounded-md bg-accent text-white">
-						<PeopleIcon class="text-3xl" />
+						<UsersIcon class="text-3xl" />
 					</div>
 
 					<div class="flex min-w-0 grow flex-col">
@@ -98,13 +97,13 @@ const StarterPackHeader = (props: StarterPackHeaderProps) => {
 							}}
 							class={/* @once */ BoxedIconButton()}
 						>
-							<EditOutlinedIcon />
+							<PencilIcon />
 						</button>
 					)}
 
 					<StarterPackOverflowAction pack={pack}>
 						<button title="Actions" class={/* @once */ BoxedIconButton()}>
-							<MoreHorizIcon />
+							<EllipsisIcon />
 						</button>
 					</StarterPackOverflowAction>
 				</div>

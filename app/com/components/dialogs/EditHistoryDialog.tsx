@@ -1,3 +1,4 @@
+import XIcon from 'lucide-solid/icons/x';
 import { type JSX, createMemo } from 'solid-js';
 
 import { createQuery } from '@mary/solid-query';
@@ -16,7 +17,6 @@ import { formatAbsDateTime } from '~/utils/intl/time';
 
 import { closeModal } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
-import CloseIcon from '../../icons/baseline-close';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
 import { IconButton } from '../../primitives/icon-button';
 import CircularProgress from '../CircularProgress';
@@ -47,7 +47,7 @@ const EditHistoryDialog = (props: EditHistoryDialogProps) => {
 			<div class={/* @once */ DialogRoot({ size: 'md', fullHeight: true })}>
 				<div class={/* @once */ DialogHeader({ divider: true })}>
 					<button title="Close dialog" onClick={closeModal} class={/* @once */ IconButton({ edge: 'left' })}>
-						<CloseIcon />
+						<XIcon />
 					</button>
 
 					<h1 class={/* @once */ DialogTitle()}>Edit history</h1>

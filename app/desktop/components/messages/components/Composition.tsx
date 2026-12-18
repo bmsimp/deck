@@ -1,3 +1,6 @@
+import FaceSlightlySmilingIcon from 'lucide-solid/icons/face-slightly-smiling';
+import SendIcon from 'lucide-solid/icons/send';
+import XIcon from 'lucide-solid/icons/x';
 import { Show, createEffect, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
@@ -8,10 +11,6 @@ import { autofocusIf, refs } from '~/utils/input';
 import { IconButton } from '~/com/primitives/icon-button';
 
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
-
-import CloseIcon from '~/com/icons/baseline-close';
-import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions';
-import SendOutlinedIcon from '~/com/icons/outline-send';
 
 import { useChannel } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
@@ -80,7 +79,7 @@ const Composition = (props: CompositionProps) => {
 							}}
 							class={/* @once */ IconButton({ color: 'muted' })}
 						>
-							<CloseIcon />
+							<XIcon />
 						</button>
 					</div>
 				)}
@@ -106,7 +105,7 @@ const Composition = (props: CompositionProps) => {
 							<GifBoxOutlinedIcon />
 						</button>
 						<button class={IconButton({ color: 'muted' })}>
-							<EmojiEmotionsOutlinedIcon />
+							<FaceSlightlySmilingIcon />
 						</button>
 					</div>
 				) : (
@@ -143,7 +142,7 @@ const Composition = (props: CompositionProps) => {
 						}}
 					>
 						<button class={IconButton({ color: 'muted' })}>
-							<EmojiEmotionsOutlinedIcon />
+							<FaceSlightlySmilingIcon />
 						</button>
 					</EmojiFlyout>
 				</div>
@@ -177,7 +176,7 @@ const Composition = (props: CompositionProps) => {
 						onClick={sendMessage}
 						class={/* @once */ IconButton({ color: 'muted' })}
 					>
-						<SendOutlinedIcon />
+						<SendIcon />
 					</button>
 				</div>
 

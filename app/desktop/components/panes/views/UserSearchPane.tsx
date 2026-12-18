@@ -1,3 +1,4 @@
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type JSX, createSignal, lazy } from 'solid-js';
 
 import { createInfiniteQuery } from '@mary/solid-query';
@@ -11,8 +12,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { LINK_PROFILE, useLinking } from '~/com/components/Link';
 import { ProfileFollowAccessory } from '~/com/components/items/ProfileItem';
 import ProfileList from '~/com/components/lists/ProfileList';
-
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import type { UserSearchPaneConfig } from '../../../globals/panes';
 import Pane from '../Pane';
@@ -50,7 +49,7 @@ const UserSearchPane = () => {
 						onClick={() => setIsSettingsOpen(!isSettingsOpen())}
 						class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 					>
-						<SettingsOutlinedIcon />
+						<SettingsIcon />
 					</button>
 				</>
 			}

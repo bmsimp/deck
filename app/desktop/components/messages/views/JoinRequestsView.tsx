@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { type ResourceOptions, Show, createResource, createSignal, onCleanup } from 'solid-js';
 
 import { ok } from '@atcute/client';
@@ -20,8 +21,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import List from '~/com/components/List';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import TimeAgo from '~/com/components/TimeAgo';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import { useChatPane } from '../contexts/chat';
 import type { ViewKind, ViewParams } from '../contexts/router';

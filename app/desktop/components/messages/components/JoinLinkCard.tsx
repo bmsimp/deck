@@ -1,3 +1,4 @@
+import UsersIcon from 'lucide-solid/icons/users';
 import { Match, Show, Switch, createSignal, onCleanup } from 'solid-js';
 
 import type { ChatBskyEmbedJoinLink } from '@atcute/bluesky';
@@ -13,8 +14,6 @@ import {
 } from '~/desktop/lib/messages/join-links';
 
 import { Button } from '~/com/primitives/button';
-
-import PeopleIcon from '~/com/icons/baseline-people';
 
 import { useChatPane } from '../contexts/chat';
 import { ViewKind } from '../contexts/router';
@@ -113,7 +112,7 @@ const JoinLinkCard = ({ embed }: JoinLinkCardProps) => {
 		<div class="flex flex-col gap-3 rounded-md border border-divider bg-background p-3 text-primary">
 			<div class="flex items-center gap-3">
 				<div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-secondary/30 text-lg">
-					<PeopleIcon />
+					<UsersIcon />
 				</div>
 
 				<div class="min-w-0 text-sm">

@@ -1,3 +1,8 @@
+import BrushCleaningIcon from 'lucide-solid/icons/brush-cleaning';
+import CopyIcon from 'lucide-solid/icons/copy';
+import ExternalLinkIcon from 'lucide-solid/icons/external-link';
+import TriangleExclamationPointIcon from 'lucide-solid/icons/triangle-exclamation-point';
+import UsersIcon from 'lucide-solid/icons/users';
 import { type JSX, lazy } from 'solid-js';
 
 import type { SignalizedList } from '~/api/stores/lists';
@@ -8,12 +13,6 @@ import { openModal } from '~/com/globals/modals';
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout } from '~/com/components/Flyout';
-
-import CopyAllIcon from '~/com/icons/baseline-copy-all';
-import LaunchIcon from '~/com/icons/baseline-launch';
-import PeopleIcon from '~/com/icons/baseline-people';
-import CleaningServicesOutlinedIcon from '~/com/icons/outline-cleaning-services';
-import ReportProblemOutlinedIcon from '~/com/icons/outline-report-problem';
 
 import { usePaneContext } from '../../PaneContext';
 
@@ -47,7 +46,7 @@ const ListOverflowAction = (props: FeedOverflowActionProps) => {
 							onClick={close}
 							class={/* @once */ MenuItem()}
 						>
-							<LaunchIcon class={/* @once */ MenuItemIcon()} />
+							<ExternalLinkIcon class={/* @once */ MenuItemIcon()} />
 							<span>Open in Bluesky app</span>
 						</a>
 
@@ -58,7 +57,7 @@ const ListOverflowAction = (props: FeedOverflowActionProps) => {
 							}}
 							class={/* @once */ MenuItem()}
 						>
-							<CopyAllIcon class={/* @once */ MenuItemIcon()} />
+							<CopyIcon class={/* @once */ MenuItemIcon()} />
 							<span>Copy list members</span>
 						</button>
 
@@ -71,7 +70,7 @@ const ListOverflowAction = (props: FeedOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<PeopleIcon class={/* @once */ MenuItemIcon()} />
+								<UsersIcon class={/* @once */ MenuItemIcon()} />
 								<span>Create starter pack from this list</span>
 							</button>
 						)}
@@ -84,7 +83,7 @@ const ListOverflowAction = (props: FeedOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<CleaningServicesOutlinedIcon class={/* @once */ MenuItemIcon()} />
+								<BrushCleaningIcon class={/* @once */ MenuItemIcon()} />
 								<span>Prune orphan members</span>
 							</button>
 						) : (
@@ -101,7 +100,7 @@ const ListOverflowAction = (props: FeedOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<ReportProblemOutlinedIcon class={/* @once */ MenuItemIcon()} />
+								<TriangleExclamationPointIcon class={/* @once */ MenuItemIcon()} />
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">Report list</span>
 							</button>
 						)}

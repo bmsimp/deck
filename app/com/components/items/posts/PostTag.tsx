@@ -1,4 +1,5 @@
-import PoundIcon from '../../../icons/baseline-pound';
+import HashIcon from 'lucide-solid/icons/hash';
+
 import { LINK_TAG, Link, type TagLinking } from '../../Link';
 
 export interface PostTagProps {
@@ -18,7 +19,7 @@ const PostTag = (props: PostTagProps) => {
 			to={link}
 			class="flex min-w-0 select-none items-center gap-1 rounded-full bg-secondary/30 px-2 leading-6 hover:bg-secondary/40"
 		>
-			<PoundIcon />
+			<HashIcon />
 			<span class="overflow-hidden text-ellipsis whitespace-nowrap">{props.tag}</span>
 		</Link>
 	);

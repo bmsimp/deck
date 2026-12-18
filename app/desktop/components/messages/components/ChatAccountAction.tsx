@@ -1,3 +1,4 @@
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { For, type JSX, createMemo } from 'solid-js';
 
 import { getPrivilegedAccounts, renderAccountHandle } from '~/api/globals/agent';
@@ -5,8 +6,6 @@ import { getPrivilegedAccounts, renderAccountHandle } from '~/api/globals/agent'
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout, offsetlessMiddlewares } from '~/com/components/Flyout';
-
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
@@ -33,7 +32,7 @@ const ChatAccountAction = (props: ChatAccountActionProps) => {
 						}}
 						class={/* @once */ MenuItem()}
 					>
-						<SettingsOutlinedIcon class={/* @once */ MenuItemIcon()} />
+						<SettingsIcon class={/* @once */ MenuItemIcon()} />
 						<span>Chat settings</span>
 					</button>
 

@@ -1,3 +1,5 @@
+import QuoteIcon from 'lucide-solid/icons/quote';
+import Repeat2Icon from 'lucide-solid/icons/repeat-2';
 import type { JSX } from 'solid-js';
 
 import type { ComAtprotoRepoStrongRef } from '@atcute/atproto';
@@ -6,9 +8,6 @@ import { updatePostRepost } from '~/api/mutations/repost-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
 
-import FormatQuoteIcon from '~/com/icons/baseline-format-quote';
-
-import RepeatIcon from '../../../icons/baseline-repeat';
 import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout } from '../../Flyout';
 import { LINK_QUOTE, useLinking } from '../../Link';
@@ -38,7 +37,7 @@ const RepostAction = (props: RepostActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<RepeatIcon class={/* @once */ MenuItemIcon()} />
+								<Repeat2Icon class={/* @once */ MenuItemIcon()} />
 								<span>{post.viewer.repost.value ? 'Undo repost' : 'Repost'}</span>
 							</button>
 
@@ -50,7 +49,7 @@ const RepostAction = (props: RepostActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<FormatQuoteIcon class={/* @once */ MenuItemIcon()} />
+								<QuoteIcon class={/* @once */ MenuItemIcon()} />
 								<span>
 									{!post.viewer.embeddingDisabled.value ? `Quote this post` : `Author doesn't allow quotes`}
 								</span>

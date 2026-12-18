@@ -1,4 +1,4 @@
-import ArrowDropDownIcon from '../../icons/baseline-arrow-drop-down';
+import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 
 export interface SelectItem<T extends string = string> {
 	value: T;
@@ -29,7 +29,7 @@ const SelectInput = <T extends string>(props: SelectInputProps<T>) => {
 			</select>
 
 			<div class="pointer-events-none absolute inset-y-0 right-0 mr-px grid place-items-center px-2">
-				<ArrowDropDownIcon class="text-lg" />
+				<ChevronDownIcon class="text-lg" />
 			</div>
 		</fieldset>
 	);

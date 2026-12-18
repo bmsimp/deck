@@ -1,10 +1,9 @@
+import PlayIcon from 'lucide-solid/icons/play';
 import { Show, Suspense, createSignal, lazy } from 'solid-js';
 
 import type { AppBskyEmbedDefs, AppBskyEmbedVideo } from '@atcute/bluesky';
 
 import CircularProgress from '~/com/components/CircularProgress';
-
-import PlayIcon from '~/com/icons/baseline-play';
 
 export interface EmbedVideoProps {
 	/** Expected to be static */

@@ -1,3 +1,4 @@
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
 import type { JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -12,8 +13,6 @@ import { LINK_PROFILE, useLinking } from '~/com/components/Link';
 import ListMembersList from '~/com/components/lists/ListMembersList';
 import TimelineList from '~/com/components/lists/TimelineList';
 import GenericErrorView from '~/com/components/views/GenericErrorView';
-
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
 
 import { addPane } from '../../../globals/settings';
 import { listColumn } from '../../../lib/link-columns';
@@ -81,7 +80,7 @@ const ListPaneDialog = (props: ListPaneDialogProps) => {
 								}}
 								class={/* @once */ IconButton({ edge: 'right' })}
 							>
-								<TableColumnRightAddIcon />
+								<Columns2PlusRightIcon />
 							</button>
 						);
 					}

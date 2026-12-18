@@ -1,3 +1,5 @@
+import InfoIcon from 'lucide-solid/icons/info';
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type JSX, createSignal, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -8,9 +10,6 @@ import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/g
 import { IconButton } from '~/com/primitives/icon-button';
 
 import { VirtualContainer } from '~/com/components/VirtualContainer';
-
-import InfoOutlinedIcon from '~/com/icons/outline-info';
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import { type CustomFeedPaneConfig, getColumnViewParams } from '../../../globals/panes';
 import Pane from '../Pane';
@@ -40,7 +39,7 @@ const CustomFeedPane = () => {
 						onClick={() => (pane.infoVisible = !pane.infoVisible)}
 						class={/* @once */ IconButton({ color: 'muted' })}
 					>
-						<InfoOutlinedIcon />
+						<InfoIcon />
 					</button>
 
 					<button
@@ -48,7 +47,7 @@ const CustomFeedPane = () => {
 						onClick={() => setIsSettingsOpen(!isSettingsOpen())}
 						class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 					>
-						<SettingsOutlinedIcon />
+						<SettingsIcon />
 					</button>
 				</>
 			}

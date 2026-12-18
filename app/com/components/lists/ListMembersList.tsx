@@ -1,3 +1,6 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import TrashIcon from 'lucide-solid/icons/trash';
+
 import { ok } from '@atcute/client';
 import { type InfiniteData, createInfiniteQuery, useQueryClient } from '@mary/solid-query';
 
@@ -14,8 +17,6 @@ import { getRecordId } from '~/api/utils/misc';
 import { produce } from '~/utils/immer';
 
 import { openModal } from '../../globals/modals';
-import DeleteIcon from '../../icons/baseline-delete';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import { IconButton } from '../../primitives/icon-button';
 import { MenuItem, MenuItemIcon, MenuRoot } from '../../primitives/menu';
 import { Flyout } from '../Flyout';
@@ -146,7 +147,7 @@ const ListItem = (props: ListItemProps) => {
 		render: () => {
 			const button = (
 				<button class={/* @once */ IconButton({ color: 'muted', edge: 'right' })}>
-					<MoreHorizIcon />
+					<EllipsisIcon />
 				</button>
 			);
 
@@ -170,7 +171,7 @@ const ListItem = (props: ListItemProps) => {
 									}}
 									class={/* @once */ MenuItem({ variant: 'danger' })}
 								>
-									<DeleteIcon class={/* @once */ MenuItemIcon()} />
+									<TrashIcon class={/* @once */ MenuItemIcon()} />
 									<span>Remove from list</span>
 								</button>
 							</div>

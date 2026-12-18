@@ -1,3 +1,8 @@
+import BookmarkIcon from 'lucide-solid/icons/bookmark';
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import HeartIcon from 'lucide-solid/icons/heart';
+import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import ReplyIcon from 'lucide-solid/icons/reply';
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
 import { useQueryClient } from '@mary/solid-query';
@@ -20,13 +25,6 @@ import { formatCompact } from '~/utils/intl/number';
 import { clsx } from '~/utils/misc';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
-import BookmarkIcon from '../../icons/baseline-bookmark';
-import FavoriteIcon from '../../icons/baseline-favorite';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
-import RepeatIcon from '../../icons/baseline-repeat';
-import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
-import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
-import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking } from '../Link';
 import LiveRing from '../LiveRing';
@@ -157,7 +155,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 										])
 									}
 								>
-									<ChatBubbleOutlinedIcon />
+									<ReplyIcon />
 								</div>
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">Reply</span>
 							</button>
@@ -172,7 +170,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 							])}
 						>
 							<div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
-								<RepeatIcon />
+								<Repeat2Icon />
 							</div>
 
 							<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
@@ -189,8 +187,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						])}
 					>
 						<div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
-							<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
-							<FavoriteIcon class="hidden group-[.is-active]:block" />
+							<HeartIcon class="group-[.is-active]:fill-current" />
 						</div>
 						<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
 							{formatCompact(post.likeCount.value)}
@@ -205,13 +202,12 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 							viewer.bookmarked.value && `is-active text-link`,
 						])}
 					>
-						<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
-						<BookmarkIcon class="hidden group-[.is-active]:block" />
+						<BookmarkIcon class="group-[.is-active]:fill-current" />
 					</button>
 
 					<PostOverflowAction post={post}>
 						<button class="flex h-6 w-6 items-center justify-center rounded-full text-base text-muted-fg hover:bg-secondary/40">
-							<MoreHorizIcon />
+							<EllipsisIcon />
 						</button>
 					</PostOverflowAction>
 				</div>

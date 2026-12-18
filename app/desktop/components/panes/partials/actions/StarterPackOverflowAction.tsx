@@ -1,3 +1,5 @@
+import ExternalLinkIcon from 'lucide-solid/icons/external-link';
+import LinkIcon from 'lucide-solid/icons/link';
 import type { JSX } from 'solid-js';
 
 import type { StarterPackSummary } from '~/api/queries/get-starter-pack';
@@ -6,9 +8,6 @@ import { getStarterPackUrl } from '~/api/utils/links';
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout } from '~/com/components/Flyout';
-
-import LaunchIcon from '~/com/icons/baseline-launch';
-import LinkIcon from '~/com/icons/baseline-link';
 
 export interface StarterPackOverflowActionProps {
 	pack: StarterPackSummary;
@@ -24,7 +23,7 @@ const StarterPackOverflowAction = (props: StarterPackOverflowActionProps) => {
 				{({ close, menuProps }) => (
 					<div {...menuProps} class={/* @once */ MenuRoot()}>
 						<a href={url} target="_blank" onClick={close} class={/* @once */ MenuItem()}>
-							<LaunchIcon class={/* @once */ MenuItemIcon()} />
+							<ExternalLinkIcon class={/* @once */ MenuItemIcon()} />
 							<span>Open in Bluesky app</span>
 						</a>
 

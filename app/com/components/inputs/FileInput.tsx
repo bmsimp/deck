@@ -1,7 +1,7 @@
-import { Button } from '~/com/primitives/button';
+import FileIcon from 'lucide-solid/icons/file';
+import PlusIcon from 'lucide-solid/icons/plus';
 
-import AddIcon from '~/com/icons/baseline-add';
-import FileIcon from '~/com/icons/baseline-file';
+import { Button } from '~/com/primitives/button';
 
 const FileInput = (props: { name?: string; file: File | undefined; onChange: (file: File) => void }) => {
 	let inputEl!: HTMLInputElement;
@@ -32,7 +32,7 @@ const FileInput = (props: { name?: string; file: File | undefined; onChange: (fi
 				onClick={() => inputEl.click()}
 			>
 				{(() => {
-					const Icon = props.file ? FileIcon : AddIcon;
+					const Icon = props.file ? FileIcon : PlusIcon;
 
 					return <Icon class="mr-2 shrink-0" />;
 				})()}

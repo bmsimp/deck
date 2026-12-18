@@ -1,3 +1,6 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import PlusIcon from 'lucide-solid/icons/plus';
+import TrashIcon from 'lucide-solid/icons/trash';
 import { For, Match, Show, Switch, createMemo, lazy } from 'solid-js';
 
 import { createQuery } from '@mary/solid-query';
@@ -25,10 +28,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { ListBox, ListGroup, ListGroupBlurb, ListGroupHeader } from '~/com/primitives/list-box';
 
 import CircularProgress from '~/com/components/CircularProgress';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import DeleteIcon from '~/com/icons/baseline-delete';
 
 import DefaultLabelerAvatar from '~/com/assets/default-labeler-avatar.svg?url';
 
@@ -112,7 +111,7 @@ const LabelerConfigView = () => {
 						class={/* @once */ IconButton({ edge: 'right' })}
 					>
 						{(() => {
-							const Icon = isAdded() ? DeleteIcon : AddIcon;
+							const Icon = isAdded() ? TrashIcon : PlusIcon;
 							return <Icon />;
 						})()}
 					</button>

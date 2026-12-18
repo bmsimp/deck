@@ -1,3 +1,7 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import EyeOffIcon from 'lucide-solid/icons/eye-off';
+import FunnelIcon from 'lucide-solid/icons/funnel';
+import RepeatOffIcon from 'lucide-solid/icons/repeat-off';
 import { For } from 'solid-js';
 
 import { multiagent, renderAccountHandle } from '~/api/globals/agent';
@@ -12,11 +16,6 @@ import {
 	ListGroupBlurb,
 	ListGroupHeader,
 } from '~/com/primitives/list-box';
-
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
-import RepeatOffIcon from '~/com/icons/baseline-repeat-off';
-import FilterAltOutlinedIcon from '~/com/icons/outline-filter-alt';
-import VisibilityOffOutlinedIcon from '~/com/icons/outline-visibility-off';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
@@ -42,13 +41,13 @@ const ModerationView = () => {
 
 					<div class={ListBox}>
 						<button onClick={() => router.to({ type: VIEW_KEYWORD_FILTERS })} class={ListBoxItemInteractive}>
-							<FilterAltOutlinedIcon class={ListBoxItemIcon} />
+							<FunnelIcon class={ListBoxItemIcon} />
 							<span class="grow font-medium">Keyword filters</span>
 							<ChevronRightIcon class={ListBoxItemChevron} />
 						</button>
 
 						<button onClick={() => router.to({ type: VIEW_TEMPORARY_MUTES })} class={ListBoxItemInteractive}>
-							<VisibilityOffOutlinedIcon class={ListBoxItemIcon} />
+							<EyeOffIcon class={ListBoxItemIcon} />
 							<span class="grow font-medium">Silenced users</span>
 							<ChevronRightIcon class={ListBoxItemChevron} />
 						</button>

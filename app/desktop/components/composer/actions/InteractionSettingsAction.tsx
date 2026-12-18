@@ -1,14 +1,13 @@
+import AtSignIcon from 'lucide-solid/icons/at-sign';
+import EarthIcon from 'lucide-solid/icons/earth';
+import LockIcon from 'lucide-solid/icons/lock';
+import UserCheckIcon from 'lucide-solid/icons/user-check';
 import type { Component, ComponentProps, JSX } from 'solid-js';
 
 import type { GateState, InteractionSettings } from '~/api/interaction-settings';
 
 import { Flyout, offsetlessMiddlewares } from '~/com/components/Flyout';
 import InteractionSettingsFields from '~/com/components/InteractionSettingsFields';
-
-import AccountCheckIcon from '~/com/icons/baseline-account-check';
-import AlternateEmailIcon from '~/com/icons/baseline-alternate-email';
-import LockIcon from '~/com/icons/baseline-lock';
-import PublicIcon from '~/com/icons/baseline-public';
 
 export interface InteractionSettingsActionProps {
 	settings: InteractionSettings;
@@ -47,11 +46,11 @@ export const renderInteractionIcon = ({ gate, quotesDisabled }: InteractionSetti
 	let Icon: Component<ComponentProps<'svg'>>;
 
 	if (type === 'e') {
-		Icon = !quotesDisabled ? PublicIcon : LockIcon;
+		Icon = !quotesDisabled ? EarthIcon : LockIcon;
 	} else if (type === 'f') {
-		Icon = AccountCheckIcon;
+		Icon = UserCheckIcon;
 	} else if (type === 'm') {
-		Icon = AlternateEmailIcon;
+		Icon = AtSignIcon;
 	} else {
 		Icon = LockIcon;
 	}

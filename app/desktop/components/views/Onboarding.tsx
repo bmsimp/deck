@@ -1,3 +1,5 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import PlusIcon from 'lucide-solid/icons/plus';
 import { For, Show, batch, createResource, createSignal, lazy } from 'solid-js';
 import { modifyMutable, reconcile, unwrap } from 'solid-js/store';
 
@@ -22,9 +24,6 @@ import { Interactive } from '~/com/primitives/interactive';
 import Checkbox from '~/com/components/inputs/Checkbox';
 import FileInput from '~/com/components/inputs/FileInput';
 import Radio from '~/com/components/inputs/Radio';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
@@ -138,7 +137,7 @@ const Onboarding = () => {
 											})
 										}
 									>
-										<AddIcon class="w-8 shrink-0 text-lg text-muted-fg" />
+										<PlusIcon class="w-8 shrink-0 text-lg text-muted-fg" />
 										<span>Add account</span>
 									</button>
 								</div>

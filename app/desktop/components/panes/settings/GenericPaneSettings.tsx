@@ -1,3 +1,6 @@
+import ArrowLeftRightIcon from 'lucide-solid/icons/arrow-left-right';
+import ArrowUpDownIcon from 'lucide-solid/icons/arrow-up-down';
+import TrashIcon from 'lucide-solid/icons/trash';
 import { batch } from 'solid-js';
 
 import { multiagent } from '~/api/globals/agent';
@@ -12,10 +15,6 @@ import { Interactive } from '~/com/primitives/interactive';
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 import Checkbox from '~/com/components/inputs/Checkbox';
 import Radio from '~/com/components/inputs/Radio';
-
-import AccountSwitchIcon from '~/com/icons/baseline-account-switch';
-import DeleteIcon from '~/com/icons/baseline-delete';
-import SwapVertIcon from '~/com/icons/baseline-swap-vert';
 
 import { type PaneConfig, SpecificPaneSize } from '../../../globals/panes';
 import { preferences } from '../../../globals/settings';
@@ -116,7 +115,7 @@ const GenericPaneSettings = () => {
 							})
 						}
 					>
-						<AccountSwitchIcon class="text-lg" />
+						<ArrowLeftRightIcon class="text-lg" />
 						<span class="text-sm">Switch accounts</span>
 					</button>
 				</SwitchAccountAction>
@@ -148,7 +147,7 @@ const GenericPaneSettings = () => {
 							})
 						}
 					>
-						<SwapVertIcon class="text-lg" />
+						<ArrowUpDownIcon class="text-lg" />
 						<span class="text-sm">Move to another deck</span>
 					</button>
 				</SwitchDeckAction>
@@ -172,7 +171,7 @@ const GenericPaneSettings = () => {
 					})
 				}
 			>
-				<DeleteIcon class="text-lg" />
+				<TrashIcon class="text-lg" />
 				<span class="text-sm">Delete column</span>
 			</button>
 		</div>

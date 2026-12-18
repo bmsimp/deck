@@ -1,3 +1,5 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import UsersIcon from 'lucide-solid/icons/users';
 import { createMemo, createSignal } from 'solid-js';
 
 import { ok } from '@atcute/client';
@@ -25,9 +27,6 @@ import List from '~/com/components/List';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
 import SearchInput from '~/com/components/inputs/SearchInput';
 import ProfileItem from '~/com/components/items/ProfileItem';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import PeopleOutlinedIcon from '~/com/icons/outline-people';
 
 import { useChatPane } from '../contexts/chat';
 import { ViewKind, type ViewParams } from '../contexts/router';
@@ -133,7 +132,7 @@ const NewChannelView = ({}: ViewParams<ViewKind.NEW_CHANNEL>) => {
 					}
 				>
 					<span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-secondary/20 text-lg">
-						<PeopleOutlinedIcon />
+						<UsersIcon />
 					</span>
 					<span>Create a group</span>
 				</button>

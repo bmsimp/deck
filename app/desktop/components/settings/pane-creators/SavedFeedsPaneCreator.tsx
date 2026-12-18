@@ -1,3 +1,4 @@
+import HouseIcon from 'lucide-solid/icons/house';
 import { For, Match, Show, Switch, createSignal, createUniqueId } from 'solid-js';
 
 import { createQuery } from '@mary/solid-query';
@@ -13,7 +14,6 @@ import GenericErrorView from '~/com/components/views/GenericErrorView';
 
 import DefaultFeedAvatar from '~/com/assets/default-feed-avatar.svg?url';
 import DefaultListAvatar from '~/com/assets/default-list-avatar.svg?url';
-import HomeOutlinedIcon from '~/com/icons/outline-home';
 
 import { createSavedFeedPane, isSavedFeedInDeck } from '../../../lib/settings/saved-feeds';
 
@@ -96,7 +96,7 @@ const SavedFeedsPaneCreator = (props: PaneCreatorProps) => {
 
 							{row.type === 'timeline' ? (
 								<div class="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-muted">
-									<HomeOutlinedIcon class="text-xl" />
+									<HouseIcon class="text-xl" />
 								</div>
 							) : (
 								<img

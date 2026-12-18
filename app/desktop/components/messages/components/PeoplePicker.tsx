@@ -1,3 +1,4 @@
+import XIcon from 'lucide-solid/icons/x';
 import { For, Show, createMemo, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -23,8 +24,6 @@ import { VirtualContainer } from '~/com/components/VirtualContainer';
 import Checkbox from '~/com/components/inputs/Checkbox';
 import SearchInput from '~/com/components/inputs/SearchInput';
 import ProfileItem from '~/com/components/items/ProfileItem';
-
-import CloseIcon from '~/com/icons/baseline-close';
 
 import { useChatPane } from '../contexts/chat';
 import { getChatName } from '../utils/chat';
@@ -112,7 +111,7 @@ const PeoplePicker = (props: PeoplePickerProps) => {
 										onClick={() => toggle(profile)}
 										class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-base hover:bg-secondary/40 disabled:opacity-50"
 									>
-										<CloseIcon />
+										<XIcon />
 									</button>
 								</span>
 							)}

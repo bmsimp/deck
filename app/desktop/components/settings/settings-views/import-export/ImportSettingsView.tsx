@@ -1,3 +1,5 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import UploadIcon from 'lucide-solid/icons/upload';
 import { Show, batch, createResource, createSignal } from 'solid-js';
 import { modifyMutable, reconcile, unwrap } from 'solid-js/store';
 
@@ -16,9 +18,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { ListBox, ListBoxItemIcon, ListBoxItemInteractive, ListGroup } from '~/com/primitives/list-box';
 
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import UploadIcon from '~/com/icons/baseline-upload';
 
 import { useViewRouter } from '../_router';
 

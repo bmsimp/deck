@@ -1,3 +1,4 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
 import { createEffect, createMemo, lazy, createSignal as signal } from 'solid-js';
 
 import type { ComAtprotoRepoApplyWrites } from '@atcute/atproto';
@@ -33,8 +34,6 @@ import BlobImage from '~/com/components/BlobImage';
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 import AddPhotoButton from '~/com/components/inputs/AddPhotoButton';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
-
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import { PANE_TYPE_LIST } from '../../../globals/panes';
 import { preferences } from '../../../globals/settings';

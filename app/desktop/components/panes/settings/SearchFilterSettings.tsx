@@ -1,3 +1,4 @@
+import TrashIcon from 'lucide-solid/icons/trash';
 import { For, Show, createMemo, createSignal } from 'solid-js';
 
 import {
@@ -20,8 +21,6 @@ import { Input } from '~/com/primitives/input';
 
 import Checkbox from '~/com/components/inputs/Checkbox';
 import SelectInput from '~/com/components/inputs/SelectInput';
-
-import DeleteIcon from '~/com/icons/baseline-delete';
 
 import { usePaneContext } from '../PaneContext';
 
@@ -118,7 +117,7 @@ const SearchFilterSettings = () => {
 									}
 									class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 								>
-									<DeleteIcon />
+									<TrashIcon />
 								</button>
 							</div>
 						)}

@@ -1,3 +1,5 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import XIcon from 'lucide-solid/icons/x';
 import { batch, createSignal } from 'solid-js';
 
 import { closeModal, openModal } from '~/com/globals/modals';
@@ -15,9 +17,6 @@ import { Interactive } from '~/com/primitives/interactive';
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
-
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
-import CloseIcon from '~/com/icons/baseline-close';
 
 export interface EditDeckDialogProps {
 	/** Expected to be static */
@@ -54,7 +53,7 @@ const EditDeckDialog = (props: EditDeckDialogProps) => {
 						onClick={closeModal}
 						class={/* @once */ IconButton({ edge: 'left' })}
 					>
-						<CloseIcon />
+						<XIcon />
 					</button>
 
 					<h1 class={/* @once */ DialogTitle()}>Edit deck</h1>

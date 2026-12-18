@@ -1,9 +1,9 @@
-import { IconButton } from '~/com/primitives/icon-button';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import InfoIcon from 'lucide-solid/icons/info';
+import VolumeXIcon from 'lucide-solid/icons/volume-x';
 
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-import InfoOutlinedIcon from '~/com/icons/outline-info';
-import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
+import { IconButton } from '~/com/primitives/icon-button';
 
 import { useChannel } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
@@ -51,7 +51,7 @@ const ChannelHeader = () => {
 
 				{(() => {
 					if (convo.muted.value) {
-						return <VolumeOffOutlinedIcon class="ml-1 shrink-0 text-sm text-muted-fg" />;
+						return <VolumeXIcon class="ml-1 shrink-0 text-sm text-muted-fg" />;
 					}
 				})()}
 			</div>
@@ -63,13 +63,13 @@ const ChannelHeader = () => {
 						onClick={() => router.to({ kind: ViewKind.GROUP_DETAILS, id: convo.id })}
 						class={/* @once */ IconButton()}
 					>
-						<InfoOutlinedIcon />
+						<InfoIcon />
 					</button>
 				)}
 
 				<ChannelOverflowAction convo={convo} onDeleteConfirm={router.back}>
 					<button title="Actions" class={/* @once */ IconButton({ edge: 'right' })}>
-						<MoreHorizIcon />
+						<EllipsisIcon />
 					</button>
 				</ChannelOverflowAction>
 			</div>

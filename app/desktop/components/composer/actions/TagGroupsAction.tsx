@@ -1,3 +1,5 @@
+import ListPlusIcon from 'lucide-solid/icons/list-plus';
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { For, lazy } from 'solid-js';
 
 import { openModal } from '~/com/globals/modals';
@@ -10,9 +12,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout, offsetlessMiddlewares } from '~/com/components/Flyout';
-
-import PlaylistAddIcon from '~/com/icons/baseline-playlist-add';
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import { VIEW_CONTENT, VIEW_TAG_GROUPS } from '../../settings/settings-views/_router';
 
@@ -31,7 +30,7 @@ const TagGroupsAction = (props: TagGroupsActionProps) => {
 					title="Add a hashtag group"
 					class={/* @once */ IconButton({ color: 'muted', class: '-my-1' })}
 				>
-					<PlaylistAddIcon />
+					<ListPlusIcon />
 				</button>
 			}
 			placement="bottom-end"
@@ -81,7 +80,7 @@ const TagGroupsAction = (props: TagGroupsActionProps) => {
 						}}
 						class={/* @once */ MenuItem()}
 					>
-						<SettingsOutlinedIcon class={/* @once */ MenuItemIcon()} />
+						<SettingsIcon class={/* @once */ MenuItemIcon()} />
 						<span>Manage hashtag groups</span>
 					</button>
 				</div>

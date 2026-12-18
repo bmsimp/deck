@@ -1,3 +1,4 @@
+import XIcon from 'lucide-solid/icons/x';
 import { createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
@@ -17,8 +18,6 @@ import { Textarea } from '~/com/primitives/textarea';
 
 import { getBlobSrc } from '~/com/components/BlobImage';
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
-
-import CloseIcon from '~/com/icons/baseline-close';
 
 export interface ImageAltDialogProps {
 	/** Expected to be static */
@@ -46,7 +45,7 @@ const ImageAltDialog = (props: ImageAltDialogProps) => {
 						onClick={closeModal}
 						class={/* @once */ IconButton({ edge: 'left' })}
 					>
-						<CloseIcon />
+						<XIcon />
 					</button>
 
 					<h1 class={/* @once */ DialogTitle()}>{props.title ?? `Edit image description`}</h1>

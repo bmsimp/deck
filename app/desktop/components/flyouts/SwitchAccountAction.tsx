@@ -1,3 +1,4 @@
+import CheckIcon from 'lucide-solid/icons/check';
 import { For, type JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -9,8 +10,6 @@ import { clsx } from '~/utils/misc';
 import { MenuItem, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout, offsetlessMiddlewares } from '~/com/components/Flyout';
-
-import CheckIcon from '~/com/icons/baseline-check';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 

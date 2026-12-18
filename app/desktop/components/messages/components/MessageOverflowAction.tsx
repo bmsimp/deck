@@ -1,3 +1,6 @@
+import CopyIcon from 'lucide-solid/icons/copy';
+import ReplyIcon from 'lucide-solid/icons/reply';
+import TrashIcon from 'lucide-solid/icons/trash';
 import { type JSX, Show, lazy } from 'solid-js';
 
 import { serializeRichText } from '~/api/richtext/utils';
@@ -9,10 +12,6 @@ import type { ChannelMessage } from '~/desktop/lib/messages/channel';
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout } from '~/com/components/Flyout';
-
-import ContentCopyIcon from '~/com/icons/baseline-content-copy';
-import DeleteIcon from '~/com/icons/baseline-delete';
-import ReplyIcon from '~/com/icons/baseline-reply';
 
 import { useChannel } from '../contexts/channel';
 
@@ -56,7 +55,7 @@ const MessageOverflowAction = (props: MessageOverflowActionProps) => {
 						}}
 						class={/* @once */ MenuItem()}
 					>
-						<ContentCopyIcon class={/* @once */ MenuItemIcon()} />
+						<CopyIcon class={/* @once */ MenuItemIcon()} />
 						<span>Copy message text</span>
 					</button>
 
@@ -75,7 +74,7 @@ const MessageOverflowAction = (props: MessageOverflowActionProps) => {
 						}}
 						class={/* @once */ MenuItem()}
 					>
-						<DeleteIcon class={/* @once */ MenuItemIcon()} />
+						<TrashIcon class={/* @once */ MenuItemIcon()} />
 						<span>Delete for me</span>
 					</button>
 				</div>

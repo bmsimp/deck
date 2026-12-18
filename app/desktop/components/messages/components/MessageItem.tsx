@@ -1,3 +1,5 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import FaceSlightlySmilingIcon from 'lucide-solid/icons/face-slightly-smiling';
 import { Show } from 'solid-js';
 
 import type { SignalizedConvo } from '~/api/stores/convo';
@@ -11,9 +13,6 @@ import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import TimeAgo from '~/com/components/TimeAgo';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
-
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions';
 
 import { useChannel } from '../contexts/channel';
 import { findMember, getChatName } from '../utils/chat';
@@ -193,14 +192,14 @@ const MessageAccessory = ({ item, draft, onReact }: MessageAccessoryProps) => {
 					<Show when={canSend()}>
 						<EmojiFlyout onPick={(emoji) => onReact(emoji.picked)}>
 							<button title="Add reaction" class={/* @once */ IconButton({ color: 'muted' })}>
-								<EmojiEmotionsOutlinedIcon />
+								<FaceSlightlySmilingIcon />
 							</button>
 						</EmojiFlyout>
 					</Show>
 
 					<MessageOverflowAction item={item}>
 						<button title="Actions" class={/* @once */ IconButton({ color: 'muted' })}>
-							<MoreHorizIcon />
+							<EllipsisIcon />
 						</button>
 					</MessageOverflowAction>
 				</>

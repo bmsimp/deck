@@ -1,4 +1,5 @@
 import { navigate } from '@pkg/solid-page-router';
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
 import { createSignal } from 'solid-js';
 
 import * as TID from '@atcute/tid';
@@ -13,8 +14,6 @@ import { Input } from '~/com/primitives/input';
 
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
-
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import { preferences } from '../../globals/settings';
 
