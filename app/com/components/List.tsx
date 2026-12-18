@@ -11,6 +11,8 @@ import LimitedPageLoader from './LimitedPageLoader';
 import GenericErrorView from './views/GenericErrorView';
 
 export interface ListProps<T> {
+	/** The element whose children are the rendered items, along with the loaders around them */
+	ref?: (node: HTMLElement) => void;
 	data?: T[];
 	error?: unknown;
 	render: (item: T, index: () => number) => JSX.Element;
@@ -33,7 +35,7 @@ const List = <T,>(props: ListProps<T>) => {
 	const onRefresh = props.onRefresh;
 
 	return (
-		<div class="flex flex-col">
+		<div ref={(node) => props.ref?.(node)} class="flex flex-col">
 			<Switch>
 				<Match when={props.isRefreshing}>
 					<div class="grid h-13 shrink-0 place-items-center border-b border-divider">

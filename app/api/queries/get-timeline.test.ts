@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppBskyFeedDefs } from '@atcute/bluesky';
+import type { InfiniteData } from '@mary/solid-query';
 
 import { DEFAULT_MODERATION_LABELER } from '../globals/defaults';
 import { type KeywordFilter, PreferenceHide } from '../moderation';
@@ -8,12 +9,13 @@ import { createModerationOptions } from '../moderation/options';
 import { type MutedWord, parsePreferences } from '../preferences';
 
 import {
+	type TimelineChange,
+	type TimelinePage,
 	type TimelineParams,
+	applyTimelineUpdate,
+	fetchTimelineUpdate,
 	getTimeline,
 	getTimelineKey,
-	getTimelineLatest,
-	getTimelineLatestKey,
-	isTimelineStale,
 } from './get-timeline';
 
 const UID = 'did:plc:mememememememememememe';
@@ -24,6 +26,8 @@ const EDITED_CID = 'bafyreibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
 const server = vi.hoisted(() => ({
 	feed: [] as object[],
+	cursor: undefined as string | undefined,
+	startCursor: undefined as string | undefined,
 	bookmarks: [] as object[],
 	requests: [] as [name: string, params: object][],
 }));
@@ -40,6 +44,8 @@ vi.mock('../globals/agent', () => ({
 						status: 200,
 						data: {
 							feed: server.feed,
+							cursor: server.cursor,
+							startCursor: server.startCursor,
 							posts: server.feed.map((item: any) => item.post),
 							bookmarks: server.bookmarks,
 						},
@@ -82,40 +88,178 @@ const fetchTimeline = async () => {
 	return { pages: [page], pageParams: [undefined] };
 };
 
-const fetchLatest = () => {
-	return getTimelineLatest({
-		queryKey: getTimelineLatestKey(UID, params),
+/** Checks for new posts in a column that holds this data, as a server answering with `response` */
+const check = async (
+	data: InfiniteData<TimelinePage>,
+	response: { feed: object[]; cursor?: string; startCursor?: string },
+	timeline: TimelineParams = params,
+) => {
+	server.feed = response.feed;
+	server.cursor = response.cursor;
+	server.startCursor = response.startCursor;
+
+	const update = await fetchTimelineUpdate(getTimelineKey(UID, timeline), data, {
 		signal: new AbortController().signal,
 		meta: undefined,
-	} as any);
+	});
+
+	return applyTimelineUpdate(data, update);
+};
+
+const textsOf = (change: TimelineChange) => {
+	return change.type === 'none'
+		? undefined
+		: change.data.pages.flatMap((page) =>
+				page.slices.flatMap((slice) => slice.items.map((x) => x.post.record.value.text)),
+			);
 };
 
 afterEach(() => {
 	server.feed = [];
+	server.cursor = undefined;
+	server.startCursor = undefined;
 	server.requests = [];
 });
 
-describe('isTimelineStale', () => {
-	it('is false when the top post was only edited', async () => {
-		server.feed = [item('3mabctop', ORIGINAL_CID)];
-		const timeline = await fetchTimeline();
+describe('auto-load', () => {
+	const feedParams: TimelineParams = {
+		type: 'feed',
+		uri: `at://${DID}/app.bsky.feed.generator/cats`,
+		showReplies: true,
+		showReposts: true,
+		showQuotes: true,
+	};
 
-		server.feed = [item('3mabctop', EDITED_CID)];
+	const open = async (timeline: TimelineParams, rkeys: string[], startCursor?: string) => {
+		server.feed = rkeys.map((rkey) => item(rkey, ORIGINAL_CID));
+		server.startCursor = startCursor;
 
-		expect(isTimelineStale(timeline, await fetchLatest())).toBe(false);
+		const page = await getTimeline({
+			queryKey: getTimelineKey(UID, timeline),
+			signal: new AbortController().signal,
+			pageParam: undefined,
+			direction: 'forward',
+			meta: undefined,
+		} as any);
+
+		server.requests = [];
+		return { pages: [page], pageParams: [undefined] };
+	};
+
+	const posts = (...rkeys: string[]) => rkeys.map((rkey) => item(rkey, ORIGINAL_CID));
+
+	it('puts new posts above the known top post', async () => {
+		const data = await open(feedParams, ['top', 'old']);
+		const change = await check(data, { feed: posts('new 2', 'new 1', 'top', 'old') }, feedParams);
+
+		expect(change.type).toBe('newer');
+		expect(textsOf(change)).toEqual(['new 2', 'new 1', 'top', 'old']);
 	});
 
-	it('is true when there is a newer post on top', async () => {
-		server.feed = [item('3mabctop', ORIGINAL_CID)];
-		const timeline = await fetchTimeline();
+	it('changes nothing when there is no newer post', async () => {
+		const data = await open(feedParams, ['top', 'old']);
 
-		server.feed = [item('3mabcnew', EDITED_CID), ...server.feed];
-
-		expect(isTimelineStale(timeline, await fetchLatest())).toBe(true);
+		expect(await check(data, { feed: posts('top', 'old') }, feedParams)).toEqual({ type: 'none' });
+		expect(await check(data, { feed: [] }, feedParams)).toEqual({ type: 'none' });
 	});
 
-	it('is false until both have loaded', async () => {
-		expect(isTimelineStale(undefined, undefined)).toBe(false);
+	it('ignores an edit to the top post', async () => {
+		const data = await open(feedParams, ['top']);
+		const change = await check(data, { feed: [item('top', EDITED_CID)] }, feedParams);
+
+		expect(change).toEqual({ type: 'none' });
+	});
+
+	it('finds a gap when the known top post is not in the fresh page', async () => {
+		const data = await open(feedParams, ['top', 'old']);
+		const change = await check(data, { feed: posts('new 2', 'new 1'), cursor: 'next' }, feedParams);
+
+		expect(change.type).toBe('gap');
+		expect(textsOf(change)).toEqual(['new 2', 'new 1']);
+		expect(change.type !== 'none' && change.data.pages[0].cursor).toBe('next');
+	});
+
+	it('never lists a post twice', async () => {
+		const data = await open(feedParams, ['top', 'old']);
+		const change = await check(data, { feed: posts('old', 'new', 'top') }, feedParams);
+
+		expect(textsOf(change)).toEqual(['new', 'top', 'old']);
+	});
+
+	it('sends no `since` to feeds that have none', async () => {
+		const data = await open(feedParams, ['top'], 'start');
+		await check(data, { feed: posts('top') }, feedParams);
+
+		expect(server.requests).toEqual([
+			['app.bsky.feed.getFeed', { feed: feedParams.uri, cursor: undefined, limit: 50 }],
+		]);
+	});
+
+	describe.each<TimelineParams>([
+		params,
+		{
+			type: 'home',
+			algorithm: 'reverse-chronological',
+			showReplies: true,
+			showReposts: true,
+			showQuotes: true,
+		},
+	])('in a $type column', (timeline) => {
+		const method = timeline.type === 'home' ? 'app.bsky.feed.getTimeline' : 'app.bsky.feed.getListFeed';
+
+		it('asks only for posts since the top one', async () => {
+			const data = await open(timeline, ['top', 'old'], 'start 1');
+
+			// Every newer post is there when the cursor comes back as `since`
+			const change = await check(
+				data,
+				{ feed: posts('new'), cursor: 'start 1', startCursor: 'start 2' },
+				timeline,
+			);
+			expect(server.requests).toEqual([[method, expect.objectContaining({ since: 'start 1', limit: 50 })]]);
+			expect(textsOf(change)).toEqual(['new', 'top', 'old']);
+
+			server.requests = [];
+			await check(change.type !== 'none' ? change.data : data, { feed: [], cursor: 'start 2' }, timeline);
+			expect(server.requests).toEqual([[method, expect.objectContaining({ since: 'start 2' })]]);
+		});
+
+		it('looks for the top post when the column changed during the check', async () => {
+			const data = await open(timeline, ['top', 'old'], 'start 1');
+
+			server.feed = posts('new');
+			server.cursor = 'start 1';
+			server.startCursor = 'start 2';
+			const update = await fetchTimelineUpdate(getTimelineKey(UID, timeline), data, {
+				signal: new AbortController().signal,
+				meta: undefined,
+			});
+
+			// Meanwhile the column started over from a fresh page, which has the new post
+			const fresh = await open(timeline, ['new', 'top', 'old'], 'start 2');
+
+			expect(applyTimelineUpdate(fresh, update)).toEqual({ type: 'none' });
+		});
+
+		it('finds a gap when there were more new posts than a page', async () => {
+			const data = await open(timeline, ['top'], 'start 1');
+			const change = await check(
+				data,
+				{ feed: posts('new'), cursor: 'below new', startCursor: 'start 2' },
+				timeline,
+			);
+
+			expect(change.type).toBe('gap');
+			expect(textsOf(change)).toEqual(['new']);
+		});
+
+		it("doesn't repeat posts when the server ignores `since`", async () => {
+			const data = await open(timeline, ['top', 'old'], 'start 1');
+			const change = await check(data, { feed: posts('new', 'top', 'old'), cursor: 'below old' }, timeline);
+
+			expect(change.type).toBe('newer');
+			expect(textsOf(change)).toEqual(['new', 'top', 'old']);
+		});
 	});
 });
 
@@ -478,26 +622,18 @@ describe('post type filter and grid view', () => {
 	it('sends the same requests as before while the new settings are off', async () => {
 		server.feed = everything();
 		await load(feed());
-		await getTimelineLatest({
-			queryKey: getTimelineLatestKey(UID, feed()),
-			signal: new AbortController().signal,
-			meta: undefined,
-		} as any);
 
 		expect(server.requests).toEqual([
 			[
 				'app.bsky.feed.getFeed',
 				{ feed: `at://${DID}/app.bsky.feed.generator/cats`, cursor: undefined, limit: 50 },
 			],
-			[
-				'app.bsky.feed.getFeed',
-				{ feed: `at://${DID}/app.bsky.feed.generator/cats`, cursor: undefined, limit: 1 },
-			],
 		]);
 	});
 
-	describe('checking for new posts', () => {
+	describe('auto-loading', () => {
 		const videos = feed({ postTypes: ['video'] });
+		const grid = feed({ grid: true });
 
 		const open = async (timeline: TimelineParams, posts: AppBskyFeedDefs.FeedViewPost[]) => {
 			server.feed = posts;
@@ -512,53 +648,46 @@ describe('post type filter and grid view', () => {
 			return { pages: [page], pageParams: [undefined] };
 		};
 
-		const check = async (timeline: TimelineParams, posts: AppBskyFeedDefs.FeedViewPost[]) => {
-			server.feed = posts;
-			return getTimelineLatest({
-				queryKey: getTimelineLatestKey(UID, timeline),
-				signal: new AbortController().signal,
-				meta: undefined,
-			} as any);
-		};
+		it('takes in only the new posts that the filter lets through', async () => {
+			const data = await open(videos, [post('top', video)]);
+			const change = await check(
+				data,
+				{ feed: [post('new text'), post('new video', video), post('top', video)] },
+				videos,
+			);
 
-		it('fetches a whole page', async () => {
-			await check(videos, [post('top', video)]);
-			expect(server.requests).toEqual([
-				[
-					'app.bsky.feed.getFeed',
-					{ feed: `at://${DID}/app.bsky.feed.generator/cats`, cursor: undefined, limit: 50 },
-				],
-			]);
+			expect(textsOf(change)).toEqual(['new video', 'top']);
 		});
 
-		it("doesn't offer new posts that the filter hides", async () => {
-			const timeline = await open(videos, [post('top', video)]);
-			const latest = await check(videos, [post('new text'), post('top', video)]);
+		it('takes in only posts with media in a grid', async () => {
+			const data = await open(grid, [post('top', images)]);
+			const change = await check(
+				data,
+				{ feed: [post('new link', link), post('new photo', images), post('top', images)] },
+				grid,
+			);
 
-			expect(isTimelineStale(timeline, latest)).toBe(false);
+			expect(textsOf(change)).toEqual(['new photo', 'top']);
 		});
 
-		it('offers a matching new post, even below one the filter hides', async () => {
-			const timeline = await open(videos, [post('top', video)]);
-			const latest = await check(videos, [post('new text'), post('new video', video), post('top', video)]);
+		it('moves past new posts the filter hides, so they are not checked again', async () => {
+			const data = await open(videos, [post('top', video)]);
+			const change = await check(data, { feed: [post('new text'), post('top', video)] }, videos);
 
-			expect(isTimelineStale(timeline, latest)).toBe(true);
+			expect(change.type).toBe('newer');
+			expect(textsOf(change)).toEqual(['top']);
+			expect(change.type !== 'none' && change.data.pages[0].topUri).toBe(post('new text').post.uri);
 		});
 
-		it('only counts posts above the known top post', async () => {
-			const timeline = await open(videos, [post('top text'), post('old video', video)]);
-			const latest = await check(videos, [post('new text'), post('top text'), post('older video', video)]);
+		it('only takes posts above the known top post, even one the filter hides', async () => {
+			const data = await open(videos, [post('top text'), post('old video', video)]);
+			const change = await check(
+				data,
+				{ feed: [post('new text'), post('top text'), post('older video', video)] },
+				videos,
+			);
 
-			expect(isTimelineStale(timeline, latest)).toBe(false);
-		});
-
-		it("counts any matching post that isn't loaded when the known top post is gone", async () => {
-			const timeline = await open(videos, [post('top', video), post('second', video)]);
-
-			expect(isTimelineStale(timeline, await check(videos, [post('second', video)]))).toBe(false);
-			expect(
-				isTimelineStale(timeline, await check(videos, [post('second', video), post('other', video)])),
-			).toBe(true);
+			expect(textsOf(change)).toEqual(['old video']);
 		});
 	});
 });

@@ -50,7 +50,6 @@ import { type LinkMeta, getLinkMeta, getLinkMetaKey } from '~/api/queries/get-li
 import { getInitialListInfo, getListInfo, getListInfoKey } from '~/api/queries/get-list-info';
 import { getInitialPost, getPost, getPostKey } from '~/api/queries/get-post';
 import { getResolvedHandle, getResolvedHandleKey } from '~/api/queries/get-resolved-handle';
-import type { getTimelineLatestKey } from '~/api/queries/get-timeline';
 import {
 	InvalidHandleError,
 	type PreliminaryRichText,
@@ -89,6 +88,7 @@ import { EmbedListContent } from '~/com/components/embeds/EmbedList';
 import { EmbedQuoteContent } from '~/com/components/embeds/EmbedQuote';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
 import GifFlyout from '~/com/components/gifs/GifFlyout';
+import { autoLoadNow } from '~/com/components/lists/auto-load';
 import ContentWarning from '~/com/components/moderation/ContentWarning';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
 
@@ -728,14 +728,8 @@ const ComposerPane = () => {
 				}
 			}
 
-			// 2. Invalidate the timeline
-			queryClient.invalidateQueries({
-				queryKey: ['getTimelineLatest'],
-				predicate: (query) => {
-					const [, , params] = query.queryKey as ReturnType<typeof getTimelineLatestKey>;
-					return params.type !== 'profile' || params.actor === uid;
-				},
-			});
+			// 2. Have the columns take in the new post
+			autoLoadNow(([, , params]) => params.type !== 'profile' || params.actor === uid);
 		}
 	};
 
