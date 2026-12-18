@@ -25,6 +25,7 @@ import { clsx } from '~/utils/misc';
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { openModal } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
+import { formatKnownFollowers } from '../../lib/known-followers';
 import { BoxedIconButton } from '../../primitives/boxed-icon-button';
 import { Button } from '../../primitives/button';
 import {
@@ -320,24 +321,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							to={{ type: LINK_PROFILE_KNOWN_FOLLOWERS, actor: profile.did }}
 							class="text-left text-de text-muted-fg hover:underline"
 						>
-							{(() => {
-								const known = knownFollowers.value;
-
-								const slice = known.followers.slice(0, 2);
-								const count = known.count - slice.length;
-
-								let array: string[] = [];
-
-								for (const profile of slice) {
-									array.push(profile.displayName || profile.handle);
-								}
-
-								if (count > 0) {
-									array.push(`${count} others you follow`);
-								}
-
-								return `Followed by ` + new Intl.ListFormat('en-US').format(array);
-							})()}
+							{formatKnownFollowers(knownFollowers.value)}
 						</Link>
 					</div>
 				)}

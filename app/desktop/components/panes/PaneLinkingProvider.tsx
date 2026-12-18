@@ -38,8 +38,7 @@ import {
 import { addPane } from '../../globals/settings';
 import { hasLinkColumn, resolveLinkColumn } from '../../lib/link-columns';
 import { useComposer } from '../composer/ComposerContext';
-import { profileHoverAttrs } from '../hover-card/ProfileHoverCard';
-import { registerProfileOpener } from '../hover-card/profile-openers';
+import { profileHoverAttrs, registerProfileOpener } from '../hover-card/triggers';
 import { useMessages } from '../messages/MessagesContext';
 
 import { usePaneContext } from './PaneContext';

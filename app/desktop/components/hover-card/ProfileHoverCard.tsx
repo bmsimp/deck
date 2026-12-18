@@ -2,72 +2,45 @@ import { For, Show, createSignal, onCleanup, onMount } from 'solid-js';
 import { Portal } from 'solid-js/web';
 
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
-import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
 import { getProfile, getProfileKey } from '~/api/queries/get-profile';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
 import { formatCount } from '~/utils/intl/number';
+import { useMediaQuery } from '~/utils/media-query';
 
-import DefaultAvatar from '~/com/assets/default-user-avatar.svg?url';
+import ProfileAvatar from '~/com/components/ProfileAvatar';
 import ProfileFollowButton from '~/com/components/ProfileFollowButton';
+import { formatKnownFollowers } from '~/com/lib/known-followers';
 
 import { createHoverIntent } from './hover-intent';
-import { formatKnownFollowers } from './known-followers';
-import { openProfile } from './profile-openers';
+import { HOVER_TRIGGER, type HoverTrigger, openProfile, readHoverTrigger } from './triggers';
 
-/** Marks an element as opening a profile hover card. */
-export const HOVER_TRIGGER = '[data-hover-actor]';
 const CARD = '[data-hover-card]';
 
-interface Target {
-	el: HTMLElement;
-	/** Profile shown */
-	actor: Did;
-	/** The column's account, which loads the profile and follows as itself */
-	uid: Did;
-	/** Opener of the column the trigger is in */
-	opener: string;
-}
-
-/**
- * Data attributes that make an element open a profile hover card for `actor`,
- * seen by `uid` and opened through the column's opener `opener`.
- */
-export const profileHoverAttrs = (actor: Did, uid: Did, opener: string) => ({
-	'data-hover-actor': actor,
-	'data-hover-uid': uid,
-	'data-hover-opener': opener,
-});
-
-const readTarget = (el: HTMLElement): Target => {
-	const data = el.dataset;
-	return { el, actor: data.hoverActor as Did, uid: data.hoverUid as Did, opener: data.hoverOpener! };
-};
-
-const isSameProfile = (a: Target | null, b: Target): a is Target => {
+const isSameProfile = (a: HoverTrigger | null, b: HoverTrigger): a is HoverTrigger => {
 	return a !== null && a.actor === b.actor && a.uid === b.uid;
 };
 
 /**
  * The profile hover card: one listener on the document watches for the mouse
- * resting on any profile trigger. Touch and pen never open it.
+ * resting on any profile trigger. Touch, pen and keyboard focus never open it.
  */
 const ProfileHoverCardHost = () => {
-	const [target, setTarget] = createSignal<Target | null>(null);
-	let pending: Target | null = null;
+	const [target, setTarget] = createSignal<HoverTrigger | null>(null);
+	let pending: HoverTrigger | null = null;
 
-	const intent = createHoverIntent<Target>({
+	const intent = createHoverIntent<HoverTrigger>({
 		openDelay: 500,
 		closeDelay: 200,
 		onChange: setTarget,
 	});
 
-	// Moving between the avatar and the name of the same person is one trigger,
-	// so the card doesn't close and reopen.
+	// The avatar and the name of one person are one trigger, so moving between
+	// them neither restarts the delay nor closes the card.
 	const resolve = (el: HTMLElement) => {
-		const next = readTarget(el);
+		const next = readHoverTrigger(el);
 		const current = target();
 
 		if (isSameProfile(current, next)) {
@@ -81,7 +54,7 @@ const ProfileHoverCardHost = () => {
 	};
 
 	onMount(() => {
-		const over = (ev: PointerEvent) => {
+		const handlePointerOver = (ev: PointerEvent) => {
 			if (ev.pointerType !== 'mouse') {
 				return;
 			}
@@ -95,13 +68,12 @@ const ProfileHoverCardHost = () => {
 
 			const el = node.closest<HTMLElement>(HOVER_TRIGGER);
 			if (el) {
-				const next = resolve(el);
-				pending = next;
-				intent.enterTrigger(next);
+				pending = resolve(el);
+				intent.enterTrigger(pending);
 			}
 		};
 
-		const out = (ev: PointerEvent) => {
+		const handlePointerOut = (ev: PointerEvent) => {
 			if (ev.pointerType !== 'mouse') {
 				return;
 			}
@@ -109,8 +81,7 @@ const ProfileHoverCardHost = () => {
 			const node = ev.target as Element;
 			const to = ev.relatedTarget as Element | null;
 
-			const fromCard = node.closest(CARD);
-			if (fromCard) {
+			if (node.closest(CARD)) {
 				if (!to?.closest(CARD)) {
 					intent.leaveCard();
 				}
@@ -118,75 +89,83 @@ const ProfileHoverCardHost = () => {
 			}
 
 			const from = node.closest<HTMLElement>(HOVER_TRIGGER);
-			if (from && from !== to?.closest(HOVER_TRIGGER)) {
-				const left = resolve(from);
-				if (left === pending) {
-					pending = null;
-				}
-				intent.leaveTrigger(left);
+			const into = to?.closest<HTMLElement>(HOVER_TRIGGER);
+
+			if (!from || from === into) {
+				return;
 			}
+
+			const left = resolve(from);
+			if (into && resolve(into) === left) {
+				return;
+			}
+
+			if (left === pending) {
+				pending = null;
+			}
+			intent.leaveTrigger(left);
 		};
 
-		const down = (ev: PointerEvent) => {
+		const handlePointerDown = (ev: PointerEvent) => {
 			if (!(ev.target as Element).closest?.(CARD)) {
 				pending = null;
 				intent.press();
 			}
 		};
 
-		const key = (ev: KeyboardEvent) => {
+		const handleKeyDown = (ev: KeyboardEvent) => {
 			if (ev.key === 'Escape') {
 				pending = null;
 				intent.close();
 			}
 		};
 
-		document.addEventListener('pointerover', over);
-		document.addEventListener('pointerout', out);
-		document.addEventListener('pointerdown', down, true);
-		document.addEventListener('keydown', key);
+		document.addEventListener('pointerover', handlePointerOver);
+		document.addEventListener('pointerout', handlePointerOut);
+		document.addEventListener('pointerdown', handlePointerDown, true);
+		document.addEventListener('keydown', handleKeyDown);
 
 		onCleanup(() => {
 			intent.close();
-			document.removeEventListener('pointerover', over);
-			document.removeEventListener('pointerout', out);
-			document.removeEventListener('pointerdown', down, true);
-			document.removeEventListener('keydown', key);
+			document.removeEventListener('pointerover', handlePointerOver);
+			document.removeEventListener('pointerout', handlePointerOut);
+			document.removeEventListener('pointerdown', handlePointerDown, true);
+			document.removeEventListener('keydown', handleKeyDown);
 		});
 	});
 
 	return (
 		<Show when={target()} keyed>
-			{(t) => (
+			{(trigger) => (
 				<Portal>
-					<ProfileHoverCard target={t} onClose={() => intent.close()} />
+					<ProfileHoverCard trigger={trigger} onClose={() => intent.close()} />
 				</Portal>
 			)}
 		</Show>
 	);
 };
 
-export default ProfileHoverCardHost;
-
-const ProfileHoverCard = (props: { target: Target; onClose: () => void }) => {
+const ProfileHoverCard = (props: { trigger: HoverTrigger; onClose: () => void }) => {
 	let card!: HTMLDivElement;
-	const t = props.target;
+	const trigger = props.trigger;
+	const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
 	const query = createQuery(() => ({
-		queryKey: getProfileKey(t.uid, t.actor),
+		queryKey: getProfileKey(trigger.uid, trigger.actor),
 		queryFn: getProfile,
 		staleTime: 30_000,
 	}));
 
 	onMount(() => {
-		const cleanup = autoUpdate(t.el, card, () => {
-			// The trigger went away, for example when its column closed.
-			if (!t.el.isConnected) {
-				props.onClose();
+		const stop = autoUpdate(trigger.el, card, () => {
+			// The trigger went away, for example when its column closed. Closed
+			// on the next tick, since this first runs before `stop` is set.
+			if (!trigger.el.isConnected) {
+				queueMicrotask(props.onClose);
 				return;
 			}
 
-			computePosition(t.el, card, {
+			computePosition(trigger.el, card, {
 				strategy: 'fixed',
 				placement: 'bottom-start',
 				middleware: [offset(6), flip(), shift({ padding: 8 })],
@@ -194,9 +173,9 @@ const ProfileHoverCard = (props: { target: Target; onClose: () => void }) => {
 				Object.assign(card.style, { left: `${x}px`, top: `${y}px` });
 			});
 		});
-		onCleanup(cleanup);
+		onCleanup(stop);
 
-		if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		if (!reducedMotion()) {
 			card.animate(
 				[
 					{ opacity: 0, transform: 'translateY(4px)' },
@@ -209,9 +188,10 @@ const ProfileHoverCard = (props: { target: Target; onClose: () => void }) => {
 
 	const open = () => {
 		props.onClose();
-		openProfile(t.opener, t.actor);
+		openProfile(trigger.opener, trigger.actor);
 	};
 
+	// Sizes in rem, so the card follows the app's font size rather than a column's.
 	return (
 		<div
 			ref={card}
@@ -234,67 +214,81 @@ const ProfileHoverCard = (props: { target: Target; onClose: () => void }) => {
 };
 
 const CardBody = (props: { profile: SignalizedProfile; open: () => void }) => {
-	const p = props.profile;
-	const isSelf = p.did === p.uid;
+	const profile = props.profile;
+	const isSelf = profile.did === profile.uid;
+	const name = () => profile.displayName.value || profile.handle.value;
 
 	return (
 		<div class="flex flex-col gap-2">
 			<div class="flex items-start justify-between gap-2">
 				<button
 					onClick={props.open}
-					aria-label={`Open profile`}
+					aria-label={`Open ${name()}'s profile`}
 					class="h-16 w-16 shrink-0 overflow-hidden rounded-full hover:opacity-80"
 				>
-					<img src={p.avatar.value || DefaultAvatar} class="h-full w-full object-cover" />
+					<ProfileAvatar
+						uid={profile.uid}
+						did={profile.did}
+						src={profile.avatar.value}
+						labels={profile.labels.value}
+						class="h-full w-full object-cover"
+					/>
 				</button>
 
 				<Show when={!isSelf}>
-					<ProfileFollowButton profile={p} />
+					<ProfileFollowButton profile={profile} />
 				</Show>
 			</div>
 
 			<button onClick={props.open} class="flex min-w-0 flex-col text-left">
-				<bdi class="w-full truncate text-[17px] font-bold leading-6 hover:underline">
-					{p.displayName.value || p.handle.value}
-				</bdi>
-				<span class="flex w-full min-w-0 items-center gap-1.5 text-[15px] text-muted-fg">
-					<span class="truncate">@{p.handle.value}</span>
-					<Show when={!isSelf && p.viewer.followedBy.value}>
-						<span class="shrink-0 rounded bg-muted px-1 py-0.5 text-[11px] font-medium leading-none">
+				<bdi class="w-full truncate text-[1.0625rem] font-bold leading-6 hover:underline">{name()}</bdi>
+				<span class="flex w-full min-w-0 items-center gap-1.5 text-[0.9375rem] text-muted-fg">
+					<span class="truncate">@{profile.handle.value}</span>
+					<Show when={!isSelf && profile.viewer.followedBy.value}>
+						<span class="shrink-0 rounded bg-muted px-1 py-0.5 text-[0.6875rem] font-medium leading-none">
 							Follows you
 						</span>
 					</Show>
 				</span>
 			</button>
 
-			<div class="flex gap-3 text-[14px]">
+			<div class="flex gap-3 text-sm">
 				<span>
-					<b class="font-semibold">{formatCount(p.followersCount.value) || '0'}</b>{' '}
-					<span class="text-muted-fg">{p.followersCount.value === 1 ? 'follower' : 'followers'}</span>
+					<b class="font-semibold">{formatCount(profile.followersCount.value) || '0'}</b>{' '}
+					<span class="text-muted-fg">{profile.followersCount.value === 1 ? 'follower' : 'followers'}</span>
 				</span>
 				<span>
-					<b class="font-semibold">{formatCount(p.followsCount.value) || '0'}</b>{' '}
+					<b class="font-semibold">{formatCount(profile.followsCount.value) || '0'}</b>{' '}
 					<span class="text-muted-fg">following</span>
 				</span>
 			</div>
 
-			<Show when={p.description.value}>
-				<p class="line-clamp-4 whitespace-pre-wrap break-words text-[14px] leading-[19px]">{p.description.value}</p>
+			<Show when={profile.description.value}>
+				<p class="line-clamp-4 whitespace-pre-wrap break-words text-sm leading-[1.1875rem]">
+					{profile.description.value}
+				</p>
 			</Show>
 
-			<Show when={!isSelf && p.viewer.knownFollowers.value}>
+			<Show when={!isSelf && profile.viewer.knownFollowers.value}>
 				{(known) => (
 					<Show when={formatKnownFollowers(known())}>
 						{(text) => (
-							<div class="flex items-center gap-2 text-[13px] text-muted-fg">
+							<div class="flex items-center gap-2 text-de text-muted-fg">
 								<div class="flex shrink-0">
 									<For each={known().followers.slice(0, 3)}>
-										{(f, i) => (
-											<img
-												src={f.avatar || DefaultAvatar}
-												class="h-5 w-5 rounded-full border-2 border-background object-cover"
-												style={{ 'margin-left': i() ? '-6px' : '0' }}
-											/>
+										{(follower, index) => (
+											<div
+												class="h-5 w-5 shrink-0 overflow-hidden rounded-full border-2 border-background bg-muted-fg"
+												style={{ 'margin-left': index() ? '-6px' : '0', 'z-index': 3 - index() }}
+											>
+												<ProfileAvatar
+													uid={profile.uid}
+													did={follower.did}
+													src={follower.avatar}
+													labels={follower.labels}
+													class="h-full w-full object-cover"
+												/>
+											</div>
 										)}
 									</For>
 								</div>
@@ -307,3 +301,5 @@ const CardBody = (props: { profile: SignalizedProfile; open: () => void }) => {
 		</div>
 	);
 };
+
+export default ProfileHoverCardHost;
