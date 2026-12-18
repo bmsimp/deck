@@ -3,6 +3,7 @@ import ExternalLinkIcon from 'lucide-solid/icons/external-link';
 import EyeIcon from 'lucide-solid/icons/eye';
 import EyeOffIcon from 'lucide-solid/icons/eye-off';
 import LanguagesIcon from 'lucide-solid/icons/languages';
+import LinkIcon from 'lucide-solid/icons/link';
 import LockIcon from 'lucide-solid/icons/lock';
 import PencilIcon from 'lucide-solid/icons/pencil';
 import PinIcon from 'lucide-solid/icons/pin';
@@ -58,6 +59,8 @@ export interface PostOverflowActionProps {
 	/** Where to send feedback about the post, if it's shown by a feed that accepts it */
 	feedback?: FeedFeedbackTarget;
 	onTranslate?: () => void;
+	/** Offer to copy the post's link, where there's no share button beside the menu */
+	copyLink?: boolean;
 	children: JSX.Element;
 }
 
@@ -173,6 +176,19 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 							<CopyIcon class={/* @once */ MenuItemIcon()} />
 							<span>Copy post text</span>
 						</button>
+
+						{props.copyLink && (
+							<button
+								onClick={() => {
+									close();
+									navigator.clipboard.writeText(getPostUrl());
+								}}
+								class={/* @once */ MenuItem()}
+							>
+								<LinkIcon class={/* @once */ MenuItemIcon()} />
+								<span>Copy bsky.app link to post</span>
+							</button>
+						)}
 
 						<a href={getPostUrl()} target="_blank" onClick={close} class={/* @once */ MenuItem()}>
 							<ExternalLinkIcon class={/* @once */ MenuItemIcon()} />

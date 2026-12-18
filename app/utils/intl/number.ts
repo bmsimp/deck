@@ -38,7 +38,7 @@ export const formatCount = (value: number): string => {
 	return parseFloat(withDecimal) < 10 ? withDecimal : countNoDecimal.format(value);
 };
 
-export const formatLong =(value: number) => {
+export const formatLong = (value: number) => {
 	if (value < 1_000) {
 		return '' + value;
 	}

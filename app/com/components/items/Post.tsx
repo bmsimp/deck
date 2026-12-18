@@ -325,7 +325,7 @@ const PostContent = ({ post, causes, ignoreMute }: PostContentProps) => {
 						<>
 							<div
 								ref={content}
-								class={clsx([`whitespace-pre-wrap break-words text-post`, !expanded() && `line-clamp-[12]`])}
+								class={clsx([`mb-0.5 whitespace-pre-wrap break-words text-post`, !expanded() && `line-clamp-[12]`])}
 							>
 								<RichTextRenderer text={record.value.text} facets={record.value.facets} />
 							</div>

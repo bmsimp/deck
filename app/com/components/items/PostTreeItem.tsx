@@ -199,13 +199,13 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
 						class={clsx([
 							`group flex h-6 w-6 items-center justify-center rounded-full text-base hover:bg-muted`,
-							viewer.bookmarked.value && `is-active text-link`,
+							viewer.bookmarked.value && `is-active text-accent`,
 						])}
 					>
 						<BookmarkIcon class="group-[.is-active]:fill-current" />
 					</button>
 
-					<PostOverflowAction post={post}>
+					<PostOverflowAction post={post} copyLink>
 						<button class="flex h-6 w-6 items-center justify-center rounded-full text-base hover:bg-muted">
 							<EllipsisIcon />
 						</button>

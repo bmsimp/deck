@@ -67,10 +67,10 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 	return (
 		<div class="pl-[18px] pr-[15px] pt-3">
-			<div class="relative mb-3 flex items-center gap-2.5 text-post text-muted-fg">
+			<div class="relative mb-3 flex items-center gap-3 text-post text-muted-fg">
 				<Link
 					to={{ type: LINK_PROFILE, actor: did }}
-					class="pointer-events-none inline-flex min-w-0 max-w-full items-center gap-2.5"
+					class="pointer-events-none inline-flex min-w-0 max-w-full items-center gap-3"
 				>
 					<div class="relative">
 						<div class="pointer-events-auto relative z-2 h-[42px] w-[42px] shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
@@ -84,9 +84,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					<span class="group pointer-events-auto block max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
 						<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-							<span class="text-[16.9px] font-semibold leading-[23px] text-primary">
-								{author.displayName.value}
-							</span>
+							<span class="text-[16.9px] font-semibold text-primary">{author.displayName.value}</span>
 						</bdi>
 						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle.value}</span>
 					</span>

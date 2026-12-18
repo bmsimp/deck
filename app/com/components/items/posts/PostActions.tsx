@@ -71,7 +71,7 @@ const PostActions = (props: PostActionsProps) => {
 						{(disabled) => (
 							<button title="Reply" class={clsx([button, disabled && `opacity-50`])}>
 								<ReplyIcon class={icon} />
-								{!big && <span>{formatCount(post.replyCount.value)}</span>}
+								{!big && post.replyCount.value > 0 && <span>{formatCount(post.replyCount.value)}</span>}
 							</button>
 						)}
 					</ReplyAction>
@@ -84,7 +84,12 @@ const PostActions = (props: PostActionsProps) => {
 							class={clsx([button, viewer.repost.value && `font-semibold text-positive`])}
 						>
 							<Repeat2Icon class={icon} />
-							{!big && <span>{formatCount(post.repostCount.value + post.quoteCount.value)}</span>}
+							{(() => {
+								const count = post.repostCount.value + post.quoteCount.value;
+								if (!big && count > 0) {
+									return <span>{formatCount(count)}</span>;
+								}
+							})()}
 						</button>
 					</RepostAction>
 				</div>
@@ -109,7 +114,7 @@ const PostActions = (props: PostActionsProps) => {
 				<button
 					title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
 					onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
-					class={clsx([button, viewer.bookmarked.value && `text-link`])}
+					class={clsx([button, viewer.bookmarked.value && `text-accent`])}
 				>
 					<BookmarkIcon class={clsx([icon, viewer.bookmarked.value && `fill-current`])} />
 				</button>
@@ -130,7 +135,6 @@ export default PostActions;
 
 /** A count that rolls up or down to its new value. Hidden at 0. */
 const RollingCount = (props: { value: number }) => {
-	const [current, setCurrent] = createSignal(props.value);
 	const [previous, setPrevious] = createSignal<number>();
 	const [up, setUp] = createSignal(true);
 
@@ -147,7 +151,6 @@ const RollingCount = (props: { value: number }) => {
 
 				setUp(next > old);
 				setPrevious(old);
-				setCurrent(next);
 
 				clearTimeout(timer);
 				timer = setTimeout(() => setPrevious(undefined), 300);
@@ -157,7 +160,7 @@ const RollingCount = (props: { value: number }) => {
 	);
 
 	return (
-		<span class="inline-grid overflow-hidden">
+		<span class={clsx([`inline-grid overflow-hidden`, props.value === 0 && previous() === undefined && `hidden`])}>
 			{previous() !== undefined && (
 				<span
 					aria-hidden="true"
@@ -176,7 +179,7 @@ const RollingCount = (props: { value: number }) => {
 						(up() ? `motion-safe:animate-count-in-up` : `motion-safe:animate-count-in-down`),
 				])}
 			>
-				{formatCount(current())}
+				{formatCount(props.value)}
 			</span>
 		</span>
 	);
