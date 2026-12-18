@@ -31,8 +31,6 @@
 	--pl-thread-soft: 49 63 84; /* #313F54 */
 }
 
-html[data-pl-avatar='40'] { --pl-avatar: 40px; }
-html[data-pl-avatar='36'] { --pl-avatar: 36px; }
 
 html[data-pl-stroke='1.75'] { --pl-stroke: 1.75; }
 html[data-pl-stroke='1.5'] { --pl-stroke: 1.5; }
@@ -160,3 +158,61 @@ html[data-pl-reply='arrow'] .pl-ic-bubble { display: none; }
 
 /* Thread anchor: Bluesky "big" controls, 22px icons */
 .pl-actions-big .pl-btn svg { width: 22px; height: 22px; }
+
+/* ==== PROTOTYPE #139: density ====
+ * Comfortable = the #130 decided values. Compact candidates A and B are picked
+ * in the bar (html[data-dc]). A column's data-density (Pane.tsx) wins over the app's.
+ */
+:root, [data-density='comfortable'] {
+	--pl-avatar: 42px;
+	--pl-gap: 10px;
+	--d-pad-l: 18px;
+	--d-pad-r: 15px;
+	--d-pad-t: 10px;
+	--d-pad-b: 8px;
+	--d-btn-pad: 5px;
+	--d-actions-mt: 4px;
+	--d-embed: 8px;
+	--d-row-x: 16px;
+	--d-row-y: 12px;
+	--d-row-avatar: 40px;
+}
+/* A: about today's Deck (36px avatar, 12px sides) */
+[data-density='compact'] {
+	--pl-avatar: 36px;
+	--pl-gap: 10px;
+	--d-pad-l: 12px;
+	--d-pad-r: 12px;
+	--d-pad-t: 8px;
+	--d-pad-b: 6px;
+	--d-btn-pad: 3px;
+	--d-actions-mt: 2px;
+	--d-embed: 6px;
+	--d-row-x: 12px;
+	--d-row-y: 8px;
+	--d-row-avatar: 36px;
+}
+/* B: tighter still (32px avatar) */
+html[data-pl-dc='b'] [data-density='compact'] {
+	--pl-avatar: 32px;
+	--pl-gap: 8px;
+	--d-pad-l: 10px;
+	--d-pad-r: 10px;
+	--d-pad-t: 6px;
+	--d-pad-b: 4px;
+	--d-btn-pad: 2px;
+	--d-actions-mt: 0px;
+	--d-embed: 6px;
+	--d-row-x: 10px;
+	--d-row-y: 6px;
+	--d-row-avatar: 32px;
+}
+.pl-post { padding-left: var(--d-pad-l); padding-right: var(--d-pad-r); }
+.d-pad-t { padding-top: var(--d-pad-t); }
+.d-pad-b { padding-bottom: var(--d-pad-b); }
+.pl-line-above { top: calc(-1 * var(--d-pad-t)); height: calc(var(--d-pad-t) - 4px); }
+.pl-actions { margin-top: var(--d-actions-mt); margin-left: calc(-1 * (var(--d-btn-pad) + 1px)); }
+.pl-btn { padding: var(--d-btn-pad); }
+.d-embed { margin-top: var(--d-embed); gap: var(--d-embed); }
+.d-row { padding: var(--d-row-y) var(--d-row-x); }
+.d-row-avatar { width: var(--d-row-avatar); height: var(--d-row-avatar); }

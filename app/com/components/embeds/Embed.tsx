@@ -36,7 +36,7 @@ const Embed = (props: EmbedProps) => {
 	const post = props.post;
 
 	return (
-		<div class="mt-3 flex flex-col gap-3 empty:hidden">
+		<div class="d-embed flex flex-col empty:hidden">
 			{(() => {
 				const { image, link, record, video, unsupported } = resolveEmbed(post.embed.value);
 

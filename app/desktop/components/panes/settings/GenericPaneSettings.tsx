@@ -22,11 +22,19 @@ import { preferences } from '../../../globals/settings';
 import SwitchAccountAction from '../../flyouts/SwitchAccountAction';
 import SwitchDeckAction from '../../flyouts/SwitchDeckAction';
 import { usePaneContext } from '../PaneContext';
+import { getPaneDensity, setPaneDensity, type PaneDensity } from '../../../prototype/density';
 
 const GenericPaneSettings = () => {
 	const { deck, pane, deletePane } = usePaneContext();
 
 	const id = getUniqueId();
+	const densityId = getUniqueId();
+
+	const densityChoices: [PaneDensity, string][] = [
+		['inherit', 'Same as app'],
+		['comfortable', 'Comfortable'],
+		['compact', 'Compact'],
+	];
 
 	return (
 		<div class="contents">
@@ -69,6 +77,24 @@ const GenericPaneSettings = () => {
 							onChange={() => (pane.size = SpecificPaneSize.LARGE)}
 						/>
 					</label>
+				</div>
+			</div>
+
+			{/* PROTOTYPE #139: density column override, placed where #135 puts Font size */}
+			<div class="flex flex-col border-b border-divider pb-5">
+				<p class="p-4 text-sm font-bold">Density</p>
+
+				<div class="mx-4 flex flex-col gap-2 text-sm">
+					{densityChoices.map(([value, label]) => (
+						<label class="flex items-center justify-between gap-2">
+							<span>{label}</span>
+							<Radio
+								name={densityId}
+								checked={getPaneDensity(pane.id) === value}
+								onChange={() => setPaneDensity(pane.id, value)}
+							/>
+						</label>
+					))}
 				</div>
 			</div>
 

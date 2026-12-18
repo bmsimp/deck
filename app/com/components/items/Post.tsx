@@ -128,7 +128,7 @@ const Post = (props: PostProps) => {
 		>
 			{props.highlight && <div class="absolute bottom-0 left-0 top-0 w-1 bg-accent/60"></div>}
 
-			<div class="pt-2.5">
+			<div class="d-pad-t">
 				{(() => {
 					const reason = props.reason;
 
@@ -192,7 +192,7 @@ const Post = (props: PostProps) => {
 
 			<div class="pl-row flex">
 				<div class="relative flex shrink-0 flex-col items-center">
-					{props.prev && <div class="pl-line pl-line-above" style={{ top: '-10px' }} />}
+					{props.prev && <div class="pl-line pl-line-above" />}
 
 					<Link to={authorPermalink} class="pl-avatar relative overflow-hidden rounded-full hover:opacity-80">
 						<img
@@ -205,7 +205,7 @@ const Post = (props: PostProps) => {
 					{props.next && <div class="pl-line pl-line-below" />}
 				</div>
 
-				<div class="min-w-0 grow pb-2">
+				<div class="d-pad-b min-w-0 grow">
 					<div class="pl-header flex items-center gap-1 overflow-hidden pb-0.5 text-muted-fg">
 						<Link
 							tabindex={-1}

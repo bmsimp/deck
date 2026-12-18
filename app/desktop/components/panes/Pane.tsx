@@ -12,6 +12,8 @@ import { onFocusPane } from '../../globals/events';
 import { getPaneSizeWidth } from '../../globals/panes';
 import { resolvePaneSize } from '../../globals/settings';
 
+import { resolvePaneDensity } from '../../prototype/density';
+
 import { usePaneContext } from './PaneContext';
 
 export interface PaneProps {
@@ -40,6 +42,7 @@ const Pane = (props: PaneProps) => {
 			ref={(node) => {
 				onCleanup(onFocusPane(pane, node));
 			}}
+			data-density={resolvePaneDensity(pane.id)}
 			class="flex shrink-0 scroll-m-3 flex-col bg-background"
 			style={{ width: getPaneSizeWidth(resolvePaneSize(pane.size)) + 'px' }}
 		>

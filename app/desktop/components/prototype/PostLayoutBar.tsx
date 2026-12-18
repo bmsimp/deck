@@ -19,10 +19,12 @@ import DefaultAvatar from '~/com/assets/default-user-avatar.svg?url';
 import ProfileFollowButton from '~/com/components/ProfileFollowButton';
 import { formatCount } from '~/com/components/items/prototype/proto-bits';
 
+import { appDensity, setAppDensity } from '../../prototype/density';
+
 type Opts = Record<string, string>;
 
 const OPTIONS: { key: string; label: string; values: [string, string][] }[] = [
-	{ key: 'avatar', label: 'Avatar', values: [['42', '42px'], ['40', '40px'], ['36', '36px']] },
+	{ key: 'dc', label: '#139 Compact candidate', values: [['a', 'A: 36px avatar, 12px sides'], ['b', 'B: 32px avatar, 10px sides']] },
 	{ key: 'reason', label: 'Reason row', values: [['bsky', 'Bluesky (icon hangs by text)'], ['gutter', 'Deck (icon in avatar column)']] },
 	{ key: 'time', label: 'Time', values: [['inline', 'Inline · 5m'], ['right', 'Right-aligned']] },
 	{ key: 'actions', label: 'Action bar', values: [['bsky', 'Left group max 320px'], ['full', 'Left group fills']] },
@@ -86,10 +88,31 @@ const PostLayoutBar = () => {
 					style={{ 'font-weight': 'bold', color: '#f0f' }}
 					onClick={() => set('open', opts().open === '1' ? '0' : '1')}
 				>
-					#130 post layout {opts().open === '1' ? '▾' : '▸'}
+					#130/#139 post layout + density {opts().open === '1' ? '▾' : '▸'}
 				</button>
 				<Show when={opts().open === '1'}>
 					<div style={{ display: 'grid', gap: '6px', 'margin-top': '6px' }}>
+						<div>
+							<div style={{ opacity: 0.7 }}>#139 App density (columns can override in their settings)</div>
+							<div style={{ display: 'flex', gap: '4px' }}>
+								<For each={['comfortable', 'compact'] as const}>
+									{(value) => (
+										<button
+											onClick={() => setAppDensity(value)}
+											style={{
+												padding: '1px 6px',
+												'border-radius': '6px',
+												border: '1px solid #555',
+												background: appDensity() === value ? '#f0f' : 'transparent',
+												color: appDensity() === value ? '#000' : '#eee',
+											}}
+										>
+											{value === 'comfortable' ? 'Comfortable' : 'Compact'}
+										</button>
+									)}
+								</For>
+							</div>
+						</div>
 						<For each={OPTIONS}>
 							{(o) => (
 								<div>

@@ -144,7 +144,7 @@ const Notification = (props: NotificationProps) => {
 					const accessory = renderAccessory(() => props.uid, data);
 
 					return (
-						<div class="relative flex gap-3 border-b border-divider px-4 py-3">
+						<div class="d-row relative flex gap-3 border-b border-divider">
 							{!read && <div class="absolute bottom-0 left-0 top-0 w-1 bg-accent/60"></div>}
 
 							<div class="flex w-9 shrink-0 flex-col items-end gap-3">
