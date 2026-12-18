@@ -15,16 +15,22 @@ import RichTextRenderer from '~/com/components/RichTextRenderer';
 
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
 import PeopleIcon from '~/com/icons/baseline-people';
+import EditOutlinedIcon from '~/com/icons/outline-edit';
+
+import { usePaneContext } from '../PaneContext';
 
 import StarterPackOverflowAction from './actions/StarterPackOverflowAction';
 
 const FollowStarterPackDialog = lazy(() => import('~/com/components/dialogs/FollowStarterPackDialog'));
+const StarterPackEditorPaneDialog = lazy(() => import('../dialogs/StarterPackEditorPaneDialog'));
 
 export interface StarterPackHeaderProps {
 	pack: StarterPack;
 }
 
 const StarterPackHeader = (props: StarterPackHeaderProps) => {
+	const { openModal: openPaneModal } = usePaneContext();
+
 	return (() => {
 		const pack = props.pack;
 		const { creator, list, peopleCount } = pack;
@@ -83,6 +89,18 @@ const StarterPackHeader = (props: StarterPackHeaderProps) => {
 					</button>
 
 					<div class="grow"></div>
+
+					{creator.did === pack.uid && list && (
+						<button
+							title="Edit this starter pack"
+							onClick={() => {
+								openPaneModal(() => <StarterPackEditorPaneDialog uid={pack.uid} pack={pack} />);
+							}}
+							class={/* @once */ BoxedIconButton()}
+						>
+							<EditOutlinedIcon />
+						</button>
+					)}
 
 					<StarterPackOverflowAction pack={pack}>
 						<button title="Actions" class={/* @once */ BoxedIconButton()}>

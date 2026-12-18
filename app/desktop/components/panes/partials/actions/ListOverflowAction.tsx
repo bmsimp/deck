@@ -11,12 +11,17 @@ import { Flyout } from '~/com/components/Flyout';
 
 import CopyAllIcon from '~/com/icons/baseline-copy-all';
 import LaunchIcon from '~/com/icons/baseline-launch';
+import PeopleIcon from '~/com/icons/baseline-people';
 import CleaningServicesOutlinedIcon from '~/com/icons/outline-cleaning-services';
 import ReportProblemOutlinedIcon from '~/com/icons/outline-report-problem';
+
+import { usePaneContext } from '../../PaneContext';
 
 const CloneListMembersDialog = lazy(() => import('~/com/components/dialogs/lists/CloneListMembersDialog'));
 const PruneListOrphanDialog = lazy(() => import('~/com/components/dialogs/lists/PruneListOrphanDialog'));
 const ReportDialog = lazy(() => import('~/com/components/dialogs/ReportDialog'));
+
+const StarterPackEditorPaneDialog = lazy(() => import('../../dialogs/StarterPackEditorPaneDialog'));
 
 export interface FeedOverflowActionProps {
 	list: SignalizedList;
@@ -24,6 +29,8 @@ export interface FeedOverflowActionProps {
 }
 
 const ListOverflowAction = (props: FeedOverflowActionProps) => {
+	const { openModal: openPaneModal } = usePaneContext();
+
 	return (() => {
 		const list = props.list;
 		const creator = list.creator;
@@ -54,6 +61,20 @@ const ListOverflowAction = (props: FeedOverflowActionProps) => {
 							<CopyAllIcon class={/* @once */ MenuItemIcon()} />
 							<span>Copy list members</span>
 						</button>
+
+						{list.purpose.value === 'app.bsky.graph.defs#curatelist' && (
+							<button
+								onClick={() => {
+									close();
+									// The pack belongs to the account the list is seen from
+									openPaneModal(() => <StarterPackEditorPaneDialog uid={list.uid} list={list} />);
+								}}
+								class={/* @once */ MenuItem()}
+							>
+								<PeopleIcon class={/* @once */ MenuItemIcon()} />
+								<span>Create starter pack from this list</span>
+							</button>
+						)}
 
 						{isOwner ? (
 							<button
