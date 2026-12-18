@@ -21,7 +21,7 @@ import { getRecordId } from '~/api/utils/misc';
 
 import { getModerationOptions } from '~/com/globals/shared';
 
-import { formatCompact } from '~/utils/intl/number';
+import { formatCount } from '~/utils/intl/number';
 import { clsx } from '~/utils/misc';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
@@ -90,7 +90,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 					<LiveRing uid={author.uid} did={author.did} status={author.status.value} />
 				</Link>
 
-				{hasChildren && <div class="absolute -bottom-2 left-2 top-6 grow border-l-2 border-muted" />}
+				{hasChildren && <div class="absolute -bottom-2 left-[9px] top-6 w-0.5 grow rounded-full bg-thread" />}
 			</div>
 			<div class="min-w-0 grow">
 				<div class="mb-0.5 flex items-center justify-between gap-4">
@@ -150,7 +150,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 								<div
 									class={
 										/* @once */ clsx([
-											`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40 group-disabled:opacity-50`,
+											`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-muted group-disabled:opacity-50`,
 											disabled && `opacity-50`,
 										])
 									}
@@ -166,15 +166,15 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						<button
 							class={clsx([
 								`group flex max-w-full basis-0 items-center gap-0.5`,
-								viewer.repost.value && `text-positive`,
+								viewer.repost.value && `font-semibold text-positive`,
 							])}
 						>
-							<div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
+							<div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-muted">
 								<Repeat2Icon />
 							</div>
 
 							<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
-								{formatCompact(post.repostCount.value)}
+								{formatCount(post.repostCount.value + post.quoteCount.value)}
 							</span>
 						</button>
 					</RepostAction>
@@ -183,14 +183,14 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						onClick={() => updatePostLike(post, !post.viewer.like.value)}
 						class={clsx([
 							`group flex max-w-full basis-0 items-center gap-0.5`,
-							viewer.like.value && `is-active text-like`,
+							viewer.like.value && `is-active font-semibold text-like`,
 						])}
 					>
-						<div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
+						<div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-muted">
 							<HeartIcon class="group-[.is-active]:fill-current" />
 						</div>
 						<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
-							{formatCompact(post.likeCount.value)}
+							{formatCount(post.likeCount.value)}
 						</span>
 					</button>
 
@@ -198,7 +198,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
 						onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
 						class={clsx([
-							`group flex h-6 w-6 items-center justify-center rounded-full text-base hover:bg-secondary/40`,
+							`group flex h-6 w-6 items-center justify-center rounded-full text-base hover:bg-muted`,
 							viewer.bookmarked.value && `is-active text-link`,
 						])}
 					>
@@ -206,7 +206,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 					</button>
 
 					<PostOverflowAction post={post}>
-						<button class="flex h-6 w-6 items-center justify-center rounded-full text-base text-muted-fg hover:bg-secondary/40">
+						<button class="flex h-6 w-6 items-center justify-center rounded-full text-base hover:bg-muted">
 							<EllipsisIcon />
 						</button>
 					</PostOverflowAction>

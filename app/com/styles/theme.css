@@ -26,6 +26,11 @@
 	 */
 	:root,
 	:root[data-theme='light'] {
+		/*
+		 * `--action` is the grey of a post's action bar, `--thread-line` the line
+		 * joining posts in a thread, and `--post-hover` how much `--muted` fills a
+		 * post under the pointer (bmsimp/deck#130).
+		 */
 		--background: 255 255 255; /* #FFFFFF */
 		--background-dark: 165 178 197; /* #A5B2C5 */
 		--hinted: 239 242 246; /* #EFF2F6 */
@@ -51,6 +56,8 @@
 		--danger: 202 18 61; /* #CA123D, filled with white text */
 		--like: 219 39 119; /* #DB2777 */
 		--action: 102 123 153; /* #667B99 */
+		--thread-line: 220 226 234; /* #DCE2EA */
+		--post-hover: 0.5;
 	}
 
 	:root[data-theme='dim'] {
@@ -81,6 +88,8 @@
 		--danger: 216 19 65; /* #D81341 */
 		--like: 236 72 153; /* #EC4899 */
 		--action: 111 131 159; /* #6F839F */
+		--thread-line: 57 73 96; /* #394960 */
+		--post-hover: 0.45;
 	}
 
 	:root[data-theme='dark'] {
@@ -111,6 +120,8 @@
 		--danger: 202 18 61; /* #CA123D */
 		--like: 236 72 153; /* #EC4899 */
 		--action: 102 123 153; /* #667B99 */
+		--thread-line: 49 63 84; /* #313F54 */
+		--post-hover: 0.4;
 	}
 
 	/*
