@@ -345,6 +345,18 @@ export const backupSchema = v.object({
 	}),
 	ui: v.object({
 		theme: v.union(v.literal('auto'), v.literal('dark'), v.literal('light')),
+		/** Missing from backups made before the dark theme and accent settings existed */
+		darkTheme: v.union(v.literal('dim'), v.literal('dark')).optional(),
+		accent: v
+			.union(
+				v.literal('bluesky'),
+				v.literal('classic'),
+				v.literal('violet'),
+				v.literal('green'),
+				v.literal('orange'),
+				v.literal('pink'),
+			)
+			.optional(),
 		defaultPaneSize: v.union(v.literal('sm'), v.literal('md'), v.literal('lg')),
 		profileMediaGrid: v.boolean(),
 		threadedReplies: v.boolean(),
@@ -1059,7 +1071,7 @@ export const fromBackup = (
 	current: PreferencesSchema,
 ): PreferencesSchema => {
 	return {
-		$version: 14,
+		$version: 15,
 		onboarding: isOnboarding,
 		decks: data.decks.map(fromBackupDeck),
 		ui: {
@@ -1067,6 +1079,8 @@ export const fromBackup = (
 			defaultReplyGate: fromBackupReplyGate(data.ui.defaultReplyGate),
 			profileMediaGrid: data.ui.profileMediaGrid,
 			theme: data.ui.theme,
+			darkTheme: data.ui.darkTheme ?? 'dim',
+			accent: data.ui.accent ?? 'bluesky',
 			threadedReplies: data.ui.threadedReplies,
 			hideVerificationBadges: current.ui.hideVerificationBadges,
 			gifRating: data.ui.gifRating,
@@ -1110,6 +1124,8 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 			defaultReplyGate: toBackupReplyGate(data.ui.defaultReplyGate),
 			profileMediaGrid: data.ui.profileMediaGrid,
 			theme: data.ui.theme,
+			darkTheme: data.ui.darkTheme,
+			accent: data.ui.accent,
 			threadedReplies: data.ui.threadedReplies,
 			gifRating: data.ui.gifRating,
 		},

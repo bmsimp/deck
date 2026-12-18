@@ -134,7 +134,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					if (needTranslation(post, getTranslationPreferences())) {
 						return (
-							<button onClick={() => setShowTl(true)} class="mt-1 text-sm text-accent hover:underline">
+							<button onClick={() => setShowTl(true)} class="mt-1 text-sm text-link hover:underline">
 								Translate post
 							</button>
 						);
@@ -178,7 +178,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 			<hr class="border-divider" />
 
-			<div class="flex h-13 items-center justify-around text-muted-fg">
+			<div class="flex h-13 items-center justify-around text-action">
 				<ReplyAction post={post}>
 					{(disabled) => (
 						<button
@@ -198,7 +198,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					<button
 						class={clsx([
 							`flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-							viewer.repost.value && `text-green-600`,
+							viewer.repost.value && `text-positive`,
 						])}
 					>
 						<RepeatIcon />
@@ -209,7 +209,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					onClick={() => updatePostLike(post, !post.viewer.like.value)}
 					class={clsx([
 						`group flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-						viewer.like.value && `is-active text-red-600`,
+						viewer.like.value && `is-active text-like`,
 					])}
 				>
 					<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
@@ -221,7 +221,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
 					class={clsx([
 						`group flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-						viewer.bookmarked.value && `is-active text-accent`,
+						viewer.bookmarked.value && `is-active text-link`,
 					])}
 				>
 					<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />

@@ -195,7 +195,7 @@ const AddListDialog = (props: AddListDialogProps) => {
 								<span
 									class={clsx([
 										`text-xs`,
-										!isDescriptionOver() ? `font-normal text-muted-fg` : `font-bold text-red-500`,
+										!isDescriptionOver() ? `font-normal text-muted-fg` : `font-bold text-negative`,
 									])}
 								>
 									{length()}/{MAX_DESC_LENGTH}

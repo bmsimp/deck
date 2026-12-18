@@ -102,11 +102,11 @@ const buildHtml = (rt: PreliminaryRichText) => {
 		const type = segment.type;
 
 		if (type === 'link' || type === 'mention' || type === 'tag') {
-			str += `<span class=text-accent>` + escape(segment.raw, false) + `</span>`;
+			str += `<span class=text-link>` + escape(segment.raw, false) + `</span>`;
 		} else if (type === 'escape') {
 			str += `<span class=opacity-50>` + escape(segment.raw, false) + `</span>`;
 		} else if (type === 'mdlink') {
-			const className = segment.valid ? `text-accent` : `text-red-500`;
+			const className = segment.valid ? `text-link` : `text-negative`;
 			const [_0, label, _1, uri, _2] = segment.raw;
 
 			str +=
@@ -289,7 +289,7 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 					`group relative`,
 					type === 'post' && `text-base`,
 					type === 'textarea' &&
-						`rounded-md border border-input text-sm outline-2 -outline-offset-1 outline-accent disabled:opacity-50 focus-within:outline`,
+						`rounded-md border border-input text-sm outline-2 -outline-offset-1 outline-link disabled:opacity-50 focus-within:outline`,
 					// type === 'dm' && `grow self-stretch text-sm`,
 				])
 			}

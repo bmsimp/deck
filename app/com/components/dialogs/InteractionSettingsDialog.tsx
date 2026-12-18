@@ -67,7 +67,7 @@ const InteractionSettingsDialog = (props: InteractionSettingsDialogProps) => {
 				<Match when={saved.error}>
 					{(err) => (
 						<div role="alert" class="flex flex-col items-start gap-3 text-sm">
-							<p class="text-red-600 dark:text-red-400">
+							<p class="text-negative">
 								The current settings couldn't be read: {formatQueryError(err())}
 							</p>
 							<button

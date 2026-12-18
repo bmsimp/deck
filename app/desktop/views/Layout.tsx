@@ -123,7 +123,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 										<MailOutlinedIcon />
 
 										{show() !== ShowState.CHAT && messages.unreadCount() > 0 && (
-											<div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-red-600"></div>
+											<div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-negative"></div>
 										)}
 									</button>
 								);
@@ -254,7 +254,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 											>
 												<div
 													class={clsx([
-														`pointer-events-none absolute inset-0 border-l-3 border-accent`,
+														`pointer-events-none absolute inset-0 border-l-3 border-link`,
 														location.pathname !== href && `hidden`,
 													])}
 												></div>
@@ -298,7 +298,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 				>
 					<SettingsOutlinedIcon />
 
-					{needsReauth() && <div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-red-600"></div>}
+					{needsReauth() && <div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-negative"></div>}
 				</button>
 			</div>
 

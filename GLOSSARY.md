@@ -14,6 +14,18 @@ _Avoid_: Server settings, synced settings, global preferences
 The settings kept only in this browser and shared by every signed-in account.
 _Avoid_: Local preferences, global settings
 
+**Color mode**:
+Whether Deck is light or dark: System (follows the operating system), Light or Dark. It is a device setting.
+_Avoid_: Theme (that's the palette), appearance
+
+**Dark theme**:
+Which dark palette Deck uses whenever the color mode resolves to dark: Dim (dark blue-grey, the default) or Dark (black). It is a device setting.
+_Avoid_: Dark mode (that's the color mode)
+
+**Accent**:
+The colour of buttons, links, focus rings and indicators: Bluesky blue (the default), classic blue, violet, green, orange or pink. It is a device setting.
+_Avoid_: Theme colour, brand colour
+
 ### Columns
 
 **Post type filter**:

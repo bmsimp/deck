@@ -92,7 +92,7 @@ const ContentWarning = (props: ContentWarningProps) => {
 									onClick={() => {
 										openModal(() => <LabelDetailsDialog cause={blur} />);
 									}}
-									class="text-accent hover:underline"
+									class="text-link hover:underline"
 								>
 									Learn more
 								</button>

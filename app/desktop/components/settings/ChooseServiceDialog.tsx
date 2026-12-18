@@ -127,7 +127,7 @@ const ChooseServiceDialog = (props: ChooseServiceDialogProps) => {
 							</label>
 						</fieldset>
 
-						<p class="mt-4 text-de text-red-500 empty:hidden">
+						<p class="mt-4 text-de text-negative empty:hidden">
 							{(() => {
 								const error: unknown = pdsMutation.error;
 

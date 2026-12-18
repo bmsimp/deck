@@ -108,7 +108,7 @@ const TrendItem = ({ trend }: { trend: Trend }) => {
 		<Link to={{ type: LINK_FEED, actor: feed.actor, rkey: feed.rkey }} class={trendItem}>
 			<div class="flex items-baseline gap-2">
 				<p class="min-w-0 grow break-words font-bold">{name}</p>
-				{hot && <span class="shrink-0 text-xs font-bold text-accent">Hot</span>}
+				{hot && <span class="shrink-0 text-xs font-bold text-link">Hot</span>}
 			</div>
 
 			{description && <p class="break-words">{description}</p>}

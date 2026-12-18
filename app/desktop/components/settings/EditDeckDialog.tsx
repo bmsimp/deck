@@ -77,7 +77,7 @@ const EditDeckDialog = (props: EditDeckDialogProps) => {
 							<EmojiFlyout onPick={(emoji) => setEmoji(emoji.picked)}>
 								<button
 									type="button"
-									class="flex h-9 items-center gap-2 self-start rounded border border-input px-3 py-2 outline-2 -outline-offset-1 outline-accent outline-none focus:outline disabled:opacity-50"
+									class="flex h-9 items-center gap-2 self-start rounded border border-input px-3 py-2 outline-2 -outline-offset-1 outline-link outline-none focus:outline disabled:opacity-50"
 								>
 									<span class="text-lg">{emoji()}</span>
 									<ChevronRightIcon class="-mr-2 rotate-90 text-base text-muted-fg" />
@@ -105,7 +105,7 @@ const EditDeckDialog = (props: EditDeckDialogProps) => {
 								/>
 							));
 						}}
-						class={/* @once */ Interactive({ variant: 'danger', class: `p-4 text-sm text-red-500` })}
+						class={/* @once */ Interactive({ variant: 'danger', class: `p-4 text-sm text-negative` })}
 					>
 						Delete deck
 					</button>

@@ -228,7 +228,7 @@ const LabelerConfigView = () => {
 
 					<Match when={query.error}>
 						{(err) => (
-							<p role="alert" class="text-de text-red-600 dark:text-red-400">
+							<p role="alert" class="text-de text-negative">
 								This labeler couldn't be read: {formatQueryError(err())}
 							</p>
 						)}

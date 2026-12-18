@@ -8,6 +8,8 @@ export default {
 		extend: {
 			fontSize: {
 				de: ['0.8125rem', '1.25rem'],
+				// Post body and author line, Bluesky's 15/20px
+				post: ['0.9375rem', '1.25rem'],
 			},
 			zIndex: {
 				1: '1',
@@ -90,6 +92,12 @@ export default {
 			},
 			input: 'rgb(var(--input))',
 			divider: 'rgb(var(--divider))',
+			link: 'rgb(var(--link) / <alpha-value>)',
+			positive: 'rgb(var(--positive) / <alpha-value>)',
+			negative: 'rgb(var(--negative) / <alpha-value>)',
+			danger: 'rgb(var(--danger) / <alpha-value>)',
+			like: 'rgb(var(--like) / <alpha-value>)',
+			action: 'rgb(var(--action) / <alpha-value>)',
 
 			transparent: 'transparent',
 			black: colors.black,
@@ -99,7 +107,7 @@ export default {
 			green: colors.green,
 		},
 		fontFamily: {
-			sans: `"Roboto", ui-sans-serif, sans-serif, "Noto Color Emoji", "Twemoji Mozilla"`,
+			sans: `InterVariable, ui-sans-serif, system-ui, sans-serif, "Noto Color Emoji", "Twemoji Mozilla"`,
 			mono: `"JetBrains Mono NL", ui-monospace, monospace`,
 		},
 	},

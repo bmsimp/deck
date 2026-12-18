@@ -295,7 +295,7 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 												<span
 													class={clsx([
 														`text-xs`,
-														length() > MAX_DESCRIPTION_LENGTH ? `font-bold text-red-500` : `text-muted-fg`,
+														length() > MAX_DESCRIPTION_LENGTH ? `font-bold text-negative` : `text-muted-fg`,
 													])}
 												>
 													{`${length()}/${MAX_DESCRIPTION_LENGTH}`}
@@ -307,7 +307,7 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 									{(() => {
 										if (mutation.error) {
 											return (
-												<div class="text-sm text-red-500">
+												<div class="text-sm text-negative">
 													<p>Something went wrong, please try again later.</p>
 													<p>{'' + mutation.error}</p>
 												</div>

@@ -58,7 +58,7 @@ export const PreferencesStatus = (props: PreferencesStatusProps) => {
 		<Switch>
 			<Match when={props.editor.error}>
 				{(err) => (
-					<p role="alert" class="text-de text-red-600 dark:text-red-400">
+					<p role="alert" class="text-de text-negative">
 						Your change wasn't saved: {formatQueryError(err())}
 					</p>
 				)}
@@ -67,7 +67,7 @@ export const PreferencesStatus = (props: PreferencesStatusProps) => {
 			<Match when={!props.editor.current && accountPreferences.getError(uid)}>
 				{(err) => (
 					<div role="alert" class="flex items-center justify-between gap-4">
-						<p class="text-de text-red-600 dark:text-red-400">
+						<p class="text-de text-negative">
 							This account's preferences couldn't be read: {formatQueryError(err())}
 						</p>
 						<RetryModerationButton did={uid} />

@@ -36,7 +36,7 @@ const SwitchDeckAction = (props: SwitchDeckActionProps) => {
 							<span class="text-sm">{deck.emoji}</span>
 							<span class="min-w-0 grow">{deck.name}</span>
 
-							<CheckIcon class={clsx([`text-base text-accent`, deck.id !== props.value && `invisible`])} />
+							<CheckIcon class={clsx([`text-base text-link`, deck.id !== props.value && `invisible`])} />
 						</button>
 					))}
 				</div>

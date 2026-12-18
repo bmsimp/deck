@@ -106,7 +106,7 @@ const SelectAction = <T,>(props: SelectActionProps<T>) => {
 										<span class="min-w-0 grow">{label}</span>
 
 										<CheckIcon
-											class={clsx([`shrink-0 text-base text-accent`, value !== props.value && `invisible`])}
+											class={clsx([`shrink-0 text-base text-link`, value !== props.value && `invisible`])}
 										/>
 									</button>
 								);

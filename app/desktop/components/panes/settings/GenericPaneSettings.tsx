@@ -168,7 +168,7 @@ const GenericPaneSettings = () => {
 				class={
 					/* @once */ Interactive({
 						variant: 'muted',
-						class: 'flex items-center gap-4 border-b border-divider p-4 text-red-500',
+						class: 'flex items-center gap-4 border-b border-divider p-4 text-negative',
 					})
 				}
 			>

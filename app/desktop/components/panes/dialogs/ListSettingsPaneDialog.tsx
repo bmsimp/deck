@@ -322,7 +322,7 @@ const ListSettingsPaneDialog = (props: ListSettingsPaneDialogProps) => {
 						return (
 							<div
 								title={formatQueryError(listMutation.error || listDeleteMutation.error)}
-								class="shrink-0 bg-red-500 px-4 py-3 text-sm text-white"
+								class="shrink-0 bg-danger px-4 py-3 text-sm text-white"
 							>
 								Something went wrong, try again later.
 							</div>
@@ -360,7 +360,7 @@ const ListSettingsPaneDialog = (props: ListSettingsPaneDialogProps) => {
 							<span
 								class={clsx([
 									`text-xs`,
-									!isDescriptionOver() ? `font-normal text-muted-fg` : `font-bold text-red-500`,
+									!isDescriptionOver() ? `font-normal text-muted-fg` : `font-bold text-negative`,
 								])}
 							>
 								{length()}/{MAX_DESC_LENGTH}
@@ -422,7 +422,7 @@ const ListSettingsPaneDialog = (props: ListSettingsPaneDialogProps) => {
 						class={
 							/* @once */ Interactive({
 								variant: 'danger',
-								class: `p-4 text-sm text-red-500 disabled:opacity-50`,
+								class: `p-4 text-sm text-negative disabled:opacity-50`,
 							})
 						}
 					>

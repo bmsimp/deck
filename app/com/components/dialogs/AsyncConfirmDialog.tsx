@@ -47,7 +47,7 @@ const AsyncConfirmDialog = (props: AsyncConfirmDialogProps) => {
 					{props.children}
 
 					{mutation.isError && (
-						<p role="alert" class="text-sm text-red-600 dark:text-red-400">
+						<p role="alert" class="text-sm text-negative">
 							That didn't work: {(props.formatError ?? formatQueryError)(mutation.error)}
 						</p>
 					)}

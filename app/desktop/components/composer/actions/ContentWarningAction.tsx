@@ -42,7 +42,7 @@ const ContentWarningAction = (props: ContentWarningActionProps) => {
 
 							<CheckIcon
 								class={clsx([
-									`shrink-0 text-base text-accent`,
+									`shrink-0 text-base text-link`,
 									(value !== undefined ? !selected.includes(value) : selected.length !== 0) && `invisible`,
 								])}
 							/>

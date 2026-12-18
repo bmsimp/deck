@@ -185,7 +185,7 @@ const Composition = (props: CompositionProps) => {
 					<div
 						class={
 							`absolute bottom-0 right-0 select-none px-3 py-2.5 text-de` +
-							(length() > MAX_MESSAGE_LIMIT ? ` text-red-600` : ` text-muted-fg`)
+							(length() > MAX_MESSAGE_LIMIT ? ` text-negative` : ` text-muted-fg`)
 						}
 					>
 						{MAX_MESSAGE_LIMIT - length()}

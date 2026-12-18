@@ -203,7 +203,7 @@ const GroupDetailsView = ({ id }: ViewParams<ViewKind.GROUP_DETAILS>) => {
 										</label>
 
 										<Show when={isRenamed() && nameError()}>
-											<p class="text-de text-red-500">{nameError()}</p>
+											<p class="text-de text-negative">{nameError()}</p>
 										</Show>
 									</div>
 								</Show>
@@ -270,7 +270,7 @@ const GroupDetailsView = ({ id }: ViewParams<ViewKind.GROUP_DETAILS>) => {
 								</div>
 
 								<Show when={error()}>
-									<p class="text-de text-red-500">{error()}</p>
+									<p class="text-de text-negative">{error()}</p>
 								</Show>
 							</div>
 

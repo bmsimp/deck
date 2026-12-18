@@ -184,7 +184,7 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 						return (
 							<div
 								title={formatQueryError(profileMutation.error)}
-								class="shrink-0 bg-red-500 px-4 py-3 text-sm text-white"
+								class="shrink-0 bg-danger px-4 py-3 text-sm text-white"
 							>
 								Something went wrong, try again later.
 							</div>
@@ -239,7 +239,7 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 							<span>Pronouns</span>
 							<span
 								class={
-									'text-xs' + (pronounsTooLong() ? ' font-bold text-red-500' : ' font-normal text-muted-fg')
+									'text-xs' + (pronounsTooLong() ? ' font-bold text-negative' : ' font-normal text-muted-fg')
 								}
 							>
 								{formatLong(pronounsLength())}/{/* @once */ formatLong(MAX_PRONOUNS_LENGTH)}
@@ -254,7 +254,7 @@ const ProfileSettingsPaneDialog = (props: ProfileSettingsPaneDialogProps) => {
 							<span
 								class={
 									'text-xs' +
-									(length() > MAX_DESC_LENGTH ? ' font-bold text-red-500' : ' font-normal text-muted-fg')
+									(length() > MAX_DESC_LENGTH ? ' font-bold text-negative' : ' font-normal text-muted-fg')
 								}
 							>
 								{formatLong(length())}/{/* @once */ formatLong(MAX_DESC_LENGTH)}

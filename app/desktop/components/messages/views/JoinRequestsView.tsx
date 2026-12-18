@@ -121,7 +121,7 @@ const JoinRequestsView = ({ id }: ViewParams<ViewKind.JOIN_REQUESTS>) => {
 					return (
 						<div class="flex min-h-0 grow flex-col overflow-y-auto">
 							<Show when={error()}>
-								<p class="px-4 pt-3 text-de text-red-500">{error()}</p>
+								<p class="px-4 pt-3 text-de text-negative">{error()}</p>
 							</Show>
 
 							<List

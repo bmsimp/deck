@@ -61,7 +61,7 @@ const SwitchAccountAction = (props: SwitchAccountActionProps) => {
 								</div>
 
 								<CheckIcon
-									class={clsx([`shrink-0 text-base text-accent`, account.did !== props.value && `invisible`])}
+									class={clsx([`shrink-0 text-base text-link`, account.did !== props.value && `invisible`])}
 								/>
 							</button>
 						)}

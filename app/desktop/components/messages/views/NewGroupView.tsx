@@ -93,13 +93,13 @@ const NewGroupView = ({}: ViewParams<ViewKind.NEW_GROUP>) => {
 					</label>
 
 					<Show when={nameError()}>
-						<p class="text-de text-red-500">{nameError()}</p>
+						<p class="text-de text-negative">{nameError()}</p>
 					</Show>
 
 					<p class="text-de text-muted-fg">People you add get a request, and join once they accept it.</p>
 
 					<Show when={error()}>
-						<p class="text-de text-red-500">{error()}</p>
+						<p class="text-de text-negative">{error()}</p>
 					</Show>
 				</div>
 

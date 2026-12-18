@@ -24,7 +24,7 @@ export const MenuItem = (props: MenuItemProps = {}): string => {
 		});
 
 		if (variant === 'danger') {
-			cn += ` text-red-500`;
+			cn += ` text-negative`;
 		}
 
 		return cn;
@@ -35,7 +35,7 @@ export const MenuItem = (props: MenuItemProps = {}): string => {
 		});
 
 		if (variant === 'danger') {
-			cn += ` text-red-500`;
+			cn += ` text-negative`;
 		}
 
 		return cn;

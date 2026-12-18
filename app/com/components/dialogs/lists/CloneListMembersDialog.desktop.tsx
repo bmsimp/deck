@@ -244,7 +244,7 @@ const CloneListMembersDialog = (props: CloneListMembersDialogProps) => {
 							</p>
 
 							<div class="h-1 w-full overflow-hidden rounded bg-muted">
-								<div class="h-full bg-accent" style={{ width: `${(ui.value / ui.max) * 100}%` }}></div>
+								<div class="h-full bg-link" style={{ width: `${(ui.value / ui.max) * 100}%` }}></div>
 							</div>
 
 							<p class="text-sm text-muted-fg">{ui.message}</p>
@@ -349,7 +349,7 @@ const CloneListMembersDialog = (props: CloneListMembersDialogProps) => {
 											<p class="text-sm text-muted-fg">{renderListPurpose(list.purpose.value)}</p>
 										</div>
 
-										<CheckIcon class={clsx([`text-xl text-accent`, !isSelected() && `invisible`])} />
+										<CheckIcon class={clsx([`text-xl text-link`, !isSelected() && `invisible`])} />
 									</button>
 								);
 							}}

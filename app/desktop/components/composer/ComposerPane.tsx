@@ -853,11 +853,11 @@ const ComposerPane = () => {
 			</div>
 
 			{log().t === LogType.ERROR && (
-				<div class="shrink-0 break-words bg-red-900 px-4 py-3 text-sm text-white">{log().m}</div>
+				<div class="shrink-0 break-words bg-danger px-4 py-3 text-sm text-white">{log().m}</div>
 			)}
 
 			{posts.length > MAX_THREAD_LIMIT && (
-				<div class="shrink-0 px-4 pt-3 text-sm text-red-600">
+				<div class="shrink-0 px-4 pt-3 text-sm text-negative">
 					A thread can only have up to {MAX_THREAD_LIMIT} posts, remove {posts.length - MAX_THREAD_LIMIT} to
 					send it.
 				</div>
@@ -1302,7 +1302,7 @@ const ComposerPane = () => {
 															class={altBtn}
 														>
 															<span class="drop-shadow">ALT</span>
-															{image.alt.value && <CheckIcon class="ml-1 text-green-400" />}
+															{image.alt.value && <CheckIcon class="ml-1 text-positive" />}
 														</button>
 													</fieldset>
 												</div>
@@ -1311,7 +1311,7 @@ const ComposerPane = () => {
 									</div>
 
 									{images.length > MAX_IMAGE_LIMIT && (
-										<p class="mb-2 mr-4 text-de text-red-600">
+										<p class="mb-2 mr-4 text-de text-negative">
 											A post can only have up to {MAX_IMAGE_LIMIT} images, remove{' '}
 											{images.length - MAX_IMAGE_LIMIT} to send it.
 										</p>
@@ -1395,7 +1395,7 @@ const ComposerPane = () => {
 													class={`${altBtn} z-20 bg-black/70`}
 												>
 													<span class="drop-shadow">ALT</span>
-													{gif().alt.value && <CheckIcon class="ml-1 text-green-400" />}
+													{gif().alt.value && <CheckIcon class="ml-1 text-positive" />}
 												</button>
 											</div>
 										)}
@@ -1424,7 +1424,7 @@ const ComposerPane = () => {
 													class={videoDetailsBtn}
 												>
 													<span class="drop-shadow">ALT / CC</span>
-													{video().alt.value && <CheckIcon class="ml-1 text-green-400" />}
+													{video().alt.value && <CheckIcon class="ml-1 text-positive" />}
 												</button>
 
 												<button
@@ -1509,7 +1509,7 @@ const ComposerPane = () => {
 													>
 														<LinkIcon class="shrink-0 text-base text-muted-fg" />
 
-														<span class="overflow-hidden text-ellipsis whitespace-nowrap text-accent group-disabled:opacity-50">
+														<span class="overflow-hidden text-ellipsis whitespace-nowrap text-link group-disabled:opacity-50">
 															{link}
 														</span>
 
@@ -1601,7 +1601,7 @@ const ComposerPane = () => {
 										<span
 											class={clsx([
 												`px-2 text-de text-muted-fg`,
-												length() > GRAPHEME_LIMIT && `text-red-600`,
+												length() > GRAPHEME_LIMIT && `text-negative`,
 											])}
 										>
 											{GRAPHEME_LIMIT - length()}
@@ -1610,7 +1610,7 @@ const ComposerPane = () => {
 										{(hasImages() || hasVideo() || draft.labels.length > 0) && (
 											<ContentWarningAction labels={draft.labels}>
 												<button title="Add content warning..." class={toolbarIcon}>
-													<ShieldOutlinedIcon class={clsx([draft.labels.length > 0 && `text-accent`])} />
+													<ShieldOutlinedIcon class={clsx([draft.labels.length > 0 && `text-link`])} />
 												</button>
 											</ContentWarningAction>
 										)}

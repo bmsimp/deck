@@ -122,7 +122,7 @@ const ImageViewerDialog = (props: ImageViewerDialogProps) => {
 		<div class={`h-full w-full overflow-hidden` + (!isMobile ? ` bg-black/90` : ` bg-black`)}>
 			{loading() > 0 && (
 				<div class="pointer-events-none absolute top-0 h-1 w-full">
-					<div class="h-full w-1/4 animate-indeterminate bg-accent" />
+					<div class="h-full w-1/4 animate-indeterminate bg-link" />
 				</div>
 			)}
 

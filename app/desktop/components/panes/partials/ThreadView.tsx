@@ -143,7 +143,7 @@ const ThreadView = (props: ThreadViewProps) => {
 												<div class="flex h-full w-9 justify-center">
 													<div class="mt-3 border-l-2 border-dashed border-divider" />
 												</div>
-												<span class="text-sm text-accent">Show parent post</span>
+												<span class="text-sm text-link">Show parent post</span>
 											</Link>
 										);
 									}

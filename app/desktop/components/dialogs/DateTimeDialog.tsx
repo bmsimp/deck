@@ -106,7 +106,7 @@ const DateTimeDialog = (props: DateTimeDialogProps) => {
 				</div>
 
 				<div class={/* @once */ DialogActions()}>
-					<button type="button" onClick={handleReset} class="h-9 px-3 text-sm text-accent hover:underline">
+					<button type="button" onClick={handleReset} class="h-9 px-3 text-sm text-link hover:underline">
 						Reset
 					</button>
 

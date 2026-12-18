@@ -32,16 +32,26 @@ export interface TagGroup {
 	tags: string[];
 }
 
+/** Color mode: `auto` is System, which follows the OS. */
+export type ColorMode = 'auto' | 'dark' | 'light';
+/** Dark theme: which palette a dark colour mode uses. */
+export type DarkTheme = 'dim' | 'dark';
+export type Accent = 'bluesky' | 'classic' | 'violet' | 'green' | 'orange' | 'pink';
+
 export interface PreferencesSchema {
-	$version: 14;
+	$version: 15;
 	/** Onboarding mode */
 	onboarding: boolean;
 	/** Deck configuration */
 	decks: DeckConfig[];
 	/** UI configuration */
 	ui: {
-		/** Application theme */
-		theme: 'auto' | 'dark' | 'light';
+		/** Color mode. Keeps the name `theme` so that an older version of the app still reads it. */
+		theme: ColorMode;
+		/** Dark theme, used whenever the colour mode resolves to dark */
+		darkTheme: DarkTheme;
+		/** Accent colour */
+		accent: Accent;
 		/** Default pane size */
 		defaultPaneSize: PaneSize;
 		/** Show grid UI for profile media */
@@ -78,11 +88,13 @@ const PREF_KEY = 'rantai_prefs';
 export const preferences = createReactiveLocalStorage<PreferencesSchema>(PREF_KEY, (version, prev) => {
 	if (version === 0) {
 		const object: PreferencesSchema = {
-			$version: 14,
+			$version: 15,
 			onboarding: true,
 			decks: [],
 			ui: {
 				theme: 'auto',
+				darkTheme: 'dim',
+				accent: 'bluesky',
 				defaultPaneSize: PaneSize.MEDIUM,
 				profileMediaGrid: true,
 				threadedReplies: false,
@@ -184,8 +196,16 @@ export const preferences = createReactiveLocalStorage<PreferencesSchema>(PREF_KE
 		const _next = prev as PreferencesSchema;
 
 		_next.composer = { tagGroups: [] };
+	}
 
-		_next.$version = 14;
+	if (version < 15) {
+		const _next = prev as PreferencesSchema;
+
+		// The colour mode keeps its values: auto is System, light and dark stay.
+		_next.ui.darkTheme = 'dim';
+		_next.ui.accent = 'bluesky';
+
+		_next.$version = 15;
 	}
 
 	return prev;

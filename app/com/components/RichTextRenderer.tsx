@@ -33,7 +33,7 @@ const RichTextRenderer = (props: RichTextRendererProps) => {
 				const link: JSX.Element = linking.render({
 					to: to,
 					children: text,
-					class: 'text-accent hover:underline',
+					class: 'text-link hover:underline',
 				});
 
 				nodes.push(link);

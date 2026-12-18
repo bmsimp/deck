@@ -275,7 +275,7 @@ const EmojiPicker = (props: EmojiPickerProps) => {
 
 							{(() => {
 								if (group() === id && search().length < 2) {
-									return <div class="absolute inset-x-0 -bottom-1 h-1 rounded bg-accent"></div>;
+									return <div class="absolute inset-x-0 -bottom-1 h-1 rounded bg-link"></div>;
 								}
 							})()}
 						</button>

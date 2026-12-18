@@ -109,7 +109,7 @@ const Post = (props: PostProps) => {
 		>
 			{(() => {
 				if (props.highlight) {
-					return <div class="absolute bottom-0 left-0 top-0 w-1 bg-accent/60"></div>;
+					return <div class="absolute bottom-0 left-0 top-0 w-1 bg-link/60"></div>;
 				}
 			})()}
 
@@ -214,12 +214,12 @@ const Post = (props: PostProps) => {
 
 				<div class="min-w-0 grow pb-3">
 					<div class="mb-0.5 flex items-center justify-between gap-4">
-						<div class="flex items-center overflow-hidden text-sm text-muted-fg">
+						<div class="flex items-center overflow-hidden text-post text-muted-fg">
 							{isMobile ? (
 								<span class="group flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
 									{author.displayName.value && (
 										<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-											<span class="font-bold text-primary">{author.displayName.value}</span>
+											<span class="font-semibold text-primary">{author.displayName.value}</span>
 										</bdi>
 									)}
 
@@ -235,7 +235,7 @@ const Post = (props: PostProps) => {
 								>
 									{author.displayName.value && (
 										<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-											<span class="font-bold text-primary">{author.displayName.value}</span>
+											<span class="font-semibold text-primary">{author.displayName.value}</span>
 										</bdi>
 									)}
 
@@ -304,7 +304,7 @@ const Post = (props: PostProps) => {
 					{(() => {
 						if (props.interactive) {
 							return (
-								<div class="mt-3 flex text-muted-fg">
+								<div class="mt-3 flex text-action">
 									<div class="min-w-0 grow basis-0">
 										<ReplyAction post={post}>
 											{(disabled) => (
@@ -332,7 +332,7 @@ const Post = (props: PostProps) => {
 											<button
 												class={clsx([
 													`group flex max-w-full grow basis-0 items-end gap-0.5`,
-													viewer.repost.value && `text-green-600`,
+													viewer.repost.value && `text-positive`,
 												])}
 											>
 												<div class="-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
@@ -351,7 +351,7 @@ const Post = (props: PostProps) => {
 											onClick={() => updatePostLike(post, !viewer.like.value, getRepostVia(props.reason))}
 											class={clsx([
 												`group flex max-w-full grow basis-0 items-end gap-0.5`,
-												viewer.like.value && `is-active text-red-600`,
+												viewer.like.value && `is-active text-like`,
 											])}
 										>
 											<div class="-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
@@ -370,7 +370,7 @@ const Post = (props: PostProps) => {
 											onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
 											class={clsx([
 												`group -my-1.5 -ml-2 mr-2 flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-secondary/40`,
-												viewer.bookmarked.value && `is-active text-accent`,
+												viewer.bookmarked.value && `is-active text-link`,
 											])}
 										>
 											<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
@@ -396,7 +396,7 @@ const Post = (props: PostProps) => {
 						if (status === 'more') {
 							return <p class="mt-3 text-de text-muted-fg">Asked the feed to show more like this</p>;
 						} else if (status === 'failed') {
-							return <p class="mt-3 text-de text-red-500">Couldn't send your feedback to the feed</p>;
+							return <p class="mt-3 text-de text-negative">Couldn't send your feedback to the feed</p>;
 						}
 					})()}
 				</div>
@@ -435,7 +435,7 @@ const PostContent = ({ post, postPermalink, causes, ignoreMute }: PostContentPro
 
 					return (
 						<>
-							<div ref={content} class="line-clamp-[12] whitespace-pre-wrap break-words text-sm">
+							<div ref={content} class="line-clamp-[12] whitespace-pre-wrap break-words text-post">
 								<RichTextRenderer text={record.value.text} facets={record.value.facets} />
 							</div>
 
@@ -452,7 +452,7 @@ const PostContent = ({ post, postPermalink, causes, ignoreMute }: PostContentPro
 									});
 								}}
 								to={postPermalink}
-								class="text-sm text-accent hover:underline"
+								class="text-post text-link hover:underline"
 							>
 								Show more
 							</Link>

@@ -114,7 +114,7 @@ const FeedHeader = (props: FeedHeaderProps) => {
 							}}
 							class={/* @once */ BoxedIconButton()}
 						>
-							{isLiked() ? <FavoriteIcon class="text-red-500" /> : <FavoriteOutlinedIcon />}
+							{isLiked() ? <FavoriteIcon class="text-negative" /> : <FavoriteOutlinedIcon />}
 						</button>
 
 						<div class="grow"></div>

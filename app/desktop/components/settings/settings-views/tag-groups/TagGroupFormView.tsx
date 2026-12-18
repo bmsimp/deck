@@ -101,7 +101,7 @@ const TagGroupFormView = () => {
 				</div>
 
 				{error() && (
-					<p role="alert" class="text-de text-red-500">
+					<p role="alert" class="text-de text-negative">
 						{error()}
 					</p>
 				)}
@@ -137,7 +137,7 @@ const TagGroupFormView = () => {
 								}}
 								class={ListBoxItemInteractive}
 							>
-								<span class="font-medium text-red-400">Delete group</span>
+								<span class="font-medium text-negative">Delete group</span>
 							</button>
 						</div>
 					</div>

@@ -76,7 +76,7 @@ const PostLanguageAction = (props: PostLanguageActionProps) => {
 
 										<CheckIcon
 											class={clsx([
-												`text-base text-accent`,
+												`text-base text-link`,
 												(props.languages.length !== 1 || !props.languages.includes(code)) && `invisible`,
 											])}
 										/>
@@ -96,7 +96,7 @@ const PostLanguageAction = (props: PostLanguageActionProps) => {
 
 								<CheckIcon
 									class={clsx([
-										`text-base text-accent`,
+										`text-base text-link`,
 										props.languages.length < 2 &&
 											props.languages.every((code) => available.includes(code)) &&
 											`invisible`,

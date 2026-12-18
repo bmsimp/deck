@@ -41,7 +41,7 @@ const ReauthDialog = (props: ReauthDialogProps) => {
 				<div class={/* @once */ DialogBody({ padded: true, class: 'flex flex-col gap-2' })}>
 					{props.children}
 
-					{reauth.error && <p class="text-de text-red-500">{formatQueryError(reauth.error)}</p>}
+					{reauth.error && <p class="text-de text-negative">{formatQueryError(reauth.error)}</p>}
 				</div>
 
 				<div class={/* @once */ DialogActions()}>
