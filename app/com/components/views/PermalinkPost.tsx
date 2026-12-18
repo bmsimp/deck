@@ -130,7 +130,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					return null;
 				})()}
 
-				{post.embed.value && <Embed post={post} causes={causes()} large />}
+				{post.embed.value && <Embed post={post} causes={causes()} />}
 			</ContentWarning>
 
 			<div class="mb-3 flex flex-wrap gap-1.5 text-de text-primary/85 empty:hidden">

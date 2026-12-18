@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-// Rules decided in bmsimp/deck#131 that live only in CSS.
+// Rules decided in bmsimp/deck#131 (media) and bmsimp/deck#132 (records) that live only in CSS.
 
 const EMBEDS_CSS = fileURLToPath(new URL('../com/styles/embeds.css', import.meta.url));
 
@@ -47,5 +47,28 @@ describe('embeds.css', () => {
 		expect(strip).toMatch(/scroll-snap-type:\s*x mandatory;/);
 		expect(strip).toMatch(/height:\s*clamp\(180px, 62cqw, 260px\);/);
 		expect(strip).toMatch(/margin-right:\s*-15px;/);
+	});
+
+	it('measures a quote’s media on the quote’s own inner width', () => {
+		expect(rule('.record-quote-media')).toMatch(/container:\s*embed\s*\/\s*inline-size;/);
+	});
+
+	it('gives galleries in quotes a shorter strip that stays inside the card', () => {
+		const strip = rule('.record-quote-media .media-strip');
+
+		expect(strip).toMatch(/height:\s*clamp\(150px, 62cqw, 220px\);/);
+		expect(strip).toMatch(/margin-right:\s*0;/);
+		expect(strip).toMatch(/padding-right:\s*0;/);
+	});
+
+	it('clamps quote text at 6 lines when compact and 20 when wide', () => {
+		expect(rule('.record-quote-text')).toMatch(/-webkit-line-clamp:\s*6;/);
+
+		const wide = css.slice(css.indexOf('@container embed (min-width: 280px)'));
+		expect(wide).toMatch(/\.record-quote-text\s*\{[^}]*-webkit-line-clamp:\s*20;/);
+	});
+
+	it('colours placeholder labels and icons with --muted-fg', () => {
+		expect(rule('.record-placeholder')).toMatch(/color:\s*rgb\(var\(--muted-fg\)\);/);
 	});
 });

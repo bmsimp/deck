@@ -363,7 +363,7 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 
 						return (
 							// nice
-							<VirtualContainer estimateHeight={69.6} class="flex flex-col">
+							<VirtualContainer estimateHeight={69.6} class="embed-root flex flex-col">
 								<EmbedQuote
 									uid={uid()}
 									following={!!author.viewer.following.value}

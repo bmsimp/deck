@@ -1,27 +1,15 @@
-import { getCollectionId } from '~/api/utils/misc';
+import TrashIcon from 'lucide-solid/icons/trash';
+
+import { notFoundLabel } from './record-labels';
+import { RecordPlaceholder } from './record-parts';
 
 export interface EmbedRecordNotFoundProps {
-	/** Expected to be static */
-	type?: 'post' | 'feed' | 'list' | 'record';
+	/** Expected to be static. The record's URI, to say whether it was a post, feed or list. A post if left out. */
+	uri?: string;
 }
 
-const EmbedRecordNotFound = ({ type = 'record' }: EmbedRecordNotFoundProps) => {
-	return (
-		<div class="rounded-md border border-divider p-3">
-			<p class="text-sm text-muted-fg">This {type} is unavailable</p>
-		</div>
-	);
+const EmbedRecordNotFound = (props: EmbedRecordNotFoundProps) => {
+	return <RecordPlaceholder icon={TrashIcon} label={/* @once */ notFoundLabel(props.uri)} />;
 };
 
 export default EmbedRecordNotFound;
-
-const MAPPING: Record<string, EmbedRecordNotFoundProps['type']> = {
-	'app.bsky.feed.post': 'post',
-	'app.bsky.feed.generator': 'feed',
-	'app.bsky.graph.list': 'list',
-};
-
-export const getCollectionMapping = (uri: string): EmbedRecordNotFoundProps['type'] => {
-	const collection = getCollectionId(uri);
-	return MAPPING[collection];
-};

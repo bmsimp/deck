@@ -1841,7 +1841,13 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 				const causes = createMemo(() => moderatePost(data, getModerationOptions(props.uid)));
 
 				return (
-					<ContentWarning ui={getModerationUI(causes(), ContextContentList)} ignoreMute innerClass="mt-2">
+					<ContentWarning
+						ui={getModerationUI(causes(), ContextContentList)}
+						ignoreMute
+						outerClass="embed-root"
+						containerClass="embed-root"
+						innerClass="mt-2"
+					>
 						<EmbedQuoteContent
 							uid={props.uid}
 							// @ts-expect-error: only has what gets shown

@@ -50,7 +50,7 @@ const ThreadView = (props: ThreadViewProps) => {
 					if (err instanceof ClientResponseError && err.error === 'NotFound') {
 						return (
 							<div class="p-3">
-								<EmbedRecordNotFound type="post" />
+								<EmbedRecordNotFound />
 							</div>
 						);
 					}
@@ -78,7 +78,7 @@ const ThreadView = (props: ThreadViewProps) => {
 
 						return (
 							<div class="p-3">
-								<EmbedRecordNotFound type="post" />
+								<EmbedRecordNotFound />
 							</div>
 						);
 					}
@@ -151,7 +151,7 @@ const ThreadView = (props: ThreadViewProps) => {
 									if (type === 'app.bsky.feed.defs#notFoundPost') {
 										return (
 											<div class="p-3">
-												<EmbedRecordNotFound type="post" />
+												<EmbedRecordNotFound />
 											</div>
 										);
 									}

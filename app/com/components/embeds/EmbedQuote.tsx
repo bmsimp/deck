@@ -1,12 +1,7 @@
+import QuoteIcon from 'lucide-solid/icons/quote';
 import { type JSX } from 'solid-js';
 
-import type {
-	AppBskyEmbedImages,
-	AppBskyEmbedRecord,
-	AppBskyEmbedVideo,
-	AppBskyFeedDefs,
-	AppBskyFeedPost,
-} from '@atcute/bluesky';
+import type { AppBskyEmbedRecord, AppBskyFeedPost } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
 
 import {
@@ -18,8 +13,6 @@ import {
 import { decideQuote } from '~/api/moderation/entities/quote';
 import { getRecordId } from '~/api/utils/misc';
 
-import { clsx } from '~/utils/misc';
-
 import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
 import EditedMarker from '../EditedMarker';
@@ -30,9 +23,14 @@ import TimeAgo from '../TimeAgo';
 import VerificationBadge from '../VerificationBadge';
 import ContentWarning from '../moderation/ContentWarning';
 
-import EmbedImage from './EmbedImage';
-import EmbedVideo from './EmbedVideo';
-import { asGalleryView, galleryToImages } from './gallery';
+import MediaImages from './media/MediaImages';
+import MediaLink from './media/MediaLink';
+import MediaVideo from './media/MediaVideo';
+import { Badge, PlayButton } from './media/parts';
+import { type QuoteThumb, quoteParts } from './quote-parts';
+import { nestedQuoteLabel } from './record-labels';
+
+const quoteLink = Interactive({ variant: 'none', class: `record-link rounded-[12px]`, userSelect: true });
 
 type EmbeddedPostRecord = AppBskyEmbedRecord.ViewRecord;
 type PostRecord = AppBskyFeedPost.Main;
@@ -43,48 +41,51 @@ export interface EmbedQuoteProps {
 	record: EmbeddedPostRecord;
 	/** Whether the account follows the author, only needed if the record doesn't tell */
 	following?: boolean;
-	/** Whether it should show a large UI for image embeds */
-	large?: boolean;
 }
 
 export interface EmbedQuoteContentProps extends EmbedQuoteProps {
 	causes?: ModerationCause[];
 }
 
-const embedQuoteInteractive = Interactive({ variant: 'muted', class: `w-full rounded-md`, userSelect: true });
+/**
+ * Clicks and keys on the quoted post's media, players and links act on them,
+ * and don't reach the link to the quoted post around them.
+ */
+const keepInside = (ev: Event) => {
+	if ((ev.target as Element).closest('button, a, iframe, video')) {
+		ev.stopPropagation();
+	}
+};
 
+/**
+ * A quoted post on the shared card. Compact (under 280px of embed width): a
+ * smaller header and up to 6 lines beside a 64px thumbnail. Wide: up to 20
+ * lines with the media full width below, laid out by the quote's own width.
+ */
 export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: boolean) => {
 	const linking = useLinking();
 
 	return (() => {
 		const post = props.record;
 		const causes = props.causes;
-		const large = props.large;
 
 		const author = post.author;
 		const val = post.value as PostRecord;
 
 		const text = val.text.trim();
-		const embed = post.embeds?.[0];
-		const image = getPostImage(embed);
-		const video = getPostVideo(embed);
+		const parts = quoteParts(post.embeds?.[0]);
+		const { image, gallery, video, link, thumb, nested } = parts;
 
 		// The author opens a profile hover card; clicking it still opens the quoted post.
 		const hoverAttrs = interactive ? linking?.profileHoverAttrs?.(author.did) : undefined;
 
-		const shouldBlurMedia = (image || video) && causes && !!getModerationUI(causes, ContextContentMedia).b[0];
+		const mediaUI = causes && getModerationUI(causes, ContextContentMedia);
+		const visual = !!(image || video);
 
 		return (
-			<div
-				class={
-					/* @once */ clsx([
-						`overflow-hidden rounded-md border border-divider`,
-						interactive && `hover:bg-secondary/10`,
-					])
-				}
-			>
-				<div class="mx-3 mt-3 flex min-w-0 text-sm text-muted-fg">
-					<div {...hoverAttrs} class="relative mr-2 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+			<div class="embed-card record-quote">
+				<div class="record-quote-head">
+					<div {...hoverAttrs} class="record-quote-avatar">
 						<ProfileAvatar
 							uid={props.uid}
 							did={/* @once */ author.did}
@@ -95,25 +96,22 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 						<LiveRing uid={props.uid} did={/* @once */ author.did} status={/* @once */ author.status} />
 					</div>
 
-					<span
-						{...hoverAttrs}
-						class="flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left"
-					>
-						<bdi class="overflow-hidden text-ellipsis">
-							<span class="font-bold text-primary">{author.displayName || author.handle}</span>
-						</bdi>
-						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle}</span>
+					<bdi {...hoverAttrs} class="record-quote-name">
+						{/* @once */ author.displayName || author.handle}
+					</bdi>
+					<span {...hoverAttrs} class="record-quote-handle">
+						@{/* @once */ author.handle}
 					</span>
 
 					<VerificationBadge
 						uid={props.uid}
 						verification={/* @once */ author.verification}
-						class="ml-1 self-center"
+						class="shrink-0 self-center"
 					/>
 
-					<span class="px-1">·</span>
+					<span class="record-quote-meta">·</span>
 
-					<span class="whitespace-nowrap">
+					<span class="record-quote-meta">
 						<TimeAgo value={/* @once */ val.createdAt}>
 							{(relative, _absolute) => relative as unknown as JSX.Element}
 						</TimeAgo>
@@ -122,38 +120,49 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 					<EditedMarker editedAt={/* @once */ post.editedAt} />
 				</div>
 
-				{text ? (
-					<div class="flex items-start">
-						{!large ? (
-							image ? (
-								<div class="mb-3 ml-3 mt-2 grow basis-0">
-									<EmbedImage embed={image} blur={shouldBlurMedia} />
-								</div>
-							) : video ? (
-								<div class="mb-3 ml-3 mt-2 grow basis-0">
-									<EmbedVideo embed={video} blur={shouldBlurMedia} />
-								</div>
-							) : null
-						) : null}
-
-						<div class="mx-3 mb-3 mt-2 line-clamp-6 min-w-0 grow-4 basis-0 whitespace-pre-wrap break-words text-sm empty:hidden">
-							{text}
-						</div>
+				{(text || thumb) && (
+					<div class="record-quote-body">
+						{text && <div class="record-quote-text">{text}</div>}
+						{thumb && renderThumb(thumb, !!mediaUI?.b[0])}
 					</div>
-				) : (
-					<div class="mt-3"></div>
 				)}
 
-				{large || !text ? (
-					image ? (
-						<EmbedImage embed={image} borderless blur={shouldBlurMedia} />
-					) : video ? (
-						<EmbedVideo embed={video} borderless blur={shouldBlurMedia} />
-					) : null
-				) : null}
+				{(link || visual) && (
+					// Wraps the warning too, so that its Show button doesn't open the post either
+					<div onClick={keepInside} onKeyDown={keepInside} class="contents">
+						<ContentWarning
+							ui={mediaUI}
+							outerClass={`record-quote-media` + (visual ? ` is-visual` : ``)}
+							containerClass={`record-quote-media` + (visual ? ` is-visual` : ``)}
+							innerClass="flex flex-col gap-2"
+						>
+							{link && <MediaLink link={link} />}
+							{image && <MediaImages embed={image} gallery={gallery} />}
+							{video && <MediaVideo embed={video} />}
+						</ContentWarning>
+					</div>
+				)}
+
+				{nested && (
+					<p class="record-quote-nested">
+						<QuoteIcon />
+						<span>{/* @once */ nestedQuoteLabel(nested)}</span>
+					</p>
+				)}
 			</div>
 		);
 	}) as unknown as JSX.Element;
+};
+
+/** The compact layout's square: the first image with a +N count, or a video's poster */
+const renderThumb = (thumb: QuoteThumb, blurred: boolean) => {
+	return (
+		<div class="record-quote-thumb" classList={{ 'is-video': thumb.video, 'is-blurred': blurred }}>
+			{thumb.src && <img src={/* @once */ thumb.src} alt="" loading="lazy" />}
+			{thumb.video && <PlayButton />}
+			{thumb.more > 0 && <Badge label={`+${thumb.more}`} />}
+		</div>
+	);
 };
 
 const EmbedQuote = (props: EmbedQuoteProps) => {
@@ -165,10 +174,7 @@ const EmbedQuote = (props: EmbedQuoteProps) => {
 
 		return (
 			<ContentWarning ui={getModerationUI(causes, ContextContentList)} innerClass="mt-2">
-				<Link
-					to={{ type: LINK_POST, actor: author.did, rkey: getRecordId(post.uri) }}
-					class={embedQuoteInteractive}
-				>
+				<Link to={{ type: LINK_POST, actor: author.did, rkey: getRecordId(post.uri) }} class={quoteLink}>
 					{/* @once */ EmbedQuoteContent({ ...props, causes }, true)}
 				</Link>
 			</ContentWarning>
@@ -177,33 +183,3 @@ const EmbedQuote = (props: EmbedQuoteProps) => {
 };
 
 export default EmbedQuote;
-
-const getPostImage = (embed: AppBskyFeedDefs.PostView['embed']): AppBskyEmbedImages.View | undefined => {
-	if (embed) {
-		const gallery = asGalleryView(embed);
-		if (gallery) {
-			const view = galleryToImages(gallery);
-			return view.images.length > 0 ? view : undefined;
-		}
-
-		if (embed.$type === 'app.bsky.embed.images#view') {
-			return embed;
-		}
-
-		if (embed.$type === 'app.bsky.embed.recordWithMedia#view') {
-			return getPostImage(embed.media);
-		}
-	}
-};
-
-const getPostVideo = (embed: AppBskyFeedDefs.PostView['embed']): AppBskyEmbedVideo.View | undefined => {
-	if (embed) {
-		if (embed.$type === 'app.bsky.embed.video#view') {
-			return embed;
-		}
-
-		if (embed.$type === 'app.bsky.embed.recordWithMedia#view') {
-			return getPostVideo(embed.media);
-		}
-	}
-};
