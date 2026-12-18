@@ -219,7 +219,7 @@ export const applyTimelineUpdate = (
 
 	let newer: AppBskyFeedDefs.FeedViewPost[];
 
-	if (update.since !== undefined && update.cursor === update.since) {
+	if (update.since !== undefined && update.since === first.startCursor && update.cursor === update.since) {
 		// The server went all the way down to the top post, which it leaves out
 		newer = feed;
 	} else if (knownTop === undefined) {

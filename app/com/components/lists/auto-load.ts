@@ -17,9 +17,9 @@ import { findScrollParent, holdScrollPosition, isNearTop } from '~/utils/scroll'
 import { getTimelineQueryMeta } from '../../globals/shared';
 
 /** How often a column checks for new posts while the page is visible */
-export const AUTO_LOAD_INTERVAL = 30_000;
+const AUTO_LOAD_INTERVAL = 30_000;
 /** ... and while it's hidden */
-export const AUTO_LOAD_HIDDEN_INTERVAL = 5 * 60_000;
+const AUTO_LOAD_HIDDEN_INTERVAL = 5 * 60_000;
 
 type TimelineKey = ReturnType<typeof getTimelineKey>;
 
@@ -144,12 +144,12 @@ export const createTimelineAutoLoad = (opts: TimelineAutoLoadOptions): void => {
 		};
 
 		const container = opts.container();
-		scroller = container && findScrollParent(container);
+		const scrollTarget = (scroller = container && findScrollParent(container));
 
 		const entry = { key, check };
 		checks.add(entry);
 
-		scroller?.addEventListener('scroll', onScroll, { passive: true });
+		scrollTarget?.addEventListener('scroll', onScroll, { passive: true });
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		schedule();
 
@@ -158,7 +158,7 @@ export const createTimelineAutoLoad = (opts: TimelineAutoLoadOptions): void => {
 			clearTimeout(timer);
 			controller?.abort();
 
-			scroller?.removeEventListener('scroll', onScroll);
+			scrollTarget?.removeEventListener('scroll', onScroll);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 		});
 	});

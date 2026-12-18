@@ -224,6 +224,23 @@ describe('auto-load', () => {
 			expect(server.requests).toEqual([[method, expect.objectContaining({ since: 'start 2' })]]);
 		});
 
+		it('looks for the top post when the column changed during the check', async () => {
+			const data = await open(timeline, ['top', 'old'], 'start 1');
+
+			server.feed = posts('new');
+			server.cursor = 'start 1';
+			server.startCursor = 'start 2';
+			const update = await fetchTimelineUpdate(getTimelineKey(UID, timeline), data, {
+				signal: new AbortController().signal,
+				meta: undefined,
+			});
+
+			// Meanwhile the column started over from a fresh page, which has the new post
+			const fresh = await open(timeline, ['new', 'top', 'old'], 'start 2');
+
+			expect(applyTimelineUpdate(fresh, update)).toEqual({ type: 'none' });
+		});
+
 		it('finds a gap when there were more new posts than a page', async () => {
 			const data = await open(timeline, ['top'], 'start 1');
 			const change = await check(
