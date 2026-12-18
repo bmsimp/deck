@@ -64,6 +64,10 @@ _Avoid_: Starter list, follow pack
 A card with someone's profile that floats over the deck while the mouse rests on a link to them. It loads, and follows, as the account of the column the link is in.
 _Avoid_: Profile preview, popover
 
+**Orphan list member**:
+A `listitem` record in a list owner's repo that the AppView's `getList` doesn't return, usually because the account is gone (deactivated, suspended or deleted). If the AppView still returns a profile for it, it isn't an orphan. Pruning deletes these records.
+_Avoid_: Dead member, stale list item
+
 ### Feeds
 
 **Saved feed**:
