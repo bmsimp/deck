@@ -168,13 +168,13 @@ const VersionText = (props: { segments: EditHistorySegment[] }) => {
 		const to = feature && getFacetLinking(feature, linkText ?? text);
 
 		let node: JSX.Element = to
-			? linking.render({ to, children: text, class: 'text-accent hover:underline' })
+			? linking.render({ to, children: text, class: 'text-link hover:underline' })
 			: text;
 
 		// Underlined or struck through, so that it doesn't rest on color alone, and named for screen readers
 		if (added) {
 			node = (
-				<ins class="rounded-sm bg-green-500/20 underline decoration-green-600 decoration-2">
+				<ins class="rounded-sm bg-positive/20 underline decoration-positive decoration-2">
 					<span class="sr-only">added: </span>
 					{node}
 				</ins>
@@ -183,7 +183,7 @@ const VersionText = (props: { segments: EditHistorySegment[] }) => {
 
 		if (removed) {
 			node = (
-				<del class="rounded-sm bg-red-500/20 line-through decoration-red-600 decoration-2">
+				<del class="rounded-sm bg-negative/20 line-through decoration-negative decoration-2">
 					<span class="sr-only">removed: </span>
 					{node}
 				</del>

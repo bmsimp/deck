@@ -85,7 +85,7 @@ const renderUnsupportedEmbed = (post: SignalizedPost) => {
 		<div class="rounded-md border border-divider p-3">
 			<p class="text-sm text-muted-fg">
 				{`This post contains media that can't be shown here. `}
-				<a href={url} target="_blank" rel="noopener noreferrer nofollow" class="text-accent hover:underline">
+				<a href={url} target="_blank" rel="noopener noreferrer nofollow" class="text-link hover:underline">
 					Open on bsky.app
 				</a>
 			</p>

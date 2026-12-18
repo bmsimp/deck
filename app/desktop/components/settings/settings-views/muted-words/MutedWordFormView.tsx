@@ -165,7 +165,7 @@ const MutedWordFormView = () => {
 					/>
 
 					<Show when={invalid()}>
-						<p id="muted-word-error" role="alert" class="text-de text-red-600 dark:text-red-400">
+						<p id="muted-word-error" role="alert" class="text-de text-negative">
 							Enter a word, phrase or tag to mute.
 						</p>
 					</Show>
@@ -251,7 +251,7 @@ const MutedWordFormView = () => {
 								}}
 								class={ListBoxItemInteractive}
 							>
-								<span class="font-medium text-red-400">Remove muted word</span>
+								<span class="font-medium text-negative">Remove muted word</span>
 							</button>
 						</div>
 					</div>

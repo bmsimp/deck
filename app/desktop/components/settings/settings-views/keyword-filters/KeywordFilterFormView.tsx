@@ -202,7 +202,7 @@ const KeywordFilterFormView = () => {
 										type="text"
 										required
 										placeholder="A phrase, word, or tag..."
-										class="grow rounded bg-transparent px-2 py-1.5 text-sm text-primary outline-2 outline-accent outline-none placeholder:text-muted-fg focus:outline"
+										class="grow rounded bg-transparent px-2 py-1.5 text-sm text-primary outline-2 outline-link outline-none placeholder:text-muted-fg focus:outline"
 									/>
 
 									<div class="flex">
@@ -213,7 +213,7 @@ const KeywordFilterFormView = () => {
 											onClick={() => setWhole(!whole())}
 											class={/* @once */ IconButton()}
 										>
-											<FormatLetterMatchesIcon class={!whole() ? `text-muted-fg` : `text-accent`} />
+											<FormatLetterMatchesIcon class={!whole() ? `text-muted-fg` : `text-link`} />
 										</button>
 										<button
 											type="button"
@@ -274,7 +274,7 @@ const KeywordFilterFormView = () => {
 								}}
 								class={ListBoxItemInteractive}
 							>
-								<span class="font-medium text-red-400">Delete filter</span>
+								<span class="font-medium text-negative">Delete filter</span>
 							</button>
 						</div>
 					</div>

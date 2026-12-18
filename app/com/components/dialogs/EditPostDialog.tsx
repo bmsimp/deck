@@ -112,7 +112,7 @@ const EditPostDialog = (props: EditPostDialogProps) => {
 					<span
 						class={
 							'text-xs' +
-							(length() > MAX_POST_LENGTH ? ' font-bold text-red-500' : ' font-normal text-muted-fg')
+							(length() > MAX_POST_LENGTH ? ' font-bold text-negative' : ' font-normal text-muted-fg')
 						}
 					>
 						{formatLong(length())}/{/* @once */ formatLong(MAX_POST_LENGTH)}
@@ -205,7 +205,7 @@ const EditPostDialog = (props: EditPostDialogProps) => {
 				const $note = note();
 				if ($note) {
 					return (
-						<p role="status" class="text-sm text-red-600 dark:text-red-400">
+						<p role="status" class="text-sm text-negative">
 							{$note}
 						</p>
 					);

@@ -145,7 +145,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 
 				<PostContent post={post} permalink={postPermalink} causes={causes} />
 
-				<div class="-ml-1 mt-1.5 flex items-center gap-1 text-muted-fg">
+				<div class="-ml-1 mt-1.5 flex items-center gap-1 text-action">
 					<ReplyAction post={post}>
 						{(disabled) => (
 							<button class="group flex max-w-full items-center gap-0.5">
@@ -168,7 +168,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						<button
 							class={clsx([
 								`group flex max-w-full basis-0 items-center gap-0.5`,
-								viewer.repost.value && `text-green-600`,
+								viewer.repost.value && `text-positive`,
 							])}
 						>
 							<div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
@@ -185,7 +185,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						onClick={() => updatePostLike(post, !post.viewer.like.value)}
 						class={clsx([
 							`group flex max-w-full basis-0 items-center gap-0.5`,
-							viewer.like.value && `is-active text-red-600`,
+							viewer.like.value && `is-active text-like`,
 						])}
 					>
 						<div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
@@ -202,7 +202,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 						onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
 						class={clsx([
 							`group flex h-6 w-6 items-center justify-center rounded-full text-base hover:bg-secondary/40`,
-							viewer.bookmarked.value && `is-active text-accent`,
+							viewer.bookmarked.value && `is-active text-link`,
 						])}
 					>
 						<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
@@ -263,7 +263,7 @@ const PostContent = ({ post, permalink, causes }: PostContentProps) => {
 									});
 								}}
 								to={permalink}
-								class="text-sm text-accent hover:underline"
+								class="text-sm text-link hover:underline"
 							>
 								Show more
 							</Link>

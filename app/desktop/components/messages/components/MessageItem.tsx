@@ -132,7 +132,7 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 			<Show when={channel.getReactionError(item)}>
 				<p
 					class={
-						`mt-1.5 text-xs text-red-500` + (isSender ? ` text-right` : ``) + (isAttributed ? ` pl-10` : ``)
+						`mt-1.5 text-xs text-negative` + (isSender ? ` text-right` : ``) + (isAttributed ? ` pl-10` : ``)
 					}
 				>
 					{channel.getReactionError(item)}
@@ -141,15 +141,15 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 
 			{failure ? (
 				<div class="mt-1.5 text-right text-xs text-muted-fg">
-					<span class="text-red-500">
+					<span class="text-negative">
 						{failure.isReplyTargetGone ? `The message you replied to is gone` : `Failed to send`}
 					</span>
 					<span class="px-1">·</span>
-					<button onClick={failure.retry} class="text-accent hover:underline">
+					<button onClick={failure.retry} class="text-link hover:underline">
 						{failure.isReplyTargetGone ? `Send without reply` : `Retry`}
 					</button>
 					<span class="px-1">·</span>
-					<button onClick={failure.remove} class="text-accent hover:underline">
+					<button onClick={failure.remove} class="text-link hover:underline">
 						Delete message
 					</button>
 				</div>

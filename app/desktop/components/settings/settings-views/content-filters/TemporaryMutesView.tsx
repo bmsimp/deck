@@ -142,7 +142,7 @@ const TemporaryMutesView = () => {
 												'grid h-9 w-9 place-items-center rounded-full border border-input text-xl outline-2 outline-primary focus-visible:outline disabled:pointer-events-none' +
 												(!muted.value
 													? ' hover:bg-secondary/40'
-													: ' text-red-500 hover:bg-red-500/20 dark:hover:bg-red-500/10')
+													: ' text-negative hover:bg-negative/20 dark:hover:bg-negative/10')
 											}
 										>
 											{(() => {

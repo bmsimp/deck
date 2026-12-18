@@ -123,7 +123,7 @@ const ChannelItem = (props: ChannelItemProps) => {
 					{item.unread.value && (
 						<div
 							class={
-								`h-1.5 w-1.5 shrink-0 rounded-full` + (!item.muted.value ? ` bg-accent` : ` bg-secondary`)
+								`h-1.5 w-1.5 shrink-0 rounded-full` + (!item.muted.value ? ` bg-link` : ` bg-secondary`)
 							}
 						></div>
 					)}

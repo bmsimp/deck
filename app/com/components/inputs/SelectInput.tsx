@@ -23,7 +23,7 @@ const SelectInput = <T extends string>(props: SelectInputProps<T>) => {
 					const target = ev.target;
 					onChange(target.value);
 				}}
-				class="h-9 w-full appearance-none rounded-md border border-input bg-background px-3 pr-8 text-sm text-primary outline-2 -outline-offset-1 outline-accent outline-none focus:outline"
+				class="h-9 w-full appearance-none rounded-md border border-input bg-background px-3 pr-8 text-sm text-primary outline-2 -outline-offset-1 outline-link outline-none focus:outline"
 			>
 				{props.options.map((item) => (item ? <option value={item.value}>{item.label}</option> : null))}
 			</select>

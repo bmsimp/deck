@@ -337,7 +337,7 @@ const AddProfileInListDialog = (props: AddProfileInListDialogProps) => {
 											<p class="text-sm text-muted-fg">{renderListPurpose(list.purpose.value)}</p>
 										</div>
 
-										<CheckIcon class={clsx([`text-xl text-accent`, index() === -1 && `invisible`])} />
+										<CheckIcon class={clsx([`text-xl text-link`, index() === -1 && `invisible`])} />
 									</button>
 								);
 							}}

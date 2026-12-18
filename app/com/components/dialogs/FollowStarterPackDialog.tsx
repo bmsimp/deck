@@ -98,7 +98,7 @@ const FollowStarterPackDialog = (props: FollowStarterPackDialogProps) => {
 	);
 
 	const renderError = (error: unknown) => (
-		<p role="alert" class="text-sm text-red-600 dark:text-red-400">
+		<p role="alert" class="text-sm text-negative">
 			That didn't work: {formatQueryError(error)}
 		</p>
 	);
@@ -171,7 +171,7 @@ const FollowStarterPackDialog = (props: FollowStarterPackDialogProps) => {
 									class="h-1 w-full overflow-hidden rounded bg-muted"
 								>
 									<div
-										class="h-full bg-accent"
+										class="h-full bg-link"
 										style={{ width: `${(progress().followed / progress().total) * 100}%` }}
 									></div>
 								</div>

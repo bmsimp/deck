@@ -114,7 +114,7 @@ const ImportSettingsView = () => {
 					</Show>
 
 					<Show when={backup.error}>
-						{(err) => <p class="text-de text-red-600 dark:text-red-400 whitespace-pre-wrap">{'' + err()}</p>}
+						{(err) => <p class="text-de text-negative whitespace-pre-wrap">{'' + err()}</p>}
 					</Show>
 				</div>
 			</div>

@@ -139,9 +139,9 @@ const VideoDetailsDialog = ({ video, language = 'en' }: VideoDetailsDialogProps)
 						</For>
 
 						{hasDuplicates() && (
-							<p class="text-de text-red-500">Choose a different language for each caption file.</p>
+							<p class="text-de text-negative">Choose a different language for each caption file.</p>
 						)}
-						{error() && <p class="text-de text-red-500">{error()}</p>}
+						{error() && <p class="text-de text-negative">{error()}</p>}
 
 						<input
 							ref={fileInputRef}

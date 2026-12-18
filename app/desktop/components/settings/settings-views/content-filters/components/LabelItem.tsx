@@ -122,7 +122,7 @@ const LabelItemFlyout = (props: LabelItemFlyoutProps) => {
 							<span class="grow">{renderValueDef(def, value)}</span>
 
 							<CheckIcon
-								class={clsx([MenuItemIcon(), 'text-accent', value !== props.value && `invisible`])}
+								class={clsx([MenuItemIcon(), 'text-link', value !== props.value && `invisible`])}
 							/>
 						</button>
 					);

@@ -50,15 +50,15 @@ const MAX_AVATARS = 5;
 type GroupedNotificationSlice = NoticeNotificationSlice | SubjectNotificationSlice;
 
 const ICON_MAP: Record<GroupedNotificationSlice['type'], { component: typeof PersonIcon; class: string }> = {
-	follow: { component: PersonIcon, class: 'text-accent' },
-	like: { component: FavoriteIcon, class: 'text-red-600' },
-	repost: { component: RepeatIcon, class: 'text-green-600' },
-	'like-via-repost': { component: FavoriteIcon, class: 'text-red-600' },
-	'repost-via-repost': { component: RepeatIcon, class: 'text-green-600' },
-	'starterpack-joined': { component: PeopleIcon, class: 'text-accent' },
-	verified: { component: AccountCheckIcon, class: 'text-accent' },
+	follow: { component: PersonIcon, class: 'text-link' },
+	like: { component: FavoriteIcon, class: 'text-like' },
+	repost: { component: RepeatIcon, class: 'text-positive' },
+	'like-via-repost': { component: FavoriteIcon, class: 'text-like' },
+	'repost-via-repost': { component: RepeatIcon, class: 'text-positive' },
+	'starterpack-joined': { component: PeopleIcon, class: 'text-link' },
+	verified: { component: AccountCheckIcon, class: 'text-link' },
 	unverified: { component: PersonOffIcon, class: 'text-muted-fg' },
-	'contact-match': { component: PersonAddIcon, class: 'text-accent' },
+	'contact-match': { component: PersonAddIcon, class: 'text-link' },
 };
 
 const isPostSlice = (data: NotificationSlice): data is PostNotificationSlice => {
@@ -145,7 +145,7 @@ const Notification = (props: NotificationProps) => {
 
 					return (
 						<div class="relative flex gap-3 border-b border-divider px-4 py-3">
-							{!read && <div class="absolute bottom-0 left-0 top-0 w-1 bg-accent/60"></div>}
+							{!read && <div class="absolute bottom-0 left-0 top-0 w-1 bg-link/60"></div>}
 
 							<div class="flex w-9 shrink-0 flex-col items-end gap-3">
 								<div class="grid h-7.5 w-7.5 place-items-center">

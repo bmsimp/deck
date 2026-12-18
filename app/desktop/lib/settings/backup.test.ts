@@ -21,11 +21,13 @@ const tagGroups = [
 ];
 
 const preferences = {
-	$version: 14,
+	$version: 15,
 	onboarding: false,
 	decks: [],
 	ui: {
 		theme: 'auto',
+		darkTheme: 'dim',
+		accent: 'bluesky',
 		defaultPaneSize: PaneSize.MEDIUM,
 		profileMediaGrid: true,
 		threadedReplies: false,
@@ -61,7 +63,7 @@ describe('hashtag groups in a settings backup', () => {
 	it('come back after an export and import', () => {
 		const imported = importFile(exportFile());
 
-		expect(imported.$version).toBe(14);
+		expect(imported.$version).toBe(15);
 		expect(imported.composer).toEqual({ tagGroups });
 	});
 

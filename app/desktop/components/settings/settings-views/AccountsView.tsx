@@ -56,7 +56,7 @@ const AccountsView = () => {
 				</button>
 			</div>
 			<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
-				{reauthMutation.error && <p class="text-de text-red-500">{formatQueryError(reauthMutation.error)}</p>}
+				{reauthMutation.error && <p class="text-de text-negative">{formatQueryError(reauthMutation.error)}</p>}
 
 				{multiagent.accounts.length === 0 ? (
 					<div class="text-center text-sm text-muted-fg">No accounts added.</div>
@@ -87,7 +87,7 @@ const AccountsView = () => {
 											)}
 
 											{account.kind === 'oauth' && account.reauth && (
-												<p class="text-de text-red-500">Session expired, sign in again</p>
+												<p class="text-de text-negative">Session expired, sign in again</p>
 											)}
 
 											{account.kind === 'oauth' && !account.chat && (

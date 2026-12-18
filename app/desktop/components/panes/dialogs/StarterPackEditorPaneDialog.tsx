@@ -295,7 +295,7 @@ const StarterPackEditor = (
 
 					if (error) {
 						return (
-							<div title={formatQueryError(error)} class="shrink-0 bg-red-500 px-4 py-3 text-sm text-white">
+							<div title={formatQueryError(error)} class="shrink-0 bg-danger px-4 py-3 text-sm text-white">
 								{saveMutation.error
 									? `Couldn't save the starter pack. Your changes are still here, try saving again.`
 									: `Couldn't delete the starter pack, try again.`}
@@ -414,7 +414,7 @@ const StarterPackEditor = (
 							class={
 								/* @once */ Interactive({
 									variant: 'danger',
-									class: `mt-6 border-t border-divider p-4 text-sm text-red-500 disabled:opacity-50`,
+									class: `mt-6 border-t border-divider p-4 text-sm text-negative disabled:opacity-50`,
 								})
 							}
 						>
@@ -431,7 +431,7 @@ const LengthCounter = (props: { length: number; max: number }) => (
 	<span
 		class={clsx([
 			`text-xs`,
-			props.length <= props.max ? `font-normal text-muted-fg` : `font-bold text-red-500`,
+			props.length <= props.max ? `font-normal text-muted-fg` : `font-bold text-negative`,
 		])}
 	>
 		{props.length}/{props.max}

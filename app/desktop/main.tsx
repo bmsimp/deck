@@ -20,26 +20,23 @@ import ComposerContextProvider from './components/composer/ComposerContextProvid
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
 import { queryClient } from './globals/query';
 import { preferences } from './globals/settings';
+import { resolveTheme } from './lib/theme';
 
 import './styles/tailwind.css';
 
 import('./lib/scheduled');
 
 const App = () => {
+	const systemIsDark = useMediaQuery('(prefers-color-scheme: dark)');
+
 	createEffect(() => {
-		const theme = preferences.ui.theme;
+		const { palette, accent, isDark } = resolveTheme(preferences.ui, systemIsDark());
 
-		const cl = document.documentElement.classList;
+		const root = document.documentElement;
 
-		if (theme === 'auto') {
-			const isDark = useMediaQuery('(prefers-color-scheme: dark)');
-
-			createEffect(() => {
-				cl.toggle('is-dark', isDark());
-			});
-		} else {
-			cl.toggle('is-dark', theme === 'dark');
-		}
+		root.dataset.theme = palette;
+		root.dataset.accent = accent;
+		root.classList.toggle('is-dark', isDark);
 	});
 
 	return (

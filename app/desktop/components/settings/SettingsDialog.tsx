@@ -107,7 +107,7 @@ const SettingsDialog = ({ initialViews }: SettingsDialogProps) => {
 								<a
 									target="_blank"
 									href="https://mary.my.id/donate"
-									class="text-sm text-accent hover:underline"
+									class="text-sm text-link hover:underline"
 								>
 									Donate
 								</a>

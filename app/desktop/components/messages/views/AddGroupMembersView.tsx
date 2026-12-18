@@ -118,7 +118,7 @@ const AddGroupMembersView = ({ id }: ViewParams<ViewKind.ADD_GROUP_MEMBERS>) => 
 					</p>
 
 					<Show when={error()}>
-						<p class="text-de text-red-500">{error()}</p>
+						<p class="text-de text-negative">{error()}</p>
 					</Show>
 				</div>
 

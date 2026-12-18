@@ -31,7 +31,7 @@ const LiveStreamCard = (props: LiveStreamCardProps) => {
 		return (
 			<div class="flex flex-col gap-2">
 				<p class="flex items-center gap-2 text-sm font-medium">
-					<span class="rounded bg-red-600 px-1 text-xs font-bold text-white">LIVE</span>
+					<span class="rounded bg-danger px-1 text-xs font-bold text-white">LIVE</span>
 					<span>Streaming now</span>
 				</p>
 				<EmbedLink link={link} interactive />

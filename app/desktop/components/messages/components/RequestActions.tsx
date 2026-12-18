@@ -110,7 +110,7 @@ const RequestActions = () => {
 			</fieldset>
 
 			<Show when={error()}>
-				<p class="mt-2 text-de text-red-500">{error()}</p>
+				<p class="mt-2 text-de text-negative">{error()}</p>
 			</Show>
 		</div>
 	);

@@ -77,7 +77,7 @@ const ImageAltDialog = (props: ImageAltDialogProps) => {
 							<span
 								class={
 									'text-xs' +
-									(length() > MAX_ALT_LENGTH ? ' font-bold text-red-500' : ' font-normal text-muted-fg')
+									(length() > MAX_ALT_LENGTH ? ' font-bold text-negative' : ' font-normal text-muted-fg')
 								}
 							>
 								{formatLong(length())}/{/* @once */ formatLong(MAX_ALT_LENGTH)}

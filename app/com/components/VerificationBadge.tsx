@@ -35,7 +35,7 @@ const VerificationBadge = (props: VerificationBadgeProps) => {
 
 		const Icon = kind === 'verifier' ? VerifiedIcon : CheckCircleIcon;
 		const title = VERIFICATION_BADGE_LABELS[kind];
-		const className = clsx([`shrink-0 text-accent`, props.class]);
+		const className = clsx([`shrink-0 text-link`, props.class]);
 
 		if (!props.interactive) {
 			return (

@@ -20,13 +20,13 @@ const AppearanceView = () => {
 
 					<div class={ListBox}>
 						<SelectionItem<typeof ui.theme>
-							title="Application theme"
+							title="Color mode"
 							value={ui.theme}
 							onChange={(next) => (ui.theme = next)}
 							options={[
 								{
 									value: 'auto',
-									label: `System default`,
+									label: `System`,
 								},
 								{
 									value: 'light',
@@ -35,6 +35,54 @@ const AppearanceView = () => {
 								{
 									value: 'dark',
 									label: `Dark`,
+								},
+							]}
+						/>
+
+						<SelectionItem<typeof ui.darkTheme>
+							title="Dark theme"
+							value={ui.darkTheme}
+							onChange={(next) => (ui.darkTheme = next)}
+							options={[
+								{
+									value: 'dim',
+									label: `Dim`,
+								},
+								{
+									value: 'dark',
+									label: `Dark`,
+								},
+							]}
+						/>
+
+						<SelectionItem<typeof ui.accent>
+							title="Accent"
+							value={ui.accent}
+							onChange={(next) => (ui.accent = next)}
+							options={[
+								{
+									value: 'bluesky',
+									label: `Bluesky blue`,
+								},
+								{
+									value: 'classic',
+									label: `Classic blue`,
+								},
+								{
+									value: 'violet',
+									label: `Violet`,
+								},
+								{
+									value: 'green',
+									label: `Green`,
+								},
+								{
+									value: 'orange',
+									label: `Orange`,
+								},
+								{
+									value: 'pink',
+									label: `Pink`,
 								},
 							]}
 						/>
