@@ -14,7 +14,7 @@
 }
 
 /*
- * Shared card: links here, record embeds (quotes, feeds, lists) next. Radius
+ * Shared card: link cards and record embeds (quotes, feeds, lists). Radius
  * 12, a 1px divider border that gets stronger under the pointer, no fill.
  * Padding is up to the content: record cards use 12px.
  */
@@ -280,6 +280,288 @@
 	scroll-snap-align: start;
 }
 
+/*
+ * ---- Record embeds: quotes, feeds, lists, starter packs ----
+ * Decided in bmsimp/deck#132 (variant D). Compact below 280px of embed width,
+ * Bluesky's layout above it, on the shared card.
+ */
+
+.record-link {
+	display: block;
+	width: 100%;
+	text-align: left;
+}
+
+/* Only one of these shows: wide-only blocks, compact-only text */
+.record-wide-only {
+	display: none;
+}
+
+.record-byline {
+	overflow: hidden;
+	color: rgb(var(--muted-fg));
+	font-size: 13.1px;
+	line-height: 18px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* ---- Quote posts ---- */
+
+.record-quote {
+	padding: 10px 12px;
+}
+.record-quote-head {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	font-size: 13.1px;
+	line-height: 18px;
+	white-space: nowrap;
+}
+.record-quote-avatar {
+	position: relative;
+	flex-shrink: 0;
+	width: 16px;
+	height: 16px;
+	margin-right: 2px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: rgb(var(--muted));
+}
+.record-quote-name {
+	flex-shrink: 0;
+	max-width: 70%;
+	overflow: hidden;
+	color: rgb(var(--primary));
+	font-weight: 600;
+	text-overflow: ellipsis;
+}
+/* The handle gives way first */
+.record-quote-handle {
+	flex-shrink: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.record-quote-handle,
+.record-quote-meta {
+	color: rgb(var(--muted-fg));
+}
+.record-quote-meta {
+	flex-shrink: 0;
+}
+.record-quote-text {
+	display: -webkit-box;
+	margin-top: 4px;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 6;
+	overflow-wrap: anywhere;
+	font-size: 15px;
+	line-height: 20px;
+	white-space: pre-wrap;
+}
+
+/* Compact: the text beside a 64px square of the quoted post's first image or video */
+.record-quote-body {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin-top: 4px;
+}
+.record-quote-body .record-quote-text {
+	flex: 1;
+	min-width: 0;
+	margin-top: 0;
+}
+.record-quote-thumb {
+	position: relative;
+	flex-shrink: 0;
+	width: 64px;
+	height: 64px;
+	margin-left: auto;
+	overflow: hidden;
+	border-radius: 8px;
+	background: rgb(var(--muted));
+}
+.record-quote-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.record-quote-thumb.is-video {
+	background: #000;
+}
+.record-quote-thumb.is-blurred img {
+	filter: blur(8px);
+	transform: scale(1.25);
+}
+.record-quote-thumb .media-badge {
+	right: 3px;
+	bottom: 3px;
+	padding: 2px 4px;
+	font-size: 10px;
+	letter-spacing: 0;
+}
+.record-quote-thumb .media-play {
+	position: absolute;
+	inset: 0;
+	width: 28px;
+	height: 28px;
+	margin: auto;
+}
+.record-quote-thumb .media-play svg {
+	width: 14px;
+	height: 14px;
+	margin-left: 1px;
+}
+
+/* The quoted post's media and link card, laid out by the quote's own inner width */
+.record-quote-media {
+	container: embed / inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 8px;
+}
+/* Compact shows images and video as the thumbnail instead */
+.record-quote-media.is-visual {
+	display: none;
+}
+.record-quote-media .media-strip {
+	height: clamp(150px, 62cqw, 220px);
+	margin-right: 0;
+	padding-right: 0;
+}
+
+/* "Quoting @handle", when the quoted post quotes something */
+.record-quote-nested {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 6px;
+	color: rgb(var(--muted-fg));
+	font-size: 13.1px;
+	line-height: 18px;
+}
+.record-quote-nested svg {
+	flex-shrink: 0;
+	width: 13px;
+	height: 13px;
+}
+.record-quote-nested span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* ---- Feed, list and starter pack rows ---- */
+
+.record-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 12px;
+}
+.record-row-text {
+	min-width: 0;
+}
+.record-row-title {
+	overflow: hidden;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 20px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.record-row-avatar {
+	flex-shrink: 0;
+	width: 36px;
+	height: 36px;
+	border-radius: 6px;
+	background: rgb(var(--muted));
+	object-fit: cover;
+}
+
+/* Deck's own starter pack mark: an accent square with Lucide's users icon */
+.record-sp-mark {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 6px;
+	background: rgb(var(--accent));
+	color: #fff;
+}
+.record-sp-mark svg {
+	width: 20px;
+	height: 20px;
+}
+.record-sp-og {
+	display: none;
+	width: 100%;
+	aspect-ratio: 1200 / 630;
+	border-bottom: 1px solid rgb(var(--divider));
+	background: rgb(var(--muted));
+	object-fit: cover;
+}
+.record-sp-desc {
+	display: none;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	color: rgb(var(--secondary-fg));
+	overflow-wrap: anywhere;
+	font-size: 13.1px;
+	line-height: 18px;
+	white-space: pre-wrap;
+}
+
+/*
+ * ---- Placeholders: blocked, deleted, detached ----
+ * The same in every width. The icons carry meaning, so they and the label use
+ * --muted-fg (bmsimp/deck#136).
+ */
+.record-placeholder {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px;
+	color: rgb(var(--muted-fg));
+	font-size: 13.1px;
+	line-height: 18px;
+}
+/* Not a link itself, so no hover border */
+.record-placeholder.embed-card:hover {
+	border-color: rgb(var(--divider));
+}
+.record-placeholder > svg {
+	flex-shrink: 0;
+	width: 15px;
+	height: 15px;
+}
+.record-placeholder-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.record-placeholder-view {
+	flex-shrink: 0;
+	margin-left: auto;
+	padding: 2px 10px;
+	border-radius: 999px;
+	color: rgb(var(--link));
+	font-weight: 500;
+	cursor: pointer;
+}
+.record-placeholder-view:hover {
+	background: rgb(var(--muted));
+}
+
 /* ---- Wide (Bluesky) layout ---- */
 
 @container embed (min-width: 280px) {
@@ -350,5 +632,83 @@
 	/* No cap at 240px: up to the full width, still never taller than wide */
 	.media-gif .media-box {
 		width: min(100%, 100% * var(--r));
+	}
+
+	/* ---- Record embeds ---- */
+
+	.record-wide-only {
+		display: block;
+	}
+	.record-compact-only {
+		display: none;
+	}
+
+	/* Quote: bigger header, up to 20 lines, the media full width under the text */
+	.record-quote {
+		padding: 12px;
+	}
+	.record-quote-head {
+		font-size: 15px;
+		line-height: 20px;
+	}
+	.record-quote-text {
+		-webkit-line-clamp: 20;
+	}
+	.record-quote-body {
+		display: contents;
+	}
+	.record-quote-body .record-quote-text {
+		margin-top: 4px;
+	}
+	.record-quote-thumb {
+		display: none;
+	}
+	.record-quote-media.is-visual {
+		display: flex;
+	}
+
+	/* Feed and list: 48px avatar */
+	.record-row {
+		gap: 12px;
+		padding: 12px;
+	}
+	.record-row-avatar {
+		width: 48px;
+		height: 48px;
+		border-radius: 8px;
+	}
+
+	/* Starter pack: the OG image on top, then a 40px mark, name, description */
+	.record-sp-og {
+		display: block;
+	}
+	.record-sp-body {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 12px;
+	}
+	.record-sp-body .record-row {
+		gap: 10px;
+		padding: 0;
+	}
+	.record-sp-mark {
+		width: 40px;
+		height: 40px;
+		border-radius: 10px;
+	}
+	.record-sp-mark svg {
+		width: 22px;
+		height: 22px;
+	}
+	.record-sp-body .record-row-title {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+	.record-sp-desc {
+		display: -webkit-box;
 	}
 }

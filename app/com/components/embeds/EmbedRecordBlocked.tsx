@@ -1,3 +1,4 @@
+import BanIcon from 'lucide-solid/icons/ban';
 import { type JSX } from 'solid-js';
 
 import type { AppBskyEmbedRecord, AppBskyFeedDefs } from '@atcute/bluesky';
@@ -7,7 +8,8 @@ import { getRecordId, getRepoId } from '~/api/utils/misc';
 
 import { LINK_POST, Link } from '../Link';
 
-import EmbedRecordNotFound, { getCollectionMapping } from './EmbedRecordNotFound';
+import { blockedLabel } from './record-labels';
+import { RecordPlaceholder } from './record-parts';
 
 type EmbeddedBlockedRecord = AppBskyEmbedRecord.ViewBlocked | AppBskyFeedDefs.BlockedPost;
 
@@ -15,32 +17,34 @@ export interface EmbedRecordBlockedProps {
 	record: EmbeddedBlockedRecord;
 }
 
+/** A post hidden by a block. If you're the one blocking, "View" opens it anyway. */
 const EmbedRecordBlocked = (props: EmbedRecordBlockedProps) => {
 	const render = () => {
 		const record = props.record;
+		const viewer = record.author.viewer;
 
-		if (record.author.viewer?.blocking) {
-			return (
-				<div class="flex items-stretch justify-between gap-3 overflow-hidden rounded-md border border-divider">
-					<p class="m-3 text-sm text-muted-fg">Blocked post</p>
-
-					<Link
-						to={
-							/* @once */ {
-								type: LINK_POST,
-								actor: getRepoId(record.uri) as Did,
-								rkey: getRecordId(record.uri),
+		return (
+			<RecordPlaceholder
+				icon={BanIcon}
+				label={blockedLabel(viewer)}
+				action={
+					viewer?.blocking && (
+						<Link
+							to={
+								/* @once */ {
+									type: LINK_POST,
+									actor: getRepoId(record.uri) as Did,
+									rkey: getRecordId(record.uri),
+								}
 							}
-						}
-						class="flex items-center whitespace-nowrap px-4 text-sm font-medium hover:bg-secondary/30 hover:text-secondary-fg"
-					>
-						View
-					</Link>
-				</div>
-			);
-		}
-
-		return <EmbedRecordNotFound type={/* @once */ getCollectionMapping(record.uri)} />;
+							class="record-placeholder-view"
+						>
+							View
+						</Link>
+					)
+				}
+			/>
+		);
 	};
 
 	return render as unknown as JSX.Element;
