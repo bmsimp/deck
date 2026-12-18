@@ -232,9 +232,9 @@
 	pointer-events: none;
 }
 
-/* ---- 2-4 image grids: compact puts them all in one 16:9 box ---- */
+/* ---- 2-4 image tiles: compact puts them all in one 16:9 box ---- */
 
-.media-grid {
+.media-tiles {
 	display: grid;
 	overflow: hidden;
 	border-radius: 12px;
@@ -242,14 +242,14 @@
 	aspect-ratio: 16 / 9;
 	grid-template-columns: 1fr 1fr;
 }
-.media-grid.grid-3 {
+.media-tiles.tiles-3 {
 	grid-template-columns: 2fr 1fr;
 	grid-template-rows: 1fr 1fr;
 }
-.media-grid.grid-3 .media-tile:first-child {
+.media-tiles.tiles-3 .media-tile:first-child {
 	grid-row: span 2;
 }
-.media-grid.grid-4 {
+.media-tiles.tiles-4 {
 	grid-template-rows: 1fr 1fr;
 }
 
@@ -326,24 +326,24 @@
 	}
 
 	/* 2 squares; 3 = big square plus two stacked; 4 = 2x2 of 3:2 tiles */
-	.media-grid {
+	.media-tiles {
 		gap: 4px;
 		aspect-ratio: auto;
 	}
-	.media-grid.grid-2 .media-tile,
-	.media-grid.grid-4 .media-tile {
+	.media-tiles.tiles-2 .media-tile,
+	.media-tiles.tiles-4 .media-tile {
 		height: auto;
 	}
-	.media-grid.grid-2 .media-tile {
+	.media-tiles.tiles-2 .media-tile {
 		aspect-ratio: 1;
 	}
-	.media-grid.grid-3 {
+	.media-tiles.tiles-3 {
 		aspect-ratio: 3 / 2;
 	}
-	.media-grid.grid-4 {
+	.media-tiles.tiles-4 {
 		grid-template-rows: none;
 	}
-	.media-grid.grid-4 .media-tile {
+	.media-tiles.tiles-4 .media-tile {
 		aspect-ratio: 3 / 2;
 	}
 

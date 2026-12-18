@@ -1,5 +1,6 @@
 import { type JSX, createEffect, createSignal } from 'solid-js';
 
+import { safeUrlParse } from '~/api/richtext/renderer';
 import { SnippetType, detectSnippet, orderGifSources } from '~/com/lib/snippet';
 
 import BlobImage, { getBlobSrc } from '../../BlobImage';
@@ -15,11 +16,7 @@ export interface MediaLinkProps {
 }
 
 const hostOf = (uri: string) => {
-	try {
-		return new URL(uri).hostname.replace(/^www\./, '');
-	} catch {
-		return uri;
-	}
+	return safeUrlParse(uri)?.hostname.replace(/^www\./, '') ?? uri;
 };
 
 /**

@@ -9,10 +9,10 @@ describe('imageLayout', () => {
 		expect(imageLayout(1, false)).toBe('single');
 	});
 
-	it('shows 2 to 4 images as a grid of that many', () => {
-		expect(imageLayout(2, false)).toBe('grid-2');
-		expect(imageLayout(3, false)).toBe('grid-3');
-		expect(imageLayout(4, false)).toBe('grid-4');
+	it('shows 2 to 4 images as that many tiles', () => {
+		expect(imageLayout(2, false)).toBe('tiles-2');
+		expect(imageLayout(3, false)).toBe('tiles-3');
+		expect(imageLayout(4, false)).toBe('tiles-4');
 	});
 
 	it('shows a gallery as a sideways strip, however many images it has', () => {

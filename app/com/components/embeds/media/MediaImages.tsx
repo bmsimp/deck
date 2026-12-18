@@ -17,7 +17,7 @@ export interface MediaImagesProps {
 }
 
 /**
- * A post's images: one on its own, 2–4 as a grid, a gallery as a sideways
+ * A post's images: one on its own, 2–4 as tiles, a gallery as a sideways
  * strip. Clicking one opens the image viewer.
  */
 const MediaImages = (props: MediaImagesProps) => {
@@ -64,7 +64,7 @@ const MediaImages = (props: MediaImagesProps) => {
 		);
 	}
 
-	return <div class={`media-grid ${layout}`}>{images.map((_, index) => tile(index))}</div>;
+	return <div class={`media-tiles ${layout}`}>{images.map((_, index) => tile(index))}</div>;
 };
 
 export default MediaImages;

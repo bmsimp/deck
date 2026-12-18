@@ -15,7 +15,7 @@ export interface LayoutRatios {
 	compact: number;
 }
 
-export type ImageLayout = 'single' | 'grid-2' | 'grid-3' | 'grid-4' | 'strip';
+export type ImageLayout = 'single' | 'tiles-2' | 'tiles-3' | 'tiles-4' | 'strip';
 
 /** Tallest shape any media box takes: 1:2 */
 const TALLEST = 1 / 2;
@@ -34,7 +34,7 @@ export const imageLayout = (count: number, gallery: boolean): ImageLayout => {
 		return 'strip';
 	}
 
-	return count === 1 ? 'single' : (`grid-${count}` as ImageLayout);
+	return count === 1 ? 'single' : (`tiles-${count}` as ImageLayout);
 };
 
 /**
