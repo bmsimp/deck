@@ -17,6 +17,15 @@ describe('notFoundLabel', () => {
 		expect(notFoundLabel('at://did:plc:a/app.bsky.feed.generator/1')).toBe('This feed was deleted');
 		expect(notFoundLabel('at://did:plc:a/app.bsky.graph.list/1')).toBe('This list was deleted');
 	});
+
+	it('names starter packs, and calls anything else a record', () => {
+		expect(notFoundLabel('at://did:plc:a/app.bsky.graph.starterpack/1')).toBe('This starter pack was deleted');
+		expect(notFoundLabel('at://did:plc:a/com.example.thing/1')).toBe('This record was deleted');
+	});
+
+	it('assumes a post when there is no URI, as for a thread', () => {
+		expect(notFoundLabel(undefined)).toBe('This post was deleted');
+	});
 });
 
 describe('detachedLabel', () => {

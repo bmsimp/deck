@@ -31,7 +31,7 @@ const EmbedStarterPack = (props: EmbedStarterPackProps) => {
 			<Link to={{ type: LINK_STARTER_PACK, actor: creator.did, rkey }} class={recordLink}>
 				<div class="embed-card">
 					<img
-						src={`https://ogcard.cdn.bsky.app/start/${creator.did}/${rkey}`}
+						src={/* @once */ `https://ogcard.cdn.bsky.app/start/${creator.did}/${rkey}`}
 						alt=""
 						loading="lazy"
 						class="record-sp-og"
@@ -44,15 +44,15 @@ const EmbedStarterPack = (props: EmbedStarterPackProps) => {
 							</div>
 
 							<div class="record-row-text">
-								<p class="record-row-title">{record.name}</p>
+								<p class="record-row-title">{/* @once */ record.name}</p>
 								<p class="record-byline">
-									{`Starter pack by @${creator.handle}`}
+									{/* @once */ `Starter pack by @${creator.handle}`}
 									{joined && <span class="record-compact-only">{` · ${joined.compact}`}</span>}
 								</p>
 							</div>
 						</div>
 
-						{record.description && <p class="record-sp-desc">{record.description}</p>}
+						{record.description && <p class="record-sp-desc">{/* @once */ record.description}</p>}
 						{joined && <p class="record-byline record-wide-only">{joined.wide}</p>}
 					</div>
 				</div>

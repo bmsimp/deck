@@ -401,7 +401,9 @@
 .record-quote-thumb .media-badge {
 	right: 3px;
 	bottom: 3px;
+	padding: 2px 4px;
 	font-size: 10px;
+	letter-spacing: 0;
 }
 .record-quote-thumb .media-play {
 	position: absolute;

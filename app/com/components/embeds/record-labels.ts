@@ -9,10 +9,11 @@ const KINDS: Record<string, string> = {
 	'app.bsky.feed.post': 'post',
 	'app.bsky.feed.generator': 'feed',
 	'app.bsky.graph.list': 'list',
+	'app.bsky.graph.starterpack': 'starter pack',
 };
 
-/** What a record embed is, by its collection: post, feed or list. A post if unknown. */
-const kindOf = (uri: string | undefined) => (uri && KINDS[getCollectionId(uri)]) || 'post';
+/** What a record embed is, by its collection. Without a URI it's a post, as in a thread. */
+const kindOf = (uri: string | undefined) => (uri ? (KINDS[getCollectionId(uri)] ?? 'record') : 'post');
 
 /** The label for a record that no longer exists */
 export const notFoundLabel = (uri: string | undefined): string => {
@@ -48,7 +49,11 @@ export type RecordLayout = 'wide' | 'compact';
  * A list card's byline. Wide says "List" or "Moderation list", as Bluesky
  * does; compact names the purpose ("Curation list" and so on).
  */
-export const listByline = (purpose: AppBskyGraphDefs.ListPurpose, handle: string, layout: RecordLayout) => {
+export const listByline = (
+	purpose: AppBskyGraphDefs.ListPurpose,
+	handle: string,
+	layout: RecordLayout,
+): string => {
 	const kind =
 		layout === 'compact'
 			? renderListPurpose(purpose)

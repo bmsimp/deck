@@ -30,7 +30,13 @@ const EmbedRecordBlocked = (props: EmbedRecordBlockedProps) => {
 				action={
 					viewer?.blocking && (
 						<Link
-							to={{ type: LINK_POST, actor: getRepoId(record.uri) as Did, rkey: getRecordId(record.uri) }}
+							to={
+								/* @once */ {
+									type: LINK_POST,
+									actor: getRepoId(record.uri) as Did,
+									rkey: getRecordId(record.uri),
+								}
+							}
 							class="record-placeholder-view"
 						>
 							View
