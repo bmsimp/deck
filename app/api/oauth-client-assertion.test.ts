@@ -53,6 +53,12 @@ let assign: Mock<(url: URL) => void>;
 
 const sentTo = (endpoint: string) => sent.filter((req) => req.url === `${ISSUER}/oauth/${endpoint}`);
 
+/**
+ * Waits until the sign-in redirects, so it doesn't outlive the test. The redirect comes after the
+ * request for an assertion and a 200 ms pause, hence more time than the default second.
+ */
+const waitForRedirect = () => vi.waitFor(() => expect(assign).toHaveBeenCalledOnce(), { timeout: 3000 });
+
 const serverMetadata = {
 	issuer: ISSUER,
 	authorization_endpoint: `${ISSUER}/oauth/authorize`,
@@ -225,8 +231,7 @@ describe('signing in', () => {
 		const { startOAuthLogin } = await loadApp(true);
 
 		void startOAuthLogin({ target: { type: 'pds', serviceUrl: PDS } });
-		// Waits for the redirect, so the sign-in doesn't outlive the test.
-		await vi.waitFor(() => expect(assign).toHaveBeenCalledOnce());
+		await waitForRedirect();
 		expect(sentTo('par')).toHaveLength(1);
 
 		const [par] = sentTo('par');
@@ -247,8 +252,7 @@ describe('signing in', () => {
 		const { startOAuthLogin } = await loadApp(false);
 
 		void startOAuthLogin({ target: { type: 'pds', serviceUrl: PDS } });
-		// Waits for the redirect, so the sign-in doesn't outlive the test.
-		await vi.waitFor(() => expect(assign).toHaveBeenCalledOnce());
+		await waitForRedirect();
 		expect(sentTo('par')).toHaveLength(1);
 
 		expect(sentTo('par')[0].body.has('client_assertion')).toBe(false);
