@@ -163,6 +163,25 @@
 		--link: 244 114 182; /* #F472B6 */
 	}
 
+	/* PROTOTYPE: Light line-strength steps (divider, gutter, input) */
+	:root[data-theme="light"][data-lines="200"] {
+		--divider: 192 202 216; /* #C0CAD8 contrast_200 */
+		--background-dark: 192 202 216; /* #C0CAD8 */
+		--input: 165 178 197; /* #A5B2C5 */
+	}
+
+	:root[data-theme="light"][data-lines="300"] {
+		--divider: 165 178 197; /* #A5B2C5 contrast_300 */
+		--background-dark: 165 178 197; /* #A5B2C5 */
+		--input: 135 152 176; /* #8798B0 */
+	}
+
+	:root[data-theme="light"][data-lines="mix"] {
+		--divider: 192 202 216; /* #C0CAD8 contrast_200 */
+		--background-dark: 220 226 234; /* #DCE2EA contrast_100 gutter, lighter than dividers */
+		--input: 165 178 197; /* #A5B2C5 */
+	}
+
 	[hidden] {
 		display: none !important;
 	}

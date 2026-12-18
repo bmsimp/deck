@@ -11,18 +11,20 @@ import { useMediaQuery } from '~/utils/media-query';
 
 type Mode = 'system' | 'light' | 'dark';
 type DarkTheme = 'dim' | 'dark';
+type Lines = '100' | 'mix' | '200' | '300';
 type Accent = 'blue' | 'classic' | 'violet' | 'green' | 'orange' | 'pink';
 
 interface ProtoState {
 	mode: Mode;
 	darkTheme: DarkTheme;
 	accent: Accent;
+	lines: Lines;
 	old: boolean;
 	open: boolean;
 }
 
 const KEY = 'proto-theme';
-const initial: ProtoState = { mode: 'system', darkTheme: 'dim', accent: 'blue', old: false, open: true };
+const initial: ProtoState = { mode: 'system', darkTheme: 'dim', accent: 'blue', lines: '100', old: false, open: true };
 
 const load = (): ProtoState => {
 	try {
@@ -84,6 +86,7 @@ const ThemePrototypeBar = () => {
 		root.classList.toggle('is-dark', isDark);
 		root.dataset.theme = theme;
 		root.dataset.accent = state().accent;
+		root.dataset.lines = state().lines;
 
 		const cs = getComputedStyle(root);
 		setValues(VARS.map((v) => cs.getPropertyValue(`--${v}`).trim()));
@@ -132,6 +135,17 @@ const ThemePrototypeBar = () => {
 								class={`h-5 w-5 rounded-full ${state().accent === a.v ? 'ring-2 ring-white ring-offset-1 ring-offset-black' : ''}`}
 								style={{ background: a.swatch }}
 							/>
+						)}
+					</For>
+				</div>
+
+				<div class="flex items-center gap-1">
+					<span class="text-white/60">Light lines</span>
+					<For each={[['100', 'Bluesky'], ['mix', '200 + light gutter'], ['200', '200'], ['300', '300']] as [Lines, string][]}>
+						{([l, label]) => (
+							<button class={seg(state().lines === l)} onClick={() => update({ lines: l })}>
+								{label}
+							</button>
 						)}
 					</For>
 				</div>
