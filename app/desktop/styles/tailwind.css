@@ -1,4 +1,5 @@
 @import '~/com/styles/theme.css';
+@import '~/com/styles/embeds.css';
 
 @tailwind base;
 @tailwind components;

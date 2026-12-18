@@ -78,6 +78,17 @@ describe('resolveEmbed', () => {
 		expect(resolved.unsupported).toBe(true);
 	});
 
+	it('marks a gallery, alone or as quote media, so it is shown as a strip', () => {
+		expect(resolveEmbed(galleryPost.embed).gallery).toBe(true);
+		expect(resolveEmbed(quoteWithMedia(galleryEmbed)).gallery).toBe(true);
+	});
+
+	it('does not mark a plain image embed as a gallery', () => {
+		const images = { $type: 'app.bsky.embed.images#view', images: [{ thumb: 'a', fullsize: 'b', alt: '' }] };
+
+		expect(resolveEmbed(images as unknown as Embed).gallery).toBeFalsy();
+	});
+
 	it('shows nothing for a post without an embed', () => {
 		expect(resolveEmbed(undefined)).toEqual({ unsupported: false });
 	});

@@ -13,13 +13,14 @@ import { LINK_STARTER_PACK, Link } from '../Link';
 import ContentWarning from '../moderation/ContentWarning';
 
 import EmbedFeed from './EmbedFeed';
-import EmbedImage from './EmbedImage';
 import EmbedLink from './EmbedLink';
 import EmbedList from './EmbedList';
 import EmbedQuote from './EmbedQuote';
 import EmbedRecordBlocked from './EmbedRecordBlocked';
 import EmbedRecordNotFound, { getCollectionMapping } from './EmbedRecordNotFound';
-import EmbedVideo from './EmbedVideo';
+import MediaImages from './media/MediaImages';
+import MediaLink from './media/MediaLink';
+import MediaVideo from './media/MediaVideo';
 import { resolveEmbed } from './resolve-embed';
 
 export interface EmbedProps {
@@ -36,9 +37,10 @@ const Embed = (props: EmbedProps) => {
 	const post = props.post;
 
 	return (
-		<div class="mt-3 flex flex-col gap-3 empty:hidden">
+		// `embed-root` lets media embeds pick their layout by their own width
+		<div class="embed-root mt-2 flex flex-col gap-2 empty:hidden">
 			{(() => {
-				const { image, link, record, video, unsupported } = resolveEmbed(post.embed.value);
+				const { image, link, record, video, gallery, unsupported } = resolveEmbed(post.embed.value);
 
 				return [
 					(link || image || video) && (
@@ -51,13 +53,13 @@ const Embed = (props: EmbedProps) => {
 							})()}
 							children={(() => {
 								return [
-									link && <EmbedLink link={link} interactive />,
-									image && <EmbedImage embed={image} interactive />,
-									video && <EmbedVideo embed={video} interactive standalone />,
+									link && <MediaLink link={link} />,
+									image && <MediaImages embed={image} gallery={gallery} />,
+									video && <MediaVideo embed={video} />,
 								];
 							})()}
 							outerClass="contents"
-							innerClass="mt-2 flex flex-col gap-3 empty:hidden"
+							innerClass="mt-2 flex flex-col gap-2 empty:hidden"
 						/>
 					),
 					record && renderRecord(post.uid, record, () => props.large),
