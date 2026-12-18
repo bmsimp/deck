@@ -264,7 +264,7 @@ const AddAccountDialog = () => {
 											oauthMutation.reset();
 											setStep(Steps.IDENTIFIER);
 										}}
-										class="self-start text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+										class="self-start text-de text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 									>
 										Use an app password instead
 									</button>
@@ -309,7 +309,7 @@ const AddAccountDialog = () => {
 													target.click();
 												}, 0);
 											}}
-											class="mt-2 text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+											class="mt-2 text-de text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 										>
 											Continue without automatic service resolution
 										</button>
@@ -320,7 +320,7 @@ const AddAccountDialog = () => {
 												pdsMutation.reset();
 												setStep(Steps.OAUTH);
 											}}
-											class="mt-2 block text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+											class="mt-2 block text-de text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 										>
 											Sign in with Bluesky instead
 										</button>
@@ -381,7 +381,7 @@ const AddAccountDialog = () => {
 											<button
 												type="button"
 												onClick={goBack}
-												class="text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+												class="text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 											>
 												not you?
 											</button>
@@ -437,7 +437,7 @@ const AddAccountDialog = () => {
 										{!tfaRequired() && (
 											<p class="mt-2 text-de text-muted-fg">
 												Using an app password is recommended.{' '}
-												<a target="_blank" href={APP_PASSWORD_LINK} class="text-accent hover:underline">
+												<a target="_blank" href={APP_PASSWORD_LINK} class="text-link hover:underline">
 													Get one here
 												</a>
 												. To use direct messages, the app password needs "DM access".

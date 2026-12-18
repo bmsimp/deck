@@ -211,7 +211,7 @@ const Onboarding = () => {
 
 								<p class="mt-2 text-sm text-muted-fg">
 									If you enjoyed it, try{' '}
-									<a href="https://mary.my.id/donate" target="_bank" class="text-accent hover:underline">
+									<a href="https://mary.my.id/donate" target="_bank" class="text-link hover:underline">
 										donating
 									</a>
 									!

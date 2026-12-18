@@ -24,7 +24,7 @@ const AboutView = () => {
 					An advanced web client for Bluesky with a deck interface, written in Solid.js.
 				</p>
 
-				<a target="_blank" href={GIT_SOURCE} class="mt-2 inline-block text-sm text-accent hover:underline">
+				<a target="_blank" href={GIT_SOURCE} class="mt-2 inline-block text-sm text-link hover:underline">
 					Source code
 				</a>
 
@@ -33,7 +33,7 @@ const AboutView = () => {
 					<a
 						target="_blank"
 						href="https://unsplash.com/@mr_williams_photography"
-						class="text-accent hover:underline"
+						class="text-link hover:underline"
 					>
 						Micah Williams
 					</a>{' '}
@@ -41,7 +41,7 @@ const AboutView = () => {
 					<a
 						target="_blank"
 						href="https://unsplash.com/photos/silhouette-of-birds-flying-under-cloudy-sky-qnesjQlrXU8"
-						class="text-accent hover:underline"
+						class="text-link hover:underline"
 					>
 						Unsplash
 					</a>
@@ -66,7 +66,7 @@ const AboutView = () => {
 								$registration.unregister().finally(() => location.reload());
 							}
 						}}
-						class="text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+						class="text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 					>
 						Unregister service worker
 					</button>

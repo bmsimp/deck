@@ -18,6 +18,7 @@ import { MetaProvider } from '~/com/lib/meta';
 
 import ComposerContextProvider from './components/composer/ComposerContextProvider';
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
+import ThemePrototypeBar from './components/prototype/ThemePrototypeBar';
 import { queryClient } from './globals/query';
 import { preferences } from './globals/settings';
 
@@ -26,21 +27,10 @@ import './styles/tailwind.css';
 import('./lib/scheduled');
 
 const App = () => {
-	createEffect(() => {
-		const theme = preferences.ui.theme;
-
-		const cl = document.documentElement.classList;
-
-		if (theme === 'auto') {
-			const isDark = useMediaQuery('(prefers-color-scheme: dark)');
-
-			createEffect(() => {
-				cl.toggle('is-dark', isDark());
-			});
-		} else {
-			cl.toggle('is-dark', theme === 'dark');
-		}
-	});
+	// PROTOTYPE (#129): ThemePrototypeBar owns the theme on this branch.
+	void preferences;
+	void createEffect;
+	void useMediaQuery;
 
 	return (
 		<QueryClientProvider client={queryClient}>
@@ -49,6 +39,7 @@ const App = () => {
 					<MessagesContextProvider>
 						<Router />
 						<ModalProvider />
+						<ThemePrototypeBar />
 					</MessagesContextProvider>
 				</ComposerContextProvider>
 			</MetaProvider>

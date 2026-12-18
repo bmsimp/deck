@@ -1,46 +1,166 @@
+/* PROTOTYPE (#129, branch prototype/129-themes): throwaway. Never merge. */
 @layer base {
-	:root {
-		--background: 255 255 255; /* white */
-		--background-dark: 212 212 216; /* zinc-300 */
-
-		--accent: 37 99 235; /* blue-600 */
-		--accent-dark: 30 64 175; /* blue-700 */
-		--hinted: 243 244 246; /* gray-100 */
-
-		--primary: 9 9 11; /* zinc-950 */
-		--primary-fg: 244 244 245; /* zinc-100 */
-
-		--secondary: 161 161 170; /* zinc-400 */
-		--secondary-fg: 24 24 27; /* zinc-900 */
-
-		--muted: 244 244 245; /* zinc-100 */
-		--muted-fg: 82 82 91; /* zinc-600 */
-
-		--input: 161 161 170; /* zinc-500 */
-		--divider: 212 212 216; /* zinc-300 */
+	:root, :root[data-theme="light"] {
+		--background: 255 255 255; /* #FFFFFF */
+		--background-dark: 220 226 234; /* #DCE2EA */
+		--hinted: 239 242 246; /* #EFF2F6 */
+		--primary: 0 0 0; /* #000000 */
+		--primary-fg: 255 255 255; /* #FFFFFF */
+		--secondary: 165 178 197; /* #A5B2C5 */
+		--secondary-fg: 35 46 62; /* #232E3E */
+		--muted: 239 242 246; /* #EFF2F6 */
+		--muted-fg: 64 81 104; /* #405168 */
+		--input: 192 202 216; /* #C0CAD8 */
+		--divider: 220 226 234; /* #DCE2EA */
+		--accent: 0 106 255; /* #006AFF */
+		--accent-dark: 0 89 214; /* #0059D6 */
+		--link: 0 106 255; /* #006AFF */
+		--positive: 9 179 94; /* #09B35E */
+		--negative: 233 22 70; /* #E91646 */
+		--like: 236 72 153; /* #EC4899 */
 	}
 
-	.is-dark {
+	:root[data-theme="dim"] {
 		color-scheme: dark;
+		--background: 21 29 40; /* #151D28 */
+		--background-dark: 14 20 28; /* #0E141C */
+		--hinted: 72 91 117; /* #485B75 */
+		--primary: 255 255 255; /* #FFFFFF */
+		--primary-fg: 21 29 40; /* #151D28 */
+		--secondary: 72 91 117; /* #485B75 */
+		--secondary-fg: 226 231 238; /* #E2E7EE */
+		--muted: 34 46 63; /* #222E3F */
+		--muted-fg: 171 184 201; /* #ABB8C9 */
+		--input: 57 73 96; /* #394960 */
+		--divider: 44 58 78; /* #2C3A4E */
+		--accent: 15 115 255; /* #0F73FF */
+		--accent-dark: 6 97 224; /* #0661E0 */
+		--link: 77 151 255; /* #4D97FF */
+		--positive: 10 194 102; /* #0AC266 */
+		--negative: 235 36 82; /* #EB2452 */
+		--like: 236 72 153; /* #EC4899 */
+	}
 
-		--background: 0 0 0; /* black */
-		--background-dark: 39 39 42; /* zinc-800 */
+	:root[data-theme="dark"] {
+		color-scheme: dark;
+		--background: 0 0 0; /* #000000 */
+		--background-dark: 25 34 46; /* #19222E */
+		--hinted: 64 81 104; /* #405168 */
+		--primary: 255 255 255; /* #FFFFFF */
+		--primary-fg: 0 0 0; /* #000000 */
+		--secondary: 64 81 104; /* #405168 */
+		--secondary-fg: 220 226 234; /* #DCE2EA */
+		--muted: 25 34 46; /* #19222E */
+		--muted-fg: 165 178 197; /* #A5B2C5 */
+		--input: 49 63 84; /* #313F54 */
+		--divider: 35 46 62; /* #232E3E */
+		--accent: 0 106 255; /* #006AFF */
+		--accent-dark: 0 89 214; /* #0059D6 */
+		--link: 66 145 255; /* #4291FF */
+		--positive: 9 179 94; /* #09B35E */
+		--negative: 233 22 70; /* #E91646 */
+		--like: 236 72 153; /* #EC4899 */
+	}
 
-		--accent: 59 130 246; /* blue-500 */
-		--accent-dark: 37 99 235; /* blue-600 */
-		--hinted: 55 65 81; /* gray-700 */
+	:root[data-theme="old-light"] {
+		--background: 255 255 255; /* #FFFFFF */
+		--background-dark: 212 212 216; /* #D4D4D8 */
+		--hinted: 243 244 246; /* #F3F4F6 */
+		--primary: 9 9 11; /* #09090B */
+		--primary-fg: 244 244 245; /* #F4F4F5 */
+		--secondary: 161 161 170; /* #A1A1AA */
+		--secondary-fg: 24 24 27; /* #18181B */
+		--muted: 244 244 245; /* #F4F4F5 */
+		--muted-fg: 82 82 91; /* #52525B */
+		--input: 161 161 170; /* #A1A1AA */
+		--divider: 212 212 216; /* #D4D4D8 */
+		--accent: 37 99 235; /* #2563EB */
+		--accent-dark: 30 64 175; /* #1E40AF */
+		--link: 37 99 235; /* #2563EB */
+		--positive: 22 163 74; /* #16A34A */
+		--negative: 239 68 68; /* #EF4444 */
+		--like: 220 38 38; /* #DC2626 */
+	}
 
-		--primary: 250 250 250; /* zinc-50 */
-		--primary-fg: 9 9 11; /* zinc-950 */
+	:root[data-theme="old-dark"] {
+		color-scheme: dark;
+		--background: 0 0 0; /* #000000 */
+		--background-dark: 39 39 42; /* #27272A */
+		--hinted: 55 65 81; /* #374151 */
+		--primary: 250 250 250; /* #FAFAFA */
+		--primary-fg: 9 9 11; /* #09090B */
+		--secondary: 82 82 91; /* #52525B */
+		--secondary-fg: 250 250 250; /* #FAFAFA */
+		--muted: 39 39 42; /* #27272A */
+		--muted-fg: 161 161 170; /* #A1A1AA */
+		--input: 82 82 91; /* #52525B */
+		--divider: 51 51 56; /* #333338 */
+		--accent: 59 130 246; /* #3B82F6 */
+		--accent-dark: 37 99 235; /* #2563EB */
+		--link: 59 130 246; /* #3B82F6 */
+		--positive: 22 163 74; /* #16A34A */
+		--negative: 239 68 68; /* #EF4444 */
+		--like: 220 38 38; /* #DC2626 */
+	}
 
-		--secondary: 82 82 91; /* zinc-600 */
-		--secondary-fg: 250 250 250; /* zinc-50 */
+	:root[data-accent="classic"] {
+		--accent: 37 99 235; /* #2563EB */
+		--accent-dark: 29 78 216; /* #1D4ED8 */
+		--link: 37 99 235; /* #2563EB */
+	}
 
-		--muted: 39 39 42; /* zinc-800 */
-		--muted-fg: 161 161 170; /* zinc-400 */
+	:root.is-dark[data-accent="classic"] {
+		--accent: 59 130 246; /* #3B82F6 */
+		--accent-dark: 37 99 235; /* #2563EB */
+		--link: 96 165 250; /* #60A5FA */
+	}
 
-		--input: 82 82 91; /* zinc-600 */
-		--divider: 51 51 56; /* zinc-750 */
+	:root[data-accent="violet"] {
+		--accent: 124 58 237; /* #7C3AED */
+		--accent-dark: 109 40 217; /* #6D28D9 */
+		--link: 124 58 237; /* #7C3AED */
+	}
+
+	:root.is-dark[data-accent="violet"] {
+		--accent: 139 92 246; /* #8B5CF6 */
+		--accent-dark: 124 58 237; /* #7C3AED */
+		--link: 167 139 250; /* #A78BFA */
+	}
+
+	:root[data-accent="green"] {
+		--accent: 5 150 105; /* #059669 */
+		--accent-dark: 4 120 87; /* #047857 */
+		--link: 4 120 87; /* #047857 */
+	}
+
+	:root.is-dark[data-accent="green"] {
+		--accent: 16 185 129; /* #10B981 */
+		--accent-dark: 5 150 105; /* #059669 */
+		--link: 52 211 153; /* #34D399 */
+	}
+
+	:root[data-accent="orange"] {
+		--accent: 234 88 12; /* #EA580C */
+		--accent-dark: 194 65 12; /* #C2410C */
+		--link: 194 65 12; /* #C2410C */
+	}
+
+	:root.is-dark[data-accent="orange"] {
+		--accent: 249 115 22; /* #F97316 */
+		--accent-dark: 234 88 12; /* #EA580C */
+		--link: 251 146 60; /* #FB923C */
+	}
+
+	:root[data-accent="pink"] {
+		--accent: 219 39 119; /* #DB2777 */
+		--accent-dark: 190 24 93; /* #BE185D */
+		--link: 219 39 119; /* #DB2777 */
+	}
+
+	:root.is-dark[data-accent="pink"] {
+		--accent: 236 72 153; /* #EC4899 */
+		--accent-dark: 219 39 119; /* #DB2777 */
+		--link: 244 114 182; /* #F472B6 */
 	}
 
 	[hidden] {

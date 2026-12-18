@@ -118,7 +118,7 @@ const MuteConfirmDialog = (props: MuteConfirmDialogProps) => {
 						</span>
 
 						<SwitchAccountAction value={uid()} exclude={[did]} onChange={setUid}>
-							<button class="text-accent hover:underline">Change</button>
+							<button class="text-link hover:underline">Change</button>
 						</SwitchAccountAction>
 					</div>
 				</div>

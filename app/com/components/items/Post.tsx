@@ -331,7 +331,7 @@ const Post = (props: PostProps) => {
 											<button
 												class={clsx([
 													`group flex max-w-full grow basis-0 items-end gap-0.5`,
-													viewer.repost.value && `text-green-600`,
+													viewer.repost.value && `text-positive`,
 												])}
 											>
 												<div class="-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
@@ -350,7 +350,7 @@ const Post = (props: PostProps) => {
 											onClick={() => updatePostLike(post, !viewer.like.value, getRepostVia(props.reason))}
 											class={clsx([
 												`group flex max-w-full grow basis-0 items-end gap-0.5`,
-												viewer.like.value && `is-active text-red-600`,
+												viewer.like.value && `is-active text-like`,
 											])}
 										>
 											<div class="-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
@@ -451,7 +451,7 @@ const PostContent = ({ post, postPermalink, causes, ignoreMute }: PostContentPro
 									});
 								}}
 								to={postPermalink}
-								class="text-sm text-accent hover:underline"
+								class="text-sm text-link hover:underline"
 							>
 								Show more
 							</Link>

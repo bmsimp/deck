@@ -33,7 +33,7 @@ const FirehoseIndicator = () => {
 					<p class="grow text-de font-medium">
 						{kind === 'init_failure' ? `Can't connect to gateway` : `We seem to have lost connection...`}
 					</p>
-					<button onClick={firehose.resume} class="text-de font-medium text-accent hover:underline">
+					<button onClick={firehose.resume} class="text-de font-medium text-link hover:underline">
 						Retry
 					</button>
 				</div>

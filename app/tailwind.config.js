@@ -89,6 +89,11 @@ export default {
 				fg: 'rgb(var(--muted-fg))',
 			},
 			input: 'rgb(var(--input))',
+			// PROTOTYPE (#129): new semantic colours
+			link: 'rgb(var(--link) / <alpha-value>)',
+			positive: 'rgb(var(--positive) / <alpha-value>)',
+			negative: 'rgb(var(--negative) / <alpha-value>)',
+			like: 'rgb(var(--like) / <alpha-value>)',
 			divider: 'rgb(var(--divider))',
 
 			transparent: 'transparent',

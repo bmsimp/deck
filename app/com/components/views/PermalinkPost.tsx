@@ -134,7 +134,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					if (needTranslation(post, getTranslationPreferences())) {
 						return (
-							<button onClick={() => setShowTl(true)} class="mt-1 text-sm text-accent hover:underline">
+							<button onClick={() => setShowTl(true)} class="mt-1 text-sm text-link hover:underline">
 								Translate post
 							</button>
 						);

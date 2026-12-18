@@ -168,7 +168,7 @@ const VersionText = (props: { segments: EditHistorySegment[] }) => {
 		const to = feature && getFacetLinking(feature, linkText ?? text);
 
 		let node: JSX.Element = to
-			? linking.render({ to, children: text, class: 'text-accent hover:underline' })
+			? linking.render({ to, children: text, class: 'text-link hover:underline' })
 			: text;
 
 		// Underlined or struck through, so that it doesn't rest on color alone, and named for screen readers

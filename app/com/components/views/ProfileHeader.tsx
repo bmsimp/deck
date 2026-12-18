@@ -265,7 +265,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 								title={link.url}
 								target="_blank"
 								rel="noopener noreferrer nofollow"
-								class="flex min-w-0 max-w-full items-center gap-1 text-accent hover:underline"
+								class="flex min-w-0 max-w-full items-center gap-1 text-link hover:underline"
 							>
 								{link.icon ? (
 									<img src={link.icon} alt="" class="h-4 w-4 shrink-0 rounded-sm" />
@@ -354,7 +354,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 										onClick={() => {
 											openModal(() => <SilenceConfirmDialog profile={profile} />);
 										}}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										Unmute
 									</button>
@@ -377,7 +377,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 												rkey: getRecordId(blockingByList.uri),
 											}
 										}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										{/* @once */ blockingByList.name}
 									</Link>
@@ -400,7 +400,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 												rkey: getRecordId(mutedByList.uri),
 											}
 										}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										{/* @once */ mutedByList.name}
 									</Link>
@@ -421,7 +421,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 												<MuteConfirmDialog uid={/* @once */ profile.uid} did={/* @once */ profile.did} />
 											));
 										}}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										Unmute
 									</button>
@@ -447,7 +447,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 												<MuteConfirmDialog uid={/* @once */ profile.uid} did={/* @once */ profile.did} />
 											));
 										}}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										Change
 									</button>

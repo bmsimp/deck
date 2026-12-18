@@ -145,11 +145,11 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 						{failure.isReplyTargetGone ? `The message you replied to is gone` : `Failed to send`}
 					</span>
 					<span class="px-1">·</span>
-					<button onClick={failure.retry} class="text-accent hover:underline">
+					<button onClick={failure.retry} class="text-link hover:underline">
 						{failure.isReplyTargetGone ? `Send without reply` : `Retry`}
 					</button>
 					<span class="px-1">·</span>
-					<button onClick={failure.remove} class="text-accent hover:underline">
+					<button onClick={failure.remove} class="text-link hover:underline">
 						Delete message
 					</button>
 				</div>

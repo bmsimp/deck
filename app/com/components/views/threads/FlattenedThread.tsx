@@ -60,7 +60,7 @@ const FlattenedThread = (props: FlattenedThreadProps) => {
 					return (
 						<div class="flex items-center justify-between gap-4 border-b border-divider px-4 py-3 text-sm">
 							<span class="text-muted-fg">Reply hidden by the thread's author</span>
-							<button onClick={() => reveal(x.item.uri)} class="shrink-0 text-accent hover:underline">
+							<button onClick={() => reveal(x.item.uri)} class="shrink-0 text-link hover:underline">
 								Show
 							</button>
 						</div>

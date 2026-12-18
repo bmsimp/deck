@@ -332,7 +332,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 
 								<p class="text-sm text-muted-fg">
 									For copyright violations,{' '}
-									<a href={DMCA_LINK} target="_blank" class="text-accent hover:underline">
+									<a href={DMCA_LINK} target="_blank" class="text-link hover:underline">
 										click here
 									</a>
 									.
