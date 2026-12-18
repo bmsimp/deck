@@ -50,6 +50,13 @@ export const countStarterPackPeople = (creator: Did, people: Iterable<Did>, opte
 	return counted.size;
 };
 
+/** How many people a pack can have. A pack made elsewhere can be over the limit already, it just can't grow. */
+export const getStarterPackPeopleLimit = (original?: { peopleCount: number }) => {
+	return original && original.peopleCount > STARTER_PACK_MAX_PEOPLE
+		? original.peopleCount
+		: STARTER_PACK_MAX_PEOPLE;
+};
+
 /**
  * Returns why the draft can't be saved, or `undefined` if it can.
  * @param original The pack as it was before editing, if it exists already
@@ -79,13 +86,13 @@ export const getSaveBlocker = (
 		return `Add ${plural(STARTER_PACK_MIN_PEOPLE - count, 'more person', 'more people')} to save`;
 	}
 
-	// A pack made elsewhere can already be over the limit, it just can't grow
-	if (original && original.peopleCount > STARTER_PACK_MAX_PEOPLE) {
-		if (count > original.peopleCount) {
-			return `Remove ${plural(count - original.peopleCount, 'person', 'people')} to save, this pack can't grow past ${original.peopleCount}`;
-		}
-	} else if (count > STARTER_PACK_MAX_PEOPLE) {
-		return `Remove ${plural(count - STARTER_PACK_MAX_PEOPLE, 'person', 'people')} to save, up to ${STARTER_PACK_MAX_PEOPLE} are allowed`;
+	const limit = getStarterPackPeopleLimit(original);
+	if (count > limit) {
+		const remove = plural(count - limit, 'person', 'people');
+
+		return limit === STARTER_PACK_MAX_PEOPLE
+			? `Remove ${remove} to save, up to ${limit} are allowed`
+			: `Remove ${remove} to save, this pack can't grow past ${limit}`;
 	}
 
 	if (draft.feeds > STARTER_PACK_MAX_FEEDS) {
@@ -150,6 +157,36 @@ export interface StarterPackDraft {
 	/** People who opted out of the pack. They're never added to it again. */
 	optedOut: ReadonlySet<Did>;
 }
+
+/** A list's name is limited in bytes, which a pack's name in some scripts can go over */
+const LIST_NAME_MAX_BYTES = 64;
+
+const encoder = new TextEncoder();
+
+/** Cuts a pack's name to fit its list, between characters */
+const fitListName = (name: string) => {
+	if (encoder.encode(name).byteLength <= LIST_NAME_MAX_BYTES) {
+		return name;
+	}
+
+	const chars =
+		typeof Intl.Segmenter === 'function'
+			? Array.from(new Intl.Segmenter().segment(name), (s) => s.segment)
+			: Array.from(name);
+
+	let result = '';
+	for (const char of chars) {
+		if (encoder.encode(result + char).byteLength > LIST_NAME_MAX_BYTES) {
+			break;
+		}
+
+		result += char;
+	}
+
+	return result;
+};
+
+const TEXT_FIELDS = ['name', 'description', 'descriptionFacets'] as const;
 
 const isNotFound = (err: unknown) => err instanceof ClientResponseError && err.error === 'RecordNotFound';
 
@@ -321,17 +358,38 @@ export const createStarterPackWriter = (uid: Did, existing?: { uri: ResourceUri;
 		list,
 
 		async save(draft: StarterPackDraft): Promise<void> {
-			// 1. The list, which isn't public on its own
+			const prevPack = await getRecord<AppBskyGraphStarterpack.Main>(
+				STARTERPACK_COLLECTION,
+				getRecordId(uri),
+			);
+			const nextPack = withText<AppBskyGraphStarterpack.Main>(
+				prevPack?.value ?? { $type: STARTERPACK_COLLECTION, name: '', list: list, createdAt: createdAt },
+				draft,
+			);
+
+			const isTextChanged =
+				!prevPack ||
+				TEXT_FIELDS.some((key) => JSON.stringify(prevPack.value[key]) !== JSON.stringify(nextPack[key]));
+
+			// 1. The list, which isn't public on its own. Its text follows the pack's, but a
+			// pack made elsewhere can have a list with other text, which is left alone.
 			{
 				const prev = await getRecord<AppBskyGraphList.Main>(LIST_COLLECTION, getRecordId(list));
-				const base: AppBskyGraphList.Main = prev?.value ?? {
-					$type: LIST_COLLECTION,
-					purpose: 'app.bsky.graph.defs#referencelist',
-					name: '',
-					createdAt: createdAt,
-				};
 
-				await putRecord(LIST_COLLECTION, getRecordId(list), prev, withText(base, draft));
+				if (!prev || isTextChanged) {
+					const next = withText<AppBskyGraphList.Main>(
+						prev?.value ?? {
+							$type: LIST_COLLECTION,
+							purpose: 'app.bsky.graph.defs#referencelist',
+							name: '',
+							createdAt: createdAt,
+						},
+						draft,
+					);
+
+					next.name = fitListName(next.name);
+					await putRecord(LIST_COLLECTION, getRecordId(list), prev, next);
+				}
 			}
 
 			// 2. Its people: only who was added or removed, and never someone who opted out
@@ -373,24 +431,18 @@ export const createStarterPackWriter = (uid: Did, existing?: { uri: ResourceUri;
 
 			// 3. The pack, which makes it all public
 			{
-				const prev = await getRecord<AppBskyGraphStarterpack.Main>(STARTERPACK_COLLECTION, getRecordId(uri));
-				const next = withText<AppBskyGraphStarterpack.Main>(
-					prev?.value ?? { $type: STARTERPACK_COLLECTION, name: '', list: list, createdAt: createdAt },
-					draft,
-				);
-
 				// Only rewritten when they change. The official app writes whole feed views here,
 				// a plain reference is all the record needs.
-				const prevFeeds = (prev?.value.feeds ?? []).map((feed) => feed.uri);
+				const prevFeeds = (prevPack?.value.feeds ?? []).map((feed) => feed.uri);
 				if (prevFeeds.join() !== draft.feeds.join()) {
 					if (draft.feeds.length > 0) {
-						next.feeds = draft.feeds.map((feed) => ({ uri: feed }));
+						nextPack.feeds = draft.feeds.map((feed) => ({ uri: feed }));
 					} else {
-						delete next.feeds;
+						delete nextPack.feeds;
 					}
 				}
 
-				await putRecord(STARTERPACK_COLLECTION, getRecordId(uri), prev, next);
+				await putRecord(STARTERPACK_COLLECTION, getRecordId(uri), prevPack, nextPack);
 			}
 		},
 

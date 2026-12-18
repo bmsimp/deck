@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
+import { For, type JSX, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
 import { ok } from '@atcute/client';
 import type { Did, ResourceUri } from '@atcute/lexicons';
@@ -9,11 +9,11 @@ import {
 	STARTER_PACK_MAX_DESCRIPTION_LENGTH,
 	STARTER_PACK_MAX_FEEDS,
 	STARTER_PACK_MAX_NAME_LENGTH,
-	STARTER_PACK_MAX_PEOPLE,
 	type StarterPackPerson,
 	countStarterPackPeople,
 	createStarterPackWriter,
 	getSaveBlocker,
+	getStarterPackPeopleLimit,
 	loadListPeople,
 } from '~/api/mutations/starter-pack-editor';
 import { getProfile, getProfileKey } from '~/api/queries/get-profile';
@@ -162,10 +162,7 @@ const StarterPackEditor = (
 
 	const dids = () => people().map((profile) => profile.did);
 	const peopleCount = () => countStarterPackPeople(uid, dids(), optedOut);
-	const peopleLimit =
-		original && original.peopleCount > STARTER_PACK_MAX_PEOPLE
-			? original.peopleCount
-			: STARTER_PACK_MAX_PEOPLE;
+	const peopleLimit = getStarterPackPeopleLimit(original);
 
 	const blocker = createMemo(() => {
 		return getSaveBlocker(
@@ -203,7 +200,13 @@ const StarterPackEditor = (
 
 	const saveMutation = createMutation(() => ({
 		mutationFn: async () => {
-			const { text, facets } = await finalizeRt(uid, rt());
+			// Saved as it was if it wasn't edited, so that the records aren't rewritten for nothing
+			const { text, facets } =
+				desc() === initialDesc && (pack || list)
+					? pack
+						? { text: pack.description ?? '', facets: pack.descriptionFacets }
+						: { text: list!.description.value ?? '', facets: list!.descriptionFacets.value }
+					: await finalizeRt(uid, rt());
 
 			await writer.save({
 				name: name(),
@@ -234,6 +237,8 @@ const StarterPackEditor = (
 	}));
 
 	const isPending = () => saveMutation.isPending || deleteMutation.isPending;
+	// Saving after a delete that failed partway would bring the pack back
+	const isDeleting = () => !deleteMutation.isIdle;
 
 	createEffect(() => {
 		modal.disableBackdropClose.value = isPending() || isDirty();
@@ -258,11 +263,10 @@ const StarterPackEditor = (
 	const handleSubmit = (ev?: Event) => {
 		ev?.preventDefault();
 
-		if (blocker() || isPending()) {
+		if (blocker() || isPending() || isDeleting()) {
 			return;
 		}
 
-		deleteMutation.reset();
 		saveMutation.mutate();
 	};
 
@@ -278,11 +282,11 @@ const StarterPackEditor = (
 				<PaneDialogHeader title={props.title} disabled={isPending()} onClose={handleClose}>
 					<button
 						type="submit"
-						disabled={!!blocker()}
+						disabled={!!blocker() || isDeleting()}
 						title={blocker()}
 						class={/* @once */ Button({ variant: 'primary', size: 'xs' })}
 					>
-						{isPending() ? `Saving…` : `Save`}
+						{saveMutation.isPending ? `Saving…` : `Save`}
 					</button>
 				</PaneDialogHeader>
 
@@ -300,7 +304,7 @@ const StarterPackEditor = (
 					}
 
 					const $blocker = blocker();
-					if ($blocker) {
+					if ($blocker && !isDeleting()) {
 						return <p class="shrink-0 border-b border-divider px-4 py-2 text-sm text-muted-fg">{$blocker}</p>;
 					}
 				})()}
@@ -446,7 +450,7 @@ const RemoveButton = (props: { label: string; onClick: () => void }) => (
 	</button>
 );
 
-const PersonRow = (props: { profile: SignalizedProfile; note?: string; children?: any }) => {
+const PersonRow = (props: { profile: SignalizedProfile; note?: string; children?: JSX.Element }) => {
 	const profile = props.profile;
 
 	return (
@@ -593,9 +597,9 @@ const FeedSearch = (props: {
 
 	const results = createQuery(() => ({
 		enabled: debounced() !== '',
-		queryKey: ['getPopularFeedGenerators', props.uid, undefined, debounced(), 10] as const,
+		queryKey: ['starterPackEditorFeeds', props.uid, debounced(), 10] as const,
 		queryFn: async (ctx) => {
-			const [, uid, , query, limit] = ctx.queryKey;
+			const [, uid, query, limit] = ctx.queryKey;
 			const { rpc } = await multiagent.connect(uid);
 
 			const data = await ok(

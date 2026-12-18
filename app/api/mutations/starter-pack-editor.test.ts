@@ -24,7 +24,7 @@ const draft = (over: Partial<Parameters<typeof getSaveBlocker>[0]> = {}) => ({
 	...over,
 });
 
-describe('when saving is off', () => {
+describe('what keeps a draft from being saved', () => {
 	it('allows a pack of 8 people counting its creator', () => {
 		expect(getSaveBlocker(draft())).toBeUndefined();
 	});
@@ -307,6 +307,18 @@ describe('creating a pack', () => {
 		]);
 	});
 
+	it("cuts the list's name to what a list allows, keeping the pack's name whole", async () => {
+		const name = '猫が好きな人たちのための大切なスターターパック、みんなフォローしてね';
+		const writer = createStarterPackWriter(UID);
+		await writer.save(newDraft({ name }));
+
+		expect(packs()[0].value.name).toBe(name);
+		const listName: string = lists()[0].value.name;
+		expect(new TextEncoder().encode(listName).byteLength).toBeLessThanOrEqual(64);
+		expect(name.startsWith(listName)).toBe(true);
+		expect(listName.length).toBe(21);
+	});
+
 	it('leaves out an empty description and no feeds', async () => {
 		const writer = createStarterPackWriter(UID);
 		await writer.save(newDraft({ description: '', feeds: [] }));
@@ -466,6 +478,20 @@ describe('editing a pack', () => {
 
 		expect(server.calls.map(({ name }) => name)).toEqual(['com.atproto.repo.applyWrites']);
 		expect(packs()).toEqual(before);
+	});
+
+	it("leaves the list's own text alone when the pack's text doesn't change", async () => {
+		const pack = seedPack([UID, ...people(10, 'cat')], { description: 'Cats' });
+		// Made in another app, with a list that doesn't match the pack
+		const list = server.records.get(pack.list)!;
+		list.value = { ...list.value, name: 'Cat people (list)' };
+
+		await createStarterPackWriter(UID, pack).save(
+			newDraft({ description: 'Cats', people: people(11, 'cat') }),
+		);
+
+		expect(server.calls.map(({ name }) => name)).toEqual(['com.atproto.repo.applyWrites']);
+		expect(lists()[0].value.name).toBe('Cat people (list)');
 	});
 
 	it('removes a duplicate of someone who is on the list twice', async () => {
