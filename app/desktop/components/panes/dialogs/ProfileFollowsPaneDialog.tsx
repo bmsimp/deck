@@ -66,13 +66,7 @@ const ProfileFollowsPaneDialog = (props: ProfileFollowsPaneDialogProps) => {
 				<ProfileList
 					query={follows}
 					asideAccessory={ProfileFollowAccessory}
-					onItemClick={(profile, alt) => {
-						if (alt) {
-							return;
-						}
-
-						linking.navigate({ type: LINK_PROFILE, actor: profile.did });
-					}}
+					onItemClick={(profile, alt) => linking.navigate({ type: LINK_PROFILE, actor: profile.did }, alt)}
 				/>
 			</div>
 		</PaneDialog>

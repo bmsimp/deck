@@ -24,6 +24,9 @@ _Avoid_: Content filter, media filter
 A column shown as thumbnails of its photos and videos instead of full posts.
 _Avoid_: Gallery mode (a gallery is a post with many images)
 
+**Modifier click**:
+Ctrl/Cmd+click, middle-click or Ctrl/Cmd+Enter on an internal link. It opens the target as a new column after the current one instead of in the overlay.
+
 ### People
 
 **Starter pack**:

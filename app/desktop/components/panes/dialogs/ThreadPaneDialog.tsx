@@ -9,8 +9,9 @@ import { IconButton } from '~/com/primitives/icon-button';
 
 import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
 
-import { PANE_TYPE_THREAD, SpecificPaneSize, type ThreadPaneConfig } from '../../../globals/panes';
+import { SpecificPaneSize } from '../../../globals/panes';
 import { addPane, preferences } from '../../../globals/settings';
+import { threadColumn } from '../../../lib/link-columns';
 import { usePaneContext, usePaneModalState } from '../PaneContext';
 import PaneDialog from '../PaneDialog';
 import PaneDialogHeader from '../PaneDialogHeader';
@@ -59,18 +60,7 @@ const ThreadPaneDialog = (props: ThreadPaneDialogProps) => {
 					<button
 						title="Add as column"
 						onClick={() => {
-							addPane<ThreadPaneConfig>(
-								deck,
-								{
-									type: PANE_TYPE_THREAD,
-									uid: pane.uid,
-									thread: {
-										actor: actor,
-										rkey: rkey,
-									},
-								},
-								index() + 1,
-							);
+							addPane(deck, threadColumn(pane.uid, actor, rkey), index() + 1);
 
 							modal.close();
 						}}

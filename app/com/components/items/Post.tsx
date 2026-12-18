@@ -18,7 +18,7 @@ import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
 import { getRepostVia } from '~/api/utils/via';
 
-import { isElementClicked } from '~/utils/interaction';
+import { isElementAltClicked, isElementClicked } from '~/utils/interaction';
 import { formatCompact } from '~/utils/intl/number';
 import { clsx } from '~/utils/misc';
 
@@ -93,13 +93,14 @@ const Post = (props: PostProps) => {
 			return;
 		}
 
-		linking.navigate(postPermalink);
+		linking.navigate(postPermalink, isElementAltClicked(ev));
 	};
 
 	return (
 		<div
 			tabindex={props.interactive ? 0 : undefined}
 			onClick={handleClick}
+			onAuxClick={handleClick}
 			onKeyDown={handleClick}
 			class={clsx([
 				`relative border-divider px-4 outline-2 -outline-offset-2 outline-primary focus-visible:outline`,

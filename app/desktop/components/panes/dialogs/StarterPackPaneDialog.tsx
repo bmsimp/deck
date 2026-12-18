@@ -18,8 +18,8 @@ import GenericErrorView from '~/com/components/views/GenericErrorView';
 
 import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
 
-import { type CustomListPaneConfig, PANE_TYPE_LIST } from '../../../globals/panes';
 import { addPane } from '../../../globals/settings';
+import { starterPackColumn } from '../../../lib/link-columns';
 import { usePaneContext, usePaneModalState } from '../PaneContext';
 import PaneDialog from '../PaneDialog';
 import PaneDialogHeader from '../PaneDialogHeader';
@@ -56,25 +56,12 @@ const StarterPackPaneDialog = (props: StarterPackPaneDialogProps) => {
 							title="Add as column"
 							disabled={!list}
 							onClick={() => {
-								if (!list) {
+								const column = starterPackColumn(pane.uid, { name, list });
+								if (!column) {
 									return;
 								}
 
-								addPane<CustomListPaneConfig>(
-									deck,
-									{
-										type: PANE_TYPE_LIST,
-										uid: pane.uid,
-										list: {
-											name: name,
-											uri: list,
-										},
-										showReplies: true,
-										showQuotes: true,
-										infoVisible: true,
-									},
-									index() + 1,
-								);
+								addPane(deck, column, index() + 1);
 
 								modal.close();
 							}}
@@ -155,7 +142,8 @@ const StarterPackPeople = ({ uid, list }: { uid: Did; list: string }) => {
 					<ProfileItem
 						profile={profile}
 						aside={ProfileFollowAccessory}
-						onClick={() => linking.navigate({ type: LINK_PROFILE, actor: profile.did })}
+						middleClick
+						onClick={(_profile, alt) => linking.navigate({ type: LINK_PROFILE, actor: profile.did }, alt)}
 					/>
 				</VirtualContainer>
 			)}

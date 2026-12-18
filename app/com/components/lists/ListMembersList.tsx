@@ -63,7 +63,7 @@ const ListMembersList = (props: ListMembersListProps) => {
 
 				return (
 					<VirtualContainer estimateHeight={88}>
-						<ProfileItem profile={/* @once */ member.profile} onClick={onClick} />
+						<ProfileItem profile={/* @once */ member.profile} onClick={onClick} middleClick />
 					</VirtualContainer>
 				);
 			}}
@@ -185,7 +185,7 @@ const ListItem = (props: ListItemProps) => {
 
 	return (
 		<VirtualContainer estimateHeight={88}>
-			<ProfileItem profile={profile} aside={accessory} onClick={/* @once */ props.onClick} />
+			<ProfileItem profile={profile} aside={accessory} onClick={/* @once */ props.onClick} middleClick />
 		</VirtualContainer>
 	);
 };

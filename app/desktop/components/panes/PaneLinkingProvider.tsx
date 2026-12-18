@@ -28,10 +28,13 @@ import {
 	LINK_REPLY,
 	LINK_STARTER_PACK,
 	LINK_TAG,
+	type Linking,
 	LinkingContext,
 	type LinkingContextObject,
 } from '~/com/components/Link';
 
+import { addPane } from '../../globals/settings';
+import { hasLinkColumn, resolveLinkColumn } from '../../lib/link-columns';
 import { useComposer } from '../composer/ComposerContext';
 import { useMessages } from '../messages/MessagesContext';
 
@@ -64,22 +67,49 @@ const PaneDialogs = {
 };
 
 export const PaneLinkingProvider = (props: PaneLinkingProviderProps) => {
-	const { pane, openModal } = usePaneContext();
+	const { deck, pane, openModal } = usePaneContext();
 	const composer = useComposer();
 	const messages = useMessages();
+
+	const openDialog = (to: Linking): boolean => {
+		// @ts-expect-error
+		const PaneDialog = PaneDialogs[to.type];
+
+		if (PaneDialog) {
+			openModal(() => <PaneDialog {...to} />);
+			return true;
+		}
+
+		return false;
+	};
+
+	// A modifier click adds the target as a column after this one. Inside an
+	// overlay, this is the column that owns it, and the overlay stays open.
+	const openAsColumn = async (to: Linking) => {
+		const { linkColumnLoaders } = await import('../../lib/link-column-loaders');
+		const column = await resolveLinkColumn(pane.uid, to, linkColumnLoaders);
+
+		if (column) {
+			// Looked up now: the column may have moved or closed while the data loaded.
+			const at = deck.panes.findIndex((p) => p.id === pane.id);
+			if (at !== -1) {
+				addPane(deck, column, at + 1);
+			}
+		} else {
+			openDialog(to);
+		}
+	};
 
 	const navigate: LinkingContextObject['navigate'] = (to, alt) => {
 		const type = to.type;
 
-		if (alt) {
+		if (alt && hasLinkColumn(to)) {
+			openAsColumn(to).catch(() => openDialog(to));
 			return;
 		}
 
-		// @ts-expect-error
-		const PaneDialog = PaneDialogs[type];
-
-		if (PaneDialog) {
-			return openModal(() => <PaneDialog {...to} />);
+		if (openDialog(to)) {
+			return;
 		}
 
 		if (type === LINK_QUOTE) {
