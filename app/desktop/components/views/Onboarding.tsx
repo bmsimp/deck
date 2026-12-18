@@ -1,3 +1,5 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import PlusIcon from 'lucide-solid/icons/plus';
 import { For, Show, batch, createResource, createSignal, lazy } from 'solid-js';
 import { modifyMutable, reconcile, unwrap } from 'solid-js/store';
 
@@ -23,9 +25,6 @@ import Checkbox from '~/com/components/inputs/Checkbox';
 import FileInput from '~/com/components/inputs/FileInput';
 import Radio from '~/com/components/inputs/Radio';
 
-import AddIcon from '~/com/icons/baseline-add';
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
-
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
 import { preferences } from '../../globals/settings';
@@ -48,7 +47,7 @@ const enum StartWith {
 }
 
 const ProgressIndicator = (props: { active: boolean }) => {
-	return <div class={clsx([`h-1 w-4 rounded`, props.active ? `bg-accent` : `bg-secondary/40`])}></div>;
+	return <div class={clsx([`h-1 w-4 rounded`, props.active ? `bg-link` : `bg-secondary/40`])}></div>;
 };
 
 const Onboarding = () => {
@@ -138,7 +137,7 @@ const Onboarding = () => {
 											})
 										}
 									>
-										<AddIcon class="w-8 shrink-0 text-lg text-muted-fg" />
+										<PlusIcon class="w-8 shrink-0 text-lg text-muted-fg" />
 										<span>Add account</span>
 									</button>
 								</div>
@@ -190,7 +189,7 @@ const Onboarding = () => {
 
 										<Show when={backup.error}>
 											{(err) => (
-												<p class="mt-3 text-de text-red-600 dark:text-red-400 whitespace-pre-wrap">
+												<p class="mt-3 text-de text-negative whitespace-pre-wrap">
 													{'' + err()}
 												</p>
 											)}
@@ -211,7 +210,7 @@ const Onboarding = () => {
 
 								<p class="mt-2 text-sm text-muted-fg">
 									If you enjoyed it, try{' '}
-									<a href="https://mary.my.id/donate" target="_bank" class="text-accent hover:underline">
+									<a href="https://mary.my.id/donate" target="_bank" class="text-link hover:underline">
 										donating
 									</a>
 									!

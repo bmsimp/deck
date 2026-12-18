@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { Show, createSignal, onCleanup } from 'solid-js';
 
 import { getAccountHandle } from '~/api/globals/agent';
@@ -26,8 +27,6 @@ import { ListBox, ListBoxItemInteractive, ListGroup, ListGroupHeader } from '~/c
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 
 import DateTimeDialog from '~/desktop/components/dialogs/DateTimeDialog';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import { SelectionItem } from '../_components';
 import { VIEW_MUTED_WORD_FORM, type ViewParams, useViewRouter } from '../_router';
@@ -165,7 +164,7 @@ const MutedWordFormView = () => {
 					/>
 
 					<Show when={invalid()}>
-						<p id="muted-word-error" role="alert" class="text-de text-red-600 dark:text-red-400">
+						<p id="muted-word-error" role="alert" class="text-de text-negative">
 							Enter a word, phrase or tag to mute.
 						</p>
 					</Show>
@@ -251,7 +250,7 @@ const MutedWordFormView = () => {
 								}}
 								class={ListBoxItemInteractive}
 							>
-								<span class="font-medium text-red-400">Remove muted word</span>
+								<span class="font-medium text-negative">Remove muted word</span>
 							</button>
 						</div>
 					</div>

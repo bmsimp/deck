@@ -193,7 +193,7 @@ const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 			</Show>
 
 			<Show when={error()}>
-				<p class="text-de text-red-500">{error()}</p>
+				<p class="text-de text-negative">{error()}</p>
 			</Show>
 		</div>
 	);

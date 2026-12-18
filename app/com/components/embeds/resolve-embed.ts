@@ -13,6 +13,8 @@ export interface ResolvedEmbed {
 	link?: AppBskyEmbedExternal.ViewExternal;
 	record?: AppBskyEmbedRecord.View['record'];
 	video?: AppBskyEmbedVideo.View;
+	/** `image` came from a gallery (`app.bsky.embed.gallery`), shown as a sideways strip */
+	gallery?: true;
 	/** The embed (or part of it) is of a type we can't render */
 	unsupported: boolean;
 }
@@ -27,16 +29,18 @@ export const resolveEmbed = (embed: AppBskyFeedDefs.PostView['embed']): Resolved
 	let link: AppBskyEmbedExternal.ViewExternal | undefined;
 	let record: AppBskyEmbedRecord.View['record'] | undefined;
 	let video: AppBskyEmbedVideo.View | undefined;
+	let gallery: true | undefined;
 	let unsupported = false;
 
 	if (embed) {
 		const type = embed.$type;
-		const gallery = asGalleryView(embed);
+		const galleryView = asGalleryView(embed);
 
-		if (gallery) {
-			image = galleryToImages(gallery);
+		if (galleryView) {
+			image = galleryToImages(galleryView);
+			gallery = true;
 			// some items are of a type we don't know how to render yet
-			unsupported = image.images.length < gallery.items.length;
+			unsupported = image.images.length < galleryView.items.length;
 		} else if (type === 'app.bsky.embed.external#view') {
 			link = embed.external;
 		} else if (type === 'app.bsky.embed.images#view') {
@@ -54,6 +58,7 @@ export const resolveEmbed = (embed: AppBskyFeedDefs.PostView['embed']): Resolved
 
 			if (mediaGallery) {
 				image = galleryToImages(mediaGallery);
+				gallery = true;
 				unsupported = image.images.length < mediaGallery.items.length;
 			} else if (mediatype === 'app.bsky.embed.external#view') {
 				link = media.external;
@@ -73,7 +78,8 @@ export const resolveEmbed = (embed: AppBskyFeedDefs.PostView['embed']): Resolved
 
 	if (image && image.images.length === 0) {
 		image = undefined;
+		gallery = undefined;
 	}
 
-	return { image, link, record, video, unsupported };
+	return { image, link, record, video, gallery, unsupported };
 };

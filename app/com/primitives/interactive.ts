@@ -17,7 +17,7 @@ export const Interactive = (props: InteractiveProps) => {
 	} else if (variant === 'white') {
 		cn += ` outline-white hover:bg-secondary/30`;
 	} else if (variant === 'danger') {
-		cn += ` outline-red-500 hover:bg-red-500/20 dark:hover:bg-red-500/10`;
+		cn += ` outline-negative hover:bg-negative/20 dark:hover:bg-negative/10`;
 	}
 
 	if (offset) {
@@ -37,10 +37,10 @@ export const Interactive = (props: InteractiveProps) => {
 
 export const loadNewBtn = Interactive({
 	variant: 'muted',
-	class: `grid h-13 shrink-0 place-items-center border-b border-divider text-sm text-accent disabled:pointer-events-none`,
+	class: `grid h-13 shrink-0 place-items-center border-b border-divider text-sm text-link disabled:pointer-events-none`,
 });
 
 export const loadMoreBtn = Interactive({
 	variant: 'muted',
-	class: `grid h-13 shrink-0 place-items-center text-sm text-accent disabled:pointer-events-none`,
+	class: `grid h-13 shrink-0 place-items-center text-sm text-link disabled:pointer-events-none`,
 });

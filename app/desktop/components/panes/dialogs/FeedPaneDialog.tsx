@@ -1,3 +1,5 @@
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
+
 import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
@@ -7,10 +9,8 @@ import { IconButton } from '~/com/primitives/icon-button';
 
 import TimelineList from '~/com/components/lists/TimelineList';
 
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
-
-import { type CustomFeedPaneConfig, PANE_TYPE_FEED } from '../../../globals/panes';
 import { addPane } from '../../../globals/settings';
+import { feedColumn } from '../../../lib/link-columns';
 import { usePaneContext, usePaneModalState } from '../PaneContext';
 import PaneDialog from '../PaneDialog';
 import PaneDialogHeader from '../PaneDialogHeader';
@@ -63,20 +63,9 @@ const FeedPaneDialog = (props: FeedPaneDialogProps) => {
 							<button
 								title="Add as column"
 								onClick={() => {
-									addPane<CustomFeedPaneConfig>(
+									addPane(
 										deck,
-										{
-											type: PANE_TYPE_FEED,
-											uid: pane.uid,
-											feed: {
-												name: $feed.name.value,
-												uri: $feed.uri,
-											},
-											showReplies: true,
-											showReposts: true,
-											showQuotes: true,
-											infoVisible: true,
-										},
+										feedColumn(pane.uid, { uri: $feed.uri, name: $feed.name.value }),
 										index() + 1,
 									);
 
@@ -84,7 +73,7 @@ const FeedPaneDialog = (props: FeedPaneDialogProps) => {
 								}}
 								class={/* @once */ IconButton({ edge: 'right' })}
 							>
-								<TableColumnRightAddIcon />
+								<Columns2PlusRightIcon />
 							</button>
 						);
 					}

@@ -21,7 +21,7 @@ const Tab = (props: TabProps) => {
 		>
 			<div class="relative flex h-full w-max items-center">
 				<span>{props.children}</span>
-				<div class="absolute -inset-x-1 bottom-0 hidden h-1 rounded bg-accent group-[.is-active]:block" />
+				<div class="absolute -inset-x-1 bottom-0 hidden h-1 rounded bg-link group-[.is-active]:block" />
 			</div>
 		</button>
 	);

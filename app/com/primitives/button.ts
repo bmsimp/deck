@@ -19,7 +19,7 @@ export const Button = (props: ButtonProps = {}) => {
 	if (variant === 'primary') {
 		cn += ` bg-primary text-primary-fg hover:bg-primary/90 outline-offset-2`;
 	} else if (variant === 'danger') {
-		cn += ` bg-red-600 text-primary hover:bg-red-700 outline-offset-2`;
+		cn += ` bg-danger text-white hover:brightness-90 outline-offset-2`;
 	} else if (variant === 'outline') {
 		cn += ` border border-input hover:bg-secondary/30 hover:text-secondary-fg`;
 	} else if (variant === 'ghost') {

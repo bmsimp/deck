@@ -1,3 +1,4 @@
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type JSX, createMemo, createSignal, lazy } from 'solid-js';
 
 import { createQuery } from '@mary/solid-query';
@@ -5,8 +6,6 @@ import { createQuery } from '@mary/solid-query';
 import { getInitialPostThread, getPostThread, getPostThreadKey } from '~/api/queries/get-post-thread';
 
 import { IconButton } from '~/com/primitives/icon-button';
-
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import { SpecificPaneSize, type ThreadPaneConfig } from '../../../globals/panes';
 import { preferences } from '../../../globals/settings';
@@ -58,7 +57,7 @@ const ThreadPane = () => {
 						onClick={() => setIsSettingsOpen(!isSettingsOpen())}
 						class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 					>
-						<SettingsOutlinedIcon />
+						<SettingsIcon />
 					</button>
 				</>
 			}

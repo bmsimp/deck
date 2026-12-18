@@ -1,3 +1,5 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import PlusIcon from 'lucide-solid/icons/plus';
 import { For } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -22,9 +24,6 @@ import {
 	ListGroupBlurb,
 	ListGroupHeader,
 } from '~/com/primitives/list-box';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import DefaultLabelerAvatar from '~/com/assets/default-labeler-avatar.svg?url';
 
@@ -146,7 +145,7 @@ const AccountModerationSettings = (props: AccountModerationSettingsProps) => {
 						onClick={() => router.to({ type: VIEW_LABELER_POPULAR, uid: uid })}
 						class={ListBoxItemInteractive}
 					>
-						<AddIcon class="w-8 shrink-0 text-lg text-muted-fg" />
+						<PlusIcon class="w-8 shrink-0 text-lg text-muted-fg" />
 						<span class="grow font-medium">Explore new labelers</span>
 					</button>
 				</div>

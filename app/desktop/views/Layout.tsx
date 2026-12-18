@@ -1,6 +1,12 @@
 import { offset } from '@floating-ui/dom';
 import { type RouteComponentProps, location, navigate } from '@pkg/solid-page-router';
 import { DragDropProvider, DragDropSensors, SortableProvider, createSortable } from '@thisbeyond/solid-dnd';
+import DownloadIcon from 'lucide-solid/icons/download';
+import FeatherIcon from 'lucide-solid/icons/feather';
+import MailIcon from 'lucide-solid/icons/mail';
+import SearchIcon from 'lucide-solid/icons/search';
+import SettingsIcon from 'lucide-solid/icons/settings';
+import TableIcon from 'lucide-solid/icons/table';
 import { For, Show, Suspense, batch, createMemo, createSignal, lazy } from 'solid-js';
 
 import * as TID from '@atcute/tid';
@@ -20,13 +26,6 @@ import { Interactive } from '~/com/primitives/interactive';
 import CircularProgress from '~/com/components/CircularProgress';
 import { Flyout } from '~/com/components/Flyout';
 import Keyed from '~/com/components/Keyed';
-
-import FeatherIcon from '~/com/icons/baseline-feather';
-import SearchIcon from '~/com/icons/baseline-search';
-import SystemUpdateAltIcon from '~/com/icons/baseline-system-update-alt';
-import TableLargeAddIcon from '~/com/icons/baseline-table-large-add';
-import MailOutlinedIcon from '~/com/icons/outline-mail';
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import AccountNotices from '../components/AccountNotices';
 import { useComposer } from '../components/composer/ComposerContext';
@@ -120,10 +119,10 @@ const DashboardLayout = (props: RouteComponentProps) => {
 										}}
 										class={menuIconButton}
 									>
-										<MailOutlinedIcon />
+										<MailIcon />
 
 										{show() !== ShowState.CHAT && messages.unreadCount() > 0 && (
-											<div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-red-600"></div>
+											<div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-negative"></div>
 										)}
 									</button>
 								);
@@ -214,7 +213,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 						}}
 						class={menuIconButton}
 					>
-						<TableLargeAddIcon class="mx-auto" />
+						<TableIcon class="mx-auto" />
 					</button>
 
 					<DragDropProvider
@@ -254,7 +253,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 											>
 												<div
 													class={clsx([
-														`pointer-events-none absolute inset-0 border-l-3 border-accent`,
+														`pointer-events-none absolute inset-0 border-l-3 border-link`,
 														location.pathname !== href && `hidden`,
 													])}
 												></div>
@@ -281,7 +280,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 							(updateStatus() === 2 ? ` bg-green-700 text-white hover:bg-green-900` : ` opacity-50`)
 						}
 					>
-						<SystemUpdateAltIcon />
+						<DownloadIcon />
 					</button>
 				)}
 
@@ -296,9 +295,9 @@ const DashboardLayout = (props: RouteComponentProps) => {
 					}}
 					class={menuIconButton}
 				>
-					<SettingsOutlinedIcon />
+					<SettingsIcon />
 
-					{needsReauth() && <div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-red-600"></div>}
+					{needsReauth() && <div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-negative"></div>}
 				</button>
 			</div>
 

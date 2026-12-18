@@ -27,7 +27,7 @@ const feedItem = Interactive({
 });
 
 const showMoreBtn = Interactive({
-	class: 'flex h-13 w-full items-center justify-center text-sm text-accent disabled:pointer-events-none',
+	class: 'flex h-13 w-full items-center justify-center text-sm text-link disabled:pointer-events-none',
 });
 
 const CustomFeedPaneCreator = (props: PaneCreatorProps) => {

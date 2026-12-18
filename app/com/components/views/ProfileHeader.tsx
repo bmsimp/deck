@@ -1,3 +1,6 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import LinkIcon from 'lucide-solid/icons/link';
+import MailIcon from 'lucide-solid/icons/mail';
 import { type JSX, createMemo, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -22,9 +25,7 @@ import { clsx } from '~/utils/misc';
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { openModal } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
-import LinkIcon from '../../icons/baseline-link';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
-import MailOutlinedIcon from '../../icons/outline-mail';
+import { formatKnownFollowers } from '../../lib/known-followers';
 import { BoxedIconButton } from '../../primitives/boxed-icon-button';
 import { Button } from '../../primitives/button';
 import {
@@ -164,7 +165,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							? [
 									<ProfileOverflowAction profile={profile}>
 										<button title="Actions" class={/* @once */ BoxedIconButton()}>
-											<MoreHorizIcon />
+											<EllipsisIcon />
 										</button>
 									</ProfileOverflowAction>,
 									(() => {
@@ -180,7 +181,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 													to={{ type: LINK_PROFILE_MESSAGE, actor: profile.did }}
 													class={/* @once */ BoxedIconButton()}
 												>
-													<MailOutlinedIcon />
+													<MailIcon />
 												</Link>
 											);
 										}
@@ -194,7 +195,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							: [
 									<ProfileOverflowAction profile={profile}>
 										<button title="Actions" class={/* @once */ BoxedIconButton()}>
-											<MoreHorizIcon />
+											<EllipsisIcon />
 										</button>
 									</ProfileOverflowAction>,
 									<Link
@@ -265,7 +266,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 								title={link.url}
 								target="_blank"
 								rel="noopener noreferrer nofollow"
-								class="flex min-w-0 max-w-full items-center gap-1 text-accent hover:underline"
+								class="flex min-w-0 max-w-full items-center gap-1 text-link hover:underline"
 							>
 								{link.icon ? (
 									<img src={link.icon} alt="" class="h-4 w-4 shrink-0 rounded-sm" />
@@ -320,24 +321,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 							to={{ type: LINK_PROFILE_KNOWN_FOLLOWERS, actor: profile.did }}
 							class="text-left text-de text-muted-fg hover:underline"
 						>
-							{(() => {
-								const known = knownFollowers.value;
-
-								const slice = known.followers.slice(0, 2);
-								const count = known.count - slice.length;
-
-								let array: string[] = [];
-
-								for (const profile of slice) {
-									array.push(profile.displayName || profile.handle);
-								}
-
-								if (count > 0) {
-									array.push(`${count} others you follow`);
-								}
-
-								return `Followed by ` + new Intl.ListFormat('en-US').format(array);
-							})()}
+							{formatKnownFollowers(knownFollowers.value)}
 						</Link>
 					</div>
 				)}
@@ -354,7 +338,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 										onClick={() => {
 											openModal(() => <SilenceConfirmDialog profile={profile} />);
 										}}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										Unmute
 									</button>
@@ -377,7 +361,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 												rkey: getRecordId(blockingByList.uri),
 											}
 										}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										{/* @once */ blockingByList.name}
 									</Link>
@@ -400,7 +384,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 												rkey: getRecordId(mutedByList.uri),
 											}
 										}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										{/* @once */ mutedByList.name}
 									</Link>
@@ -421,7 +405,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 												<MuteConfirmDialog uid={/* @once */ profile.uid} did={/* @once */ profile.did} />
 											));
 										}}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										Unmute
 									</button>
@@ -447,7 +431,7 @@ const ProfileHeader = (props: ProfileHeaderProps) => {
 												<MuteConfirmDialog uid={/* @once */ profile.uid} did={/* @once */ profile.did} />
 											));
 										}}
-										class="text-accent hover:underline"
+										class="text-link hover:underline"
 									>
 										Change
 									</button>

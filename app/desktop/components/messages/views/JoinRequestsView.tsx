@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { type ResourceOptions, Show, createResource, createSignal, onCleanup } from 'solid-js';
 
 import { ok } from '@atcute/client';
@@ -20,8 +21,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import List from '~/com/components/List';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import TimeAgo from '~/com/components/TimeAgo';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import { useChatPane } from '../contexts/chat';
 import type { ViewKind, ViewParams } from '../contexts/router';
@@ -121,7 +120,7 @@ const JoinRequestsView = ({ id }: ViewParams<ViewKind.JOIN_REQUESTS>) => {
 					return (
 						<div class="flex min-h-0 grow flex-col overflow-y-auto">
 							<Show when={error()}>
-								<p class="px-4 pt-3 text-de text-red-500">{error()}</p>
+								<p class="px-4 pt-3 text-de text-negative">{error()}</p>
 							</Show>
 
 							<List

@@ -1,3 +1,8 @@
+import CopyIcon from 'lucide-solid/icons/copy';
+import EyeIcon from 'lucide-solid/icons/eye';
+import HeartIcon from 'lucide-solid/icons/heart';
+import MessageSquareIcon from 'lucide-solid/icons/message-square';
+import VideoIcon from 'lucide-solid/icons/video';
 import { type JSX, createMemo, lazy } from 'solid-js';
 
 import type {
@@ -23,12 +28,6 @@ import { SnippetType, detectSnippet } from '~/com/lib/snippet';
 
 import { LINK_POST, useLinking } from '~/com/components/Link';
 import { asGalleryView, galleryToImages } from '~/com/components/embeds/gallery';
-
-import ChatBubbleIcon from '~/com/icons/baseline-chat-bubble';
-import CheckboxMultipleBlankIcon from '~/com/icons/baseline-checkbox-multiple-blank';
-import FavoriteIcon from '~/com/icons/baseline-favorite';
-import VideocamIcon from '~/com/icons/baseline-videocam';
-import VisibilityIcon from '~/com/icons/baseline-visibility';
 
 const ImageViewerDialog = /*#__PURE__*/ lazy(() => import('~/com/components/dialogs/ImageViewerDialog'));
 
@@ -97,11 +96,11 @@ const GalleryItem = (props: GalleryItemProps) => {
 					<div class="invisible absolute inset-0 grid place-items-center bg-black/50 group-hover:visible">
 						<div class="flex flex-col gap-1 font-medium">
 							<div class="flex items-center justify-center gap-2">
-								<FavoriteIcon class="text-base" />
+								<HeartIcon class="text-base" />
 								<span class="text-sm">{formatCompact(post.likeCount.value)}</span>
 							</div>
 							<div class="flex items-center justify-center gap-2">
-								<ChatBubbleIcon class="text-base" />
+								<MessageSquareIcon class="text-base" />
 								<span class="text-sm">{formatCompact(post.replyCount.value)}</span>
 							</div>
 						</div>
@@ -109,10 +108,10 @@ const GalleryItem = (props: GalleryItemProps) => {
 				)}
 
 				<div class="absolute left-0 right-0 top-0 m-2 flex items-center justify-end gap-2 text-lg">
-					{shouldBlur() && <VisibilityIcon class="drop-shadow" />}
-					{video && <VideocamIcon class="drop-shadow" />}
+					{shouldBlur() && <EyeIcon class="drop-shadow" />}
+					{video && <VideoIcon class="drop-shadow" />}
 					{gif && <span class="text-xs font-bold drop-shadow">GIF</span>}
-					{multiple && <CheckboxMultipleBlankIcon class="drop-shadow" />}
+					{multiple && <CopyIcon class="drop-shadow" />}
 				</div>
 			</div>
 		);

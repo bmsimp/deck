@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import {
 	type ResourceOptions,
 	Show,
@@ -37,8 +38,6 @@ import { Input } from '~/com/primitives/input';
 
 import List from '~/com/components/List';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import JoinLinkSection from '../components/JoinLinkSection';
 import { openLeaveGroupDialog } from '../components/LeaveGroupDialog';
@@ -203,7 +202,7 @@ const GroupDetailsView = ({ id }: ViewParams<ViewKind.GROUP_DETAILS>) => {
 										</label>
 
 										<Show when={isRenamed() && nameError()}>
-											<p class="text-de text-red-500">{nameError()}</p>
+											<p class="text-de text-negative">{nameError()}</p>
 										</Show>
 									</div>
 								</Show>
@@ -270,7 +269,7 @@ const GroupDetailsView = ({ id }: ViewParams<ViewKind.GROUP_DETAILS>) => {
 								</div>
 
 								<Show when={error()}>
-									<p class="text-de text-red-500">{error()}</p>
+									<p class="text-de text-negative">{error()}</p>
 								</Show>
 							</div>
 

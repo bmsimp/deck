@@ -1,3 +1,4 @@
+import XIcon from 'lucide-solid/icons/x';
 import { createEffect, createMemo, createSignal } from 'solid-js';
 
 import type { AppBskyGraphDefs, AppBskyGraphList } from '@atcute/bluesky';
@@ -15,7 +16,6 @@ import { model } from '~/utils/input';
 import { clsx } from '~/utils/misc';
 
 import { closeModal, useModalState } from '../../../globals/modals';
-import CloseIcon from '../../../icons/baseline-close';
 import { Button } from '../../../primitives/button';
 import { DialogBody, DialogHeader, DialogRoot } from '../../../primitives/dialog';
 import { IconButton } from '../../../primitives/icon-button';
@@ -132,7 +132,7 @@ const AddListDialog = (props: AddListDialogProps) => {
 							onClick={closeModal}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
-							<CloseIcon />
+							<XIcon />
 						</button>
 
 						<div class="flex min-w-0 grow flex-col gap-0.5">
@@ -195,7 +195,7 @@ const AddListDialog = (props: AddListDialogProps) => {
 								<span
 									class={clsx([
 										`text-xs`,
-										!isDescriptionOver() ? `font-normal text-muted-fg` : `font-bold text-red-500`,
+										!isDescriptionOver() ? `font-normal text-muted-fg` : `font-bold text-negative`,
 									])}
 								>
 									{length()}/{MAX_DESC_LENGTH}

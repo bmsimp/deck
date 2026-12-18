@@ -1,3 +1,5 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import HeartIcon from 'lucide-solid/icons/heart';
 import { type JSX, lazy } from 'solid-js';
 
 import { updateFeedLike } from '~/api/mutations/like-feed';
@@ -15,10 +17,6 @@ import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
-
-import FavoriteIcon from '~/com/icons/baseline-favorite';
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-import FavoriteOutlinedIcon from '~/com/icons/outline-favorite';
 
 import DefaultFeedAvatar from '~/com/assets/default-feed-avatar.svg?url';
 
@@ -114,14 +112,14 @@ const FeedHeader = (props: FeedHeaderProps) => {
 							}}
 							class={/* @once */ BoxedIconButton()}
 						>
-							{isLiked() ? <FavoriteIcon class="text-red-500" /> : <FavoriteOutlinedIcon />}
+							<HeartIcon class={isLiked() ? 'fill-current text-negative' : undefined} />
 						</button>
 
 						<div class="grow"></div>
 
 						<FeedOverflowAction feed={feed}>
 							<button title="Actions" class={/* @once */ BoxedIconButton()}>
-								<MoreHorizIcon />
+								<EllipsisIcon />
 							</button>
 						</FeedOverflowAction>
 					</div>

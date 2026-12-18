@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { batch, createEffect, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
@@ -20,7 +21,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import DefaultLabelerAvatar from '../../assets/default-labeler-avatar.svg?url';
 import { closeModal, useModalState } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
-import ArrowLeftIcon from '../../icons/baseline-arrow-left';
 import { Button } from '../../primitives/button';
 import { DialogActions, DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
 import { ListBox, ListBoxItem, ListGroup, ListGroupHeader } from '../../primitives/list-box';
@@ -295,7 +295,7 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 												<span
 													class={clsx([
 														`text-xs`,
-														length() > MAX_DESCRIPTION_LENGTH ? `font-bold text-red-500` : `text-muted-fg`,
+														length() > MAX_DESCRIPTION_LENGTH ? `font-bold text-negative` : `text-muted-fg`,
 													])}
 												>
 													{`${length()}/${MAX_DESCRIPTION_LENGTH}`}
@@ -307,7 +307,7 @@ const LabelsOnMeDialog = (props: LabelsOnMeDialogProps) => {
 									{(() => {
 										if (mutation.error) {
 											return (
-												<div class="text-sm text-red-500">
+												<div class="text-sm text-negative">
 													<p>Something went wrong, please try again later.</p>
 													<p>{'' + mutation.error}</p>
 												</div>

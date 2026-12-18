@@ -1,3 +1,5 @@
+import ExternalLinkIcon from 'lucide-solid/icons/external-link';
+import TriangleExclamationPointIcon from 'lucide-solid/icons/triangle-exclamation-point';
 import { type JSX, lazy } from 'solid-js';
 
 import type { ResourceUri } from '@atcute/lexicons';
@@ -10,9 +12,6 @@ import { openModal } from '~/com/globals/modals';
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout } from '~/com/components/Flyout';
-
-import LaunchIcon from '~/com/icons/baseline-launch';
-import ReportProblemOutlinedIcon from '~/com/icons/outline-report-problem';
 
 const ReportDialog = lazy(() => import('~/com/components/dialogs/ReportDialog'));
 
@@ -38,7 +37,7 @@ const FeedOverflowAction = (props: FeedOverflowActionProps) => {
 							onClick={close}
 							class={/* @once */ MenuItem()}
 						>
-							<LaunchIcon class={/* @once */ MenuItemIcon()} />
+							<ExternalLinkIcon class={/* @once */ MenuItemIcon()} />
 							<span>Open in Bluesky app</span>
 						</a>
 
@@ -56,7 +55,7 @@ const FeedOverflowAction = (props: FeedOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<ReportProblemOutlinedIcon class={/* @once */ MenuItemIcon()} />
+								<TriangleExclamationPointIcon class={/* @once */ MenuItemIcon()} />
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">Report feed</span>
 							</button>
 						)}

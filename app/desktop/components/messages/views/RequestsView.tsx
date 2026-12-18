@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { onMount } from 'solid-js';
 
 import { FetchState } from '~/desktop/lib/messages/channel-listing';
@@ -5,8 +6,6 @@ import { FetchState } from '~/desktop/lib/messages/channel-listing';
 import { IconButton } from '~/com/primitives/icon-button';
 
 import List from '~/com/components/List';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import ChannelItem from '../components/ChannelItem';
 import FirehoseIndicator from '../components/FirehoseStatus';

@@ -1,3 +1,10 @@
+import ArrowUpDownIcon from 'lucide-solid/icons/arrow-up-down';
+import GlobeIcon from 'lucide-solid/icons/globe';
+import HandIcon from 'lucide-solid/icons/hand';
+import InfoIcon from 'lucide-solid/icons/info';
+import PaletteIcon from 'lucide-solid/icons/palette';
+import UsersIcon from 'lucide-solid/icons/users';
+import XIcon from 'lucide-solid/icons/x';
 import { type ComponentProps, For, type JSX, Suspense, createMemo, createSignal } from 'solid-js';
 
 import { Freeze } from '@mary/solid-freeze';
@@ -12,14 +19,6 @@ import { Interactive } from '~/com/primitives/interactive';
 
 import CircularProgress from '~/com/components/CircularProgress';
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
-
-import BackHandIcon from '~/com/icons/baseline-back-hand';
-import CloseIcon from '~/com/icons/baseline-close';
-import ColorLensIcon from '~/com/icons/baseline-color-lens';
-import InfoIcon from '~/com/icons/baseline-info';
-import LanguageIcon from '~/com/icons/baseline-language';
-import PeopleIcon from '~/com/icons/baseline-people';
-import SwapVertIcon from '~/com/icons/baseline-swap-vert';
 
 import SettingsRouterView from './settings-views/SettingsRouterView';
 import {
@@ -79,23 +78,23 @@ const SettingsDialog = ({ initialViews }: SettingsDialogProps) => {
 									title="Close dialog"
 									class={/* @once */ IconButton({ edge: 'left' })}
 								>
-									<CloseIcon />
+									<XIcon />
 								</button>
 							</div>
 							<div class="flex grow flex-col overflow-y-auto">
-								<SideItem to={VIEW_ACCOUNTS} icon={PeopleIcon}>
+								<SideItem to={VIEW_ACCOUNTS} icon={UsersIcon}>
 									Accounts
 								</SideItem>
-								<SideItem to={VIEW_INTERFACE} icon={ColorLensIcon}>
+								<SideItem to={VIEW_INTERFACE} icon={PaletteIcon}>
 									Interface
 								</SideItem>
-								<SideItem to={VIEW_CONTENT} icon={LanguageIcon}>
+								<SideItem to={VIEW_CONTENT} icon={GlobeIcon}>
 									Content
 								</SideItem>
-								<SideItem to={VIEW_MODERATION} icon={BackHandIcon}>
+								<SideItem to={VIEW_MODERATION} icon={HandIcon}>
 									Moderation
 								</SideItem>
-								<SideItem to={VIEW_IMPORT_EXPORT_SETTINGS} icon={SwapVertIcon}>
+								<SideItem to={VIEW_IMPORT_EXPORT_SETTINGS} icon={ArrowUpDownIcon}>
 									Import/export settings
 								</SideItem>
 
@@ -107,7 +106,7 @@ const SettingsDialog = ({ initialViews }: SettingsDialogProps) => {
 								<a
 									target="_blank"
 									href="https://mary.my.id/donate"
-									class="text-sm text-accent hover:underline"
+									class="text-sm text-link hover:underline"
 								>
 									Donate
 								</a>

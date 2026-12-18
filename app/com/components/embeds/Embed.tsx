@@ -1,44 +1,38 @@
-import { type Accessor } from 'solid-js';
-
-import type { AppBskyEmbedRecord, AppBskyGraphStarterpack } from '@atcute/bluesky';
+import type { AppBskyEmbedRecord } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
 
 import { ContextContentMedia, type ModerationCause, getModerationUI } from '~/api/moderation';
 import type { SignalizedPost } from '~/api/stores/posts';
-import { getStarterPackUrl } from '~/api/utils/links';
 import { getRecordId } from '~/api/utils/misc';
 
-import { Interactive } from '../../primitives/interactive';
-import { LINK_STARTER_PACK, Link } from '../Link';
 import ContentWarning from '../moderation/ContentWarning';
 
 import EmbedFeed from './EmbedFeed';
-import EmbedImage from './EmbedImage';
-import EmbedLink from './EmbedLink';
 import EmbedList from './EmbedList';
 import EmbedQuote from './EmbedQuote';
 import EmbedRecordBlocked from './EmbedRecordBlocked';
-import EmbedRecordNotFound, { getCollectionMapping } from './EmbedRecordNotFound';
-import EmbedVideo from './EmbedVideo';
+import EmbedRecordDetached from './EmbedRecordDetached';
+import EmbedRecordNotFound from './EmbedRecordNotFound';
+import EmbedStarterPack from './EmbedStarterPack';
+import MediaImages from './media/MediaImages';
+import MediaLink from './media/MediaLink';
+import MediaVideo from './media/MediaVideo';
 import { resolveEmbed } from './resolve-embed';
 
 export interface EmbedProps {
 	causes?: ModerationCause[];
 	/** Expected to be static */
 	post: SignalizedPost;
-	/** Whether it should show a large UI for certain embeds */
-	large?: boolean;
 }
-
-const starterPackInteractive = Interactive({ variant: 'muted', class: `w-full rounded-md` });
 
 const Embed = (props: EmbedProps) => {
 	const post = props.post;
 
 	return (
-		<div class="mt-3 flex flex-col gap-3 empty:hidden">
+		// `embed-root` lets media embeds pick their layout by their own width
+		<div class="embed-root mt-[--embed-gap] flex flex-col gap-[--embed-gap] empty:hidden">
 			{(() => {
-				const { image, link, record, video, unsupported } = resolveEmbed(post.embed.value);
+				const { image, link, record, video, gallery, unsupported } = resolveEmbed(post.embed.value);
 
 				return [
 					(link || image || video) && (
@@ -51,16 +45,16 @@ const Embed = (props: EmbedProps) => {
 							})()}
 							children={(() => {
 								return [
-									link && <EmbedLink link={link} interactive />,
-									image && <EmbedImage embed={image} interactive />,
-									video && <EmbedVideo embed={video} interactive standalone />,
+									link && <MediaLink link={link} />,
+									image && <MediaImages embed={image} gallery={gallery} />,
+									video && <MediaVideo embed={video} />,
 								];
 							})()}
 							outerClass="contents"
-							innerClass="mt-2 flex flex-col gap-3 empty:hidden"
+							innerClass="mt-2 flex flex-col gap-2 empty:hidden"
 						/>
 					),
-					record && renderRecord(post.uid, record, () => props.large),
+					record && renderRecord(post.uid, record),
 					unsupported && renderUnsupportedEmbed(post),
 				];
 			})()}
@@ -85,7 +79,7 @@ const renderUnsupportedEmbed = (post: SignalizedPost) => {
 		<div class="rounded-md border border-divider p-3">
 			<p class="text-sm text-muted-fg">
 				{`This post contains media that can't be shown here. `}
-				<a href={url} target="_blank" rel="noopener noreferrer nofollow" class="text-accent hover:underline">
+				<a href={url} target="_blank" rel="noopener noreferrer nofollow" class="text-link hover:underline">
 					Open on bsky.app
 				</a>
 			</p>
@@ -93,25 +87,21 @@ const renderUnsupportedEmbed = (post: SignalizedPost) => {
 	);
 };
 
-const renderRecord = (
-	uid: Did,
-	view: AppBskyEmbedRecord.View['record'],
-	large: Accessor<boolean | undefined>,
-) => {
+const renderRecord = (uid: Did, view: AppBskyEmbedRecord.View['record']) => {
 	const type = view.$type;
 
 	if (type === 'app.bsky.embed.record#viewNotFound') {
-		return <EmbedRecordNotFound type={/* @once */ getCollectionMapping(view.uri)} />;
+		return <EmbedRecordNotFound uri={/* @once */ view.uri} />;
 	}
 	if (type === 'app.bsky.embed.record#viewDetached') {
-		return renderUnsupported(`Removed by author`);
+		return <EmbedRecordDetached uid={uid} uri={/* @once */ view.uri} />;
 	}
 	if (type === 'app.bsky.embed.record#viewBlocked') {
 		return <EmbedRecordBlocked record={view} />;
 	}
 
 	if (type === 'app.bsky.embed.record#viewRecord') {
-		return <EmbedQuote uid={uid} record={view} large={large()} />;
+		return <EmbedQuote uid={uid} record={view} />;
 	}
 	if (type === 'app.bsky.feed.defs#generatorView') {
 		return <EmbedFeed feed={view} />;
@@ -120,24 +110,7 @@ const renderRecord = (
 		return <EmbedList list={view} />;
 	}
 	if (type === 'app.bsky.graph.defs#starterPackViewBasic') {
-		const starterPackId = getRecordId(view.uri);
-		const record = view.record as AppBskyGraphStarterpack.Main;
-
-		return (
-			<Link
-				to={{ type: LINK_STARTER_PACK, actor: view.creator.did, rkey: starterPackId }}
-				class={starterPackInteractive}
-			>
-				<EmbedLink
-					link={{
-						title: record.name,
-						description: `Starter pack by @${view.creator.handle}`,
-						uri: getStarterPackUrl(view.uri),
-						thumb: `https://ogcard.cdn.bsky.app/start/${view.creator.did}/${starterPackId}`,
-					}}
-				/>
-			</Link>
-		);
+		return <EmbedStarterPack pack={view} />;
 	}
 
 	return renderUnsupported(`Unsupported record`);

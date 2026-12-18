@@ -12,7 +12,7 @@ const MessageDivider = ({ date, unread }: MessageDividerProps) => {
 		<div
 			class={
 				`mx-3 mb-6 flex h-0 items-center justify-center border-b` +
-				(!unread ? ` border-divider text-muted-fg` : ` border-red-600 text-red-600`)
+				(!unread ? ` border-divider text-muted-fg` : ` border-negative text-negative`)
 			}
 		>
 			<span class="bg-background px-3 text-xs font-medium">

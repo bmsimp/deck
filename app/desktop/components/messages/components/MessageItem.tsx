@@ -1,3 +1,5 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import FaceSlightlySmilingIcon from 'lucide-solid/icons/face-slightly-smiling';
 import { Show } from 'solid-js';
 
 import type { SignalizedConvo } from '~/api/stores/convo';
@@ -11,9 +13,6 @@ import ProfileAvatar from '~/com/components/ProfileAvatar';
 import RichTextRenderer from '~/com/components/RichTextRenderer';
 import TimeAgo from '~/com/components/TimeAgo';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
-
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions';
 
 import { useChannel } from '../contexts/channel';
 import { findMember, getChatName } from '../utils/chat';
@@ -132,7 +131,7 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 			<Show when={channel.getReactionError(item)}>
 				<p
 					class={
-						`mt-1.5 text-xs text-red-500` + (isSender ? ` text-right` : ``) + (isAttributed ? ` pl-10` : ``)
+						`mt-1.5 text-xs text-negative` + (isSender ? ` text-right` : ``) + (isAttributed ? ` pl-10` : ``)
 					}
 				>
 					{channel.getReactionError(item)}
@@ -141,15 +140,15 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 
 			{failure ? (
 				<div class="mt-1.5 text-right text-xs text-muted-fg">
-					<span class="text-red-500">
+					<span class="text-negative">
 						{failure.isReplyTargetGone ? `The message you replied to is gone` : `Failed to send`}
 					</span>
 					<span class="px-1">·</span>
-					<button onClick={failure.retry} class="text-accent hover:underline">
+					<button onClick={failure.retry} class="text-link hover:underline">
 						{failure.isReplyTargetGone ? `Send without reply` : `Retry`}
 					</button>
 					<span class="px-1">·</span>
-					<button onClick={failure.remove} class="text-accent hover:underline">
+					<button onClick={failure.remove} class="text-link hover:underline">
 						Delete message
 					</button>
 				</div>
@@ -193,14 +192,14 @@ const MessageAccessory = ({ item, draft, onReact }: MessageAccessoryProps) => {
 					<Show when={canSend()}>
 						<EmojiFlyout onPick={(emoji) => onReact(emoji.picked)}>
 							<button title="Add reaction" class={/* @once */ IconButton({ color: 'muted' })}>
-								<EmojiEmotionsOutlinedIcon />
+								<FaceSlightlySmilingIcon />
 							</button>
 						</EmojiFlyout>
 					</Show>
 
 					<MessageOverflowAction item={item}>
 						<button title="Actions" class={/* @once */ IconButton({ color: 'muted' })}>
-							<MoreHorizIcon />
+							<EllipsisIcon />
 						</button>
 					</MessageOverflowAction>
 				</>

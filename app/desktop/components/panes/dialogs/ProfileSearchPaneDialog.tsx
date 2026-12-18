@@ -1,3 +1,5 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
 import { createSignal } from 'solid-js';
 
 import type { SignalizedProfile } from '~/api/stores/profiles';
@@ -7,9 +9,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { TabbedPanel, TabbedPanelView } from '~/com/components/TabbedPanel';
 import SearchInput from '~/com/components/inputs/SearchInput';
 import TimelineList from '~/com/components/lists/TimelineList';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
 
 import { PANE_TYPE_SEARCH, type SearchPaneConfig } from '../../../globals/panes';
 import { addPane } from '../../../globals/settings';
@@ -75,7 +74,7 @@ const ProfileSearchPaneDialog = (props: ProfileSearchPaneDialogProps) => {
 					}}
 					class={/* @once */ IconButton({ edge: 'right' })}
 				>
-					<TableColumnRightAddIcon />
+					<Columns2PlusRightIcon />
 				</button>
 			</div>
 

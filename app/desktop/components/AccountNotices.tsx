@@ -175,7 +175,7 @@ const LabelerNotice = ({ did }: { did: Did }) => {
 
 					<Show when={error()}>
 						{(err) => (
-							<p role="alert" class="mt-2 text-de text-red-600 dark:text-red-400">
+							<p role="alert" class="mt-2 text-de text-negative">
 								The labeler wasn't added: {formatQueryError(err())}
 							</p>
 						)}

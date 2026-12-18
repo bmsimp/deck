@@ -44,7 +44,7 @@ const MessageReactions = (props: MessageReactionsProps) => {
 								onClick={() => onReact(value)}
 								class={
 									`flex h-6 items-center gap-1 rounded-full border px-2 text-xs outline-2 -outline-offset-1 outline-primary focus-visible:outline` +
-									(isOwn() ? ` border-accent bg-accent/20` : ` border-divider bg-secondary/30`) +
+									(isOwn() ? ` border-link bg-accent/20` : ` border-divider bg-secondary/30`) +
 									(canSend() ? ` hover:bg-secondary/40` : ``)
 								}
 							>

@@ -165,7 +165,7 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 						}
 
 						if (members.isError || memberships.isError) {
-							return <p class="text-sm text-red-500">Something went wrong, try again later.</p>;
+							return <p class="text-sm text-negative">Something went wrong, try again later.</p>;
 						}
 
 						if (orphanCount() === 0) {

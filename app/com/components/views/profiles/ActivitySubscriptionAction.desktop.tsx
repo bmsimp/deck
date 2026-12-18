@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js';
+import BellIcon from 'lucide-solid/icons/bell';
 
 import {
 	ACTIVITY_SUBSCRIPTION_LABELS,
@@ -11,8 +11,6 @@ import type { SignalizedProfile } from '~/api/stores/profiles';
 
 import SelectAction, { type SelectOption } from '~/desktop/components/flyouts/SelectAction';
 
-import NotificationsIcon from '../../../icons/baseline-notifications';
-import NotificationsOutlinedIcon from '../../../icons/outline-notifications';
 import { BoxedIconButton } from '../../../primitives/boxed-icon-button';
 
 const toOption = (level: ActivitySubscriptionLevel): SelectOption<ActivitySubscriptionLevel> => {
@@ -55,12 +53,7 @@ const ActivitySubscriptionAction = (props: ActivitySubscriptionActionProps) => {
 				title={`Notify me of new posts from @${profile.handle.value}`}
 				class={/* @once */ BoxedIconButton()}
 			>
-				{
-					(() => {
-						const Icon = level() === 'off' ? NotificationsOutlinedIcon : NotificationsIcon;
-						return <Icon />;
-					}) as unknown as JSX.Element
-				}
+				<BellIcon class={level() !== 'off' ? 'fill-current' : undefined} />
 			</button>
 		</SelectAction>
 	);

@@ -1,3 +1,6 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import MailPlusIcon from 'lucide-solid/icons/mail-plus';
 import { Show, createEffect, createMemo, onMount } from 'solid-js';
 
 import { getAccountData } from '~/api/globals/agent';
@@ -8,10 +11,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { Interactive } from '~/com/primitives/interactive';
 
 import List from '~/com/components/List';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
-import MailAddOutlinedIcon from '~/com/icons/outline-mail-add';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
@@ -72,7 +71,7 @@ const ChannelListingView = ({}: ViewParams<ViewKind.CHANNEL_LISTING>) => {
 						onClick={() => router.to({ kind: ViewKind.NEW_CHANNEL })}
 						class={/* @once */ IconButton()}
 					>
-						<MailAddOutlinedIcon />
+						<MailPlusIcon />
 					</button>
 
 					<ChatAccountAction>

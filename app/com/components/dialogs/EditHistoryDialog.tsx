@@ -1,3 +1,4 @@
+import XIcon from 'lucide-solid/icons/x';
 import { type JSX, createMemo } from 'solid-js';
 
 import { createQuery } from '@mary/solid-query';
@@ -16,7 +17,6 @@ import { formatAbsDateTime } from '~/utils/intl/time';
 
 import { closeModal } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
-import CloseIcon from '../../icons/baseline-close';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
 import { IconButton } from '../../primitives/icon-button';
 import CircularProgress from '../CircularProgress';
@@ -47,7 +47,7 @@ const EditHistoryDialog = (props: EditHistoryDialogProps) => {
 			<div class={/* @once */ DialogRoot({ size: 'md', fullHeight: true })}>
 				<div class={/* @once */ DialogHeader({ divider: true })}>
 					<button title="Close dialog" onClick={closeModal} class={/* @once */ IconButton({ edge: 'left' })}>
-						<CloseIcon />
+						<XIcon />
 					</button>
 
 					<h1 class={/* @once */ DialogTitle()}>Edit history</h1>
@@ -168,13 +168,13 @@ const VersionText = (props: { segments: EditHistorySegment[] }) => {
 		const to = feature && getFacetLinking(feature, linkText ?? text);
 
 		let node: JSX.Element = to
-			? linking.render({ to, children: text, class: 'text-accent hover:underline' })
+			? linking.render({ to, children: text, class: 'text-link hover:underline' })
 			: text;
 
 		// Underlined or struck through, so that it doesn't rest on color alone, and named for screen readers
 		if (added) {
 			node = (
-				<ins class="rounded-sm bg-green-500/20 underline decoration-green-600 decoration-2">
+				<ins class="rounded-sm bg-positive/20 underline decoration-positive decoration-2">
 					<span class="sr-only">added: </span>
 					{node}
 				</ins>
@@ -183,7 +183,7 @@ const VersionText = (props: { segments: EditHistorySegment[] }) => {
 
 		if (removed) {
 			node = (
-				<del class="rounded-sm bg-red-500/20 line-through decoration-red-600 decoration-2">
+				<del class="rounded-sm bg-negative/20 line-through decoration-negative decoration-2">
 					<span class="sr-only">removed: </span>
 					{node}
 				</del>

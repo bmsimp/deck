@@ -1,3 +1,4 @@
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
 import type { JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -13,10 +14,8 @@ import ListMembersList from '~/com/components/lists/ListMembersList';
 import TimelineList from '~/com/components/lists/TimelineList';
 import GenericErrorView from '~/com/components/views/GenericErrorView';
 
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
-
-import { type CustomListPaneConfig, PANE_TYPE_LIST } from '../../../globals/panes';
 import { addPane } from '../../../globals/settings';
+import { listColumn } from '../../../lib/link-columns';
 import { usePaneContext, usePaneModalState } from '../PaneContext';
 import PaneDialog from '../PaneDialog';
 import PaneDialogHeader from '../PaneDialogHeader';
@@ -71,19 +70,9 @@ const ListPaneDialog = (props: ListPaneDialogProps) => {
 							<button
 								title="Add as column"
 								onClick={() => {
-									addPane<CustomListPaneConfig>(
+									addPane(
 										deck,
-										{
-											type: PANE_TYPE_LIST,
-											uid: pane.uid,
-											list: {
-												name: $list.name.value,
-												uri: $list.uri,
-											},
-											showReplies: true,
-											showQuotes: true,
-											infoVisible: true,
-										},
+										listColumn(pane.uid, { uri: $list.uri, name: $list.name.value }),
 										index() + 1,
 									);
 
@@ -91,7 +80,7 @@ const ListPaneDialog = (props: ListPaneDialogProps) => {
 								}}
 								class={/* @once */ IconButton({ edge: 'right' })}
 							>
-								<TableColumnRightAddIcon />
+								<Columns2PlusRightIcon />
 							</button>
 						);
 					}
@@ -125,9 +114,9 @@ const ListPaneDialog = (props: ListPaneDialogProps) => {
 								return (
 									<ListMembersList
 										list={$list}
-										onClick={(profile) => {
-											linking.navigate({ type: LINK_PROFILE, actor: profile.did });
-										}}
+										onClick={(profile, alt) =>
+											linking.navigate({ type: LINK_PROFILE, actor: profile.did }, alt)
+										}
 									/>
 								);
 							},

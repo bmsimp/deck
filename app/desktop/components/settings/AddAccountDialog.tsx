@@ -1,3 +1,5 @@
+import GlobeIcon from 'lucide-solid/icons/globe';
+import PencilIcon from 'lucide-solid/icons/pencil';
 import { batch, createEffect, createSignal, lazy } from 'solid-js';
 
 import { ClientResponseError } from '@atcute/client';
@@ -25,9 +27,6 @@ import { DialogActions, DialogBody, DialogHeader, DialogRoot, DialogTitle } from
 import { Input } from '~/com/primitives/input';
 
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
-
-import EditIcon from '~/com/icons/baseline-edit';
-import GlobeIcon from '~/com/icons/baseline-globe';
 
 const ChooseServiceDialog = lazy(() => import('./ChooseServiceDialog'));
 
@@ -242,7 +241,7 @@ const AddAccountDialog = () => {
 										You'll be sent to your account's server to sign in, then brought back here.
 									</p>
 
-									<p class="text-de text-red-500 empty:hidden">
+									<p class="text-de text-negative empty:hidden">
 										{(() => {
 											const error: unknown = oauthMutation.error;
 
@@ -264,7 +263,7 @@ const AddAccountDialog = () => {
 											oauthMutation.reset();
 											setStep(Steps.IDENTIFIER);
 										}}
-										class="self-start text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+										class="self-start text-de text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 									>
 										Use an app password instead
 									</button>
@@ -309,7 +308,7 @@ const AddAccountDialog = () => {
 													target.click();
 												}, 0);
 											}}
-											class="mt-2 text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+											class="mt-2 text-de text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 										>
 											Continue without automatic service resolution
 										</button>
@@ -320,13 +319,13 @@ const AddAccountDialog = () => {
 												pdsMutation.reset();
 												setStep(Steps.OAUTH);
 											}}
-											class="mt-2 block text-de text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+											class="mt-2 block text-de text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 										>
 											Sign in with Bluesky instead
 										</button>
 									</label>
 
-									<p class="text-de text-red-500 empty:hidden">
+									<p class="text-de text-negative empty:hidden">
 										{(() => {
 											const error: unknown = pdsMutation.error;
 
@@ -381,7 +380,7 @@ const AddAccountDialog = () => {
 											<button
 												type="button"
 												onClick={goBack}
-												class="text-accent hover:underline disabled:pointer-events-none disabled:opacity-50"
+												class="text-link hover:underline disabled:pointer-events-none disabled:opacity-50"
 											>
 												not you?
 											</button>
@@ -399,7 +398,7 @@ const AddAccountDialog = () => {
 													<ChooseServiceDialog serviceUri={/* @once */ service().url} onSubmit={setService} />
 												));
 											}}
-											class="flex h-9 w-full items-center rounded-md border border-input text-left text-sm outline-2 -outline-offset-1 outline-accent hover:bg-secondary/30 hover:text-secondary-fg focus-visible:outline disabled:pointer-events-none disabled:opacity-50"
+											class="flex h-9 w-full items-center rounded-md border border-input text-left text-sm outline-2 -outline-offset-1 outline-link hover:bg-secondary/30 hover:text-secondary-fg focus-visible:outline disabled:pointer-events-none disabled:opacity-50"
 										>
 											<div class="grid w-9 shrink-0 place-items-center">
 												<GlobeIcon class="text-base text-muted-fg" />
@@ -408,7 +407,7 @@ const AddAccountDialog = () => {
 											<span class="grow">{service().name}</span>
 
 											<div class="grid w-9 shrink-0 place-items-center">
-												<EditIcon class="text-base" />
+												<PencilIcon class="text-base" />
 											</div>
 										</button>
 									</div>
@@ -437,7 +436,7 @@ const AddAccountDialog = () => {
 										{!tfaRequired() && (
 											<p class="mt-2 text-de text-muted-fg">
 												Using an app password is recommended.{' '}
-												<a target="_blank" href={APP_PASSWORD_LINK} class="text-accent hover:underline">
+												<a target="_blank" href={APP_PASSWORD_LINK} class="text-link hover:underline">
 													Get one here
 												</a>
 												. To use direct messages, the app password needs "DM access".
@@ -472,7 +471,7 @@ const AddAccountDialog = () => {
 										</label>
 									)}
 
-									<p class="text-de text-red-500 empty:hidden">
+									<p class="text-de text-negative empty:hidden">
 										{(() => {
 											let error: unknown = loginMutation.error;
 

@@ -1,8 +1,7 @@
+import SearchIcon from 'lucide-solid/icons/search';
 import TextareaAutoresize from 'solid-textarea-autosize';
 
 import { Textarea } from '~/com/primitives/textarea';
-
-import SearchIcon from '~/com/icons/baseline-search';
 
 export interface SearchQueryInputProps {
 	value: string;

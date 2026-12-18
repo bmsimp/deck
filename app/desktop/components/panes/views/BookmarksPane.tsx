@@ -1,8 +1,7 @@
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type JSX, createSignal, lazy } from 'solid-js';
 
 import { IconButton } from '~/com/primitives/icon-button';
-
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import { type BookmarksPaneConfig, getColumnViewParams } from '../../../globals/panes';
 import Pane from '../Pane';
@@ -29,7 +28,7 @@ const BookmarksPane = () => {
 						onClick={() => setIsSettingsOpen(!isSettingsOpen())}
 						class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 					>
-						<SettingsOutlinedIcon />
+						<SettingsIcon />
 					</button>
 				</>
 			}

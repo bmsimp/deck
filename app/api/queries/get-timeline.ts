@@ -111,18 +111,14 @@ export type TimelineParams =
 
 export interface TimelinePage {
 	cursor: string | undefined;
-	/** URI of the top post. Not its CID, which changes when the post is edited. */
-	topUri: string | undefined;
-	slices: TimelineSlice[];
-}
-
-export interface TimelineLatestResult {
-	topUri: string | undefined;
 	/**
-	 * For a filtered timeline, the page that was checked: each post's URI in
-	 * order, and whether the column's filters let it through.
+	 * URI of the top post the server listed, whether or not the column shows it.
+	 * Not its CID, which changes when the post is edited.
 	 */
-	page?: { uri: string; shown: boolean }[];
+	topUri: string | undefined;
+	/** Where the top post is, for Following and lists to ask only for newer posts */
+	startCursor?: string;
+	slices: TimelineSlice[];
 }
 
 type PostRecord = AppBskyFeedPost.Main;
@@ -140,7 +136,7 @@ export const getTimeline = wrapInfiniteQuery(
 		const agent = await multiagent.connect(uid);
 		const filters = await createTimelineFilters(agent, uid, params, ctx.meta);
 
-		const timeline = await fetchPage(agent, params, limit, ctx.pageParam, ctx);
+		const timeline = await fetchPage(agent, params, limit, ctx.pageParam, undefined, ctx);
 
 		const feed = timeline.feed;
 		const result = createSlices(uid, feed, filters);
@@ -148,6 +144,7 @@ export const getTimeline = wrapInfiniteQuery(
 		const page: TimelinePage = {
 			cursor: timeline.cursor,
 			topUri: feed.length > 0 ? feed[0].post.uri : undefined,
+			startCursor: timeline.startCursor,
 			slices: result,
 		};
 
@@ -155,77 +152,119 @@ export const getTimeline = wrapInfiniteQuery(
 	},
 );
 
-/// Latest feed query
-export const getTimelineLatestKey = (uid: Did, params: TimelineParams) => {
-	return ['getTimelineLatest', uid, params] as const;
-};
-export const getTimelineLatest = async (
-	ctx: QC<ReturnType<typeof getTimelineLatestKey>>,
-): Promise<TimelineLatestResult> => {
-	const [, uid, params] = ctx.queryKey;
-
-	const agent = await multiagent.connect(uid);
-
-	if (!isFilteredTimeline(params)) {
-		const timeline = await fetchPage(agent, params, 1, undefined, ctx);
-		const feed = timeline.feed;
-
-		return { topUri: feed.length > 0 ? feed[0].post.uri : undefined };
-	}
-
-	// One post may well be one the column hides, so check a whole page against its filters
-	const filters = await createTimelineFilters(agent, uid, params, ctx.meta);
-	const timeline = await fetchPage(agent, params, MAX_POSTS, undefined, ctx);
-	const feed = timeline.feed;
-
-	const shown = new Set<string>();
-	for (const slice of createSlices(uid, feed, filters)) {
-		for (const item of slice.items) {
-			shown.add(item.post.uri);
-		}
-	}
-
-	return {
-		topUri: feed.length > 0 ? feed[0].post.uri : undefined,
-		page: feed.map((item) => ({ uri: item.post.uri, shown: shown.has(item.post.uri) })),
-	};
-};
-
 /** Whether the column only shows some of what it loads, so few posts may show */
 export const isFilteredTimeline = (params: TimelineParams): boolean => {
 	return ('grid' in params && !!params.grid) || ('postTypes' in params && !!params.postTypes?.length);
 };
 
-/// Whether there are posts newer than the ones the timeline is showing
-export const isTimelineStale = (
-	timelineData: InfiniteData<TimelinePage> | undefined,
-	latestData: TimelineLatestResult | undefined,
-) => {
-	if (!latestData?.topUri || !timelineData) {
-		return false;
+//// Auto-load
+
+/** What a check for new posts got back, to be compared with what the column holds once it lands */
+export interface TimelineUpdate {
+	/** The `since` that was sent, if the server was asked only for newer posts */
+	since: string | undefined;
+	cursor: string | undefined;
+	startCursor: string | undefined;
+	feed: AppBskyFeedDefs.FeedViewPost[];
+	/** Turns some of the feed into what the column would show of it */
+	slice: (feed: AppBskyFeedDefs.FeedViewPost[]) => TimelineSlice[];
+}
+
+export type TimelineChange =
+	| { type: 'none' }
+	/** New posts went on top of the ones the column holds */
+	| { type: 'newer'; data: InfiniteData<TimelinePage> }
+	/** More is new than one page holds, or the feed changed order: a fresh first page to start over from */
+	| { type: 'gap'; data: InfiniteData<TimelinePage> };
+
+/** Following and lists can be asked for only what's newer than a cursor */
+const supportsSince = (params: TimelineParams) => params.type === 'home' || params.type === 'list';
+
+/** Checks for posts newer than the column's top one */
+export const fetchTimelineUpdate = async (
+	key: ReturnType<typeof getTimelineKey>,
+	data: InfiniteData<TimelinePage>,
+	ctx: Pick<QC, 'signal' | 'meta'>,
+): Promise<TimelineUpdate> => {
+	const [, uid, params, limit] = key;
+
+	const agent = await multiagent.connect(uid);
+	const filters = await createTimelineFilters(agent, uid, params, ctx.meta);
+
+	const since = supportsSince(params) ? data.pages[0].startCursor : undefined;
+	const timeline = await fetchPage(agent, params, limit, undefined, since, ctx);
+
+	return {
+		since: since,
+		cursor: timeline.cursor,
+		startCursor: timeline.startCursor,
+		feed: timeline.feed,
+		slice: (feed) => createSlices(uid, feed, filters),
+	};
+};
+
+/** Puts the posts from a check above the ones the column holds now */
+export const applyTimelineUpdate = (
+	data: InfiniteData<TimelinePage>,
+	update: TimelineUpdate,
+): TimelineChange => {
+	const feed = update.feed;
+
+	if (feed.length === 0) {
+		return { type: 'none' };
 	}
 
-	const knownTop = timelineData.pages[0].topUri;
-	const page = latestData.page;
+	const first = data.pages[0];
+	const knownTop = first.topUri;
 
-	if (!page) {
-		return latestData.topUri !== knownTop;
+	let newer: AppBskyFeedDefs.FeedViewPost[];
+
+	if (update.since !== undefined && update.since === first.startCursor && update.cursor === update.since) {
+		// The server went all the way down to the top post, which it leaves out
+		newer = feed;
+	} else if (knownTop === undefined) {
+		newer = feed;
+	} else {
+		const idx = feed.findIndex((item) => item.post.uri === knownTop);
+
+		if (idx === -1) {
+			const page: TimelinePage = {
+				cursor: update.cursor,
+				topUri: feed[0].post.uri,
+				startCursor: update.startCursor,
+				slices: update.slice(feed),
+			};
+
+			return { type: 'gap', data: { pages: [page], pageParams: [undefined] } };
+		}
+
+		newer = feed.slice(0, idx);
+	}
+
+	if (newer.length === 0) {
+		return { type: 'none' };
 	}
 
 	const loaded = new Set<string>();
-	for (const { slices } of timelineData.pages) {
-		for (const slice of slices) {
+	for (const page of data.pages) {
+		for (const slice of page.slices) {
 			for (const item of slice.items) {
 				loaded.add(item.post.uri);
 			}
 		}
 	}
 
-	// Posts below the known top one are older, unless it's no longer there to tell
-	const knownIdx = page.findIndex((entry) => entry.uri === knownTop);
-	const newer = knownIdx === -1 ? page : page.slice(0, knownIdx);
+	const slices = update.slice(newer.filter((item) => !loaded.has(item.post.uri)));
 
-	return newer.some((entry) => entry.shown && !loaded.has(entry.uri));
+	const pages = data.pages.slice();
+	pages[0] = {
+		...first,
+		topUri: feed[0].post.uri,
+		startCursor: update.startCursor ?? first.startCursor,
+		slices: slices.concat(first.slices),
+	};
+
+	return { type: 'newer', data: { ...data, pages } };
 };
 
 //// Raw fetch
@@ -234,7 +273,8 @@ const fetchPage = async (
 	params: TimelineParams,
 	limit: number,
 	cursor: string | undefined,
-	context: QC,
+	since: string | undefined,
+	context: Pick<QC, 'signal' | 'meta'>,
 ): Promise<AppBskyFeedGetTimeline.$output> => {
 	const type = params.type;
 	const signal = context.signal;
@@ -256,6 +296,7 @@ const fetchPage = async (
 					algorithm: params.algorithm,
 					cursor: cursor,
 					limit: limit,
+					since: since,
 				},
 			}),
 		);
@@ -284,6 +325,7 @@ const fetchPage = async (
 					list: params.uri as ResourceUri,
 					cursor: cursor,
 					limit: limit,
+					since: since,
 				},
 			}),
 		);

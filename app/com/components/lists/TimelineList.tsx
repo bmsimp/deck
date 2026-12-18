@@ -1,4 +1,4 @@
-import { Show, createMemo, createRenderEffect, untrack } from 'solid-js';
+import { Show, createMemo } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery, createQuery, useQueryClient } from '@mary/solid-query';
@@ -10,10 +10,7 @@ import {
 	type TimelineParams,
 	getTimeline,
 	getTimelineKey,
-	getTimelineLatest,
-	getTimelineLatestKey,
 	isFilteredTimeline,
-	isTimelineStale,
 } from '~/api/queries/get-timeline';
 import { resetInfiniteData } from '~/api/utils/query';
 
@@ -21,6 +18,8 @@ import { getTimelineQueryMeta } from '../../globals/shared';
 import List from '../List';
 import { VirtualContainer } from '../VirtualContainer';
 import Post from '../items/Post';
+
+import { createTimelineAutoLoad } from './auto-load';
 
 export interface TimelineListProps {
 	uid: Did;
@@ -85,49 +84,18 @@ const TimelineList = (props: TimelineListProps) => {
 		},
 	}));
 
-	const latest = createQuery(() => {
-		const $timeline = timeline.data;
+	let container: HTMLElement | undefined;
 
-		return {
-			queryKey: getTimelineLatestKey(props.uid, props.params),
-			queryFn: getTimelineLatest,
-			staleTime: 30_000,
-			enabled: $timeline !== undefined,
-			refetchOnWindowFocus: (query) => {
-				return !isTimelineStale($timeline, query.state.data);
-			},
-			refetchInterval: (query) => {
-				if (!isTimelineStale($timeline, query.state.data)) {
-					// 1 minute, or 5 minutes
-					return !document.hidden ? 60_000 : 5 * 60_000;
-				}
-
-				return false;
-			},
-		};
+	createTimelineAutoLoad({
+		queryClient,
+		uid: () => props.uid,
+		params: () => props.params,
+		container: () => container,
 	});
-
-	createRenderEffect((prev: typeof timeline.data | 0) => {
-		const next = timeline.data;
-
-		if (prev !== 0 && next) {
-			const pages = next.pages;
-			const length = pages.length;
-
-			if (length === 1) {
-				queryClient.setQueryData(
-					getTimelineLatestKey(props.uid, props.params),
-					{ topUri: pages[0].topUri },
-					{ updatedAt: untrack(() => timeline.dataUpdatedAt) },
-				);
-			}
-		}
-
-		return next;
-	}, 0 as const);
 
 	return (
 		<List
+			ref={(node) => (container = node)}
 			data={timeline.data?.pages.flatMap((page) => page.slices)}
 			error={timeline.error}
 			render={(slice) => {
@@ -151,7 +119,6 @@ const TimelineList = (props: TimelineListProps) => {
 					</Show>
 				));
 			}}
-			hasNewData={isTimelineStale(timeline.data, latest.data)}
 			hasNextPage={timeline.hasNextPage}
 			isFetchingNextPage={timeline.isFetchingNextPage || timeline.isLoading}
 			pages={isFilteredTimeline(props.params) ? (timeline.data?.pages.length ?? 0) : undefined}

@@ -44,7 +44,7 @@ const HashtagPaneCreator = (props: PaneCreatorProps) => {
 				/>
 
 				{error() && (
-					<p role="alert" class="text-de text-red-500">
+					<p role="alert" class="text-de text-negative">
 						{error()}
 					</p>
 				)}

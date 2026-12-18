@@ -1,3 +1,4 @@
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type JSX, createSignal, lazy } from 'solid-js';
 
 import { IconButton } from '~/com/primitives/icon-button';
@@ -5,8 +6,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { TabbedPanel, TabbedPanelView } from '~/com/components/TabbedPanel';
 import TimelineGalleryList from '~/com/components/lists/TimelineGalleryList';
 import TimelineList from '~/com/components/lists/TimelineList';
-
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import { type ProfilePaneConfig, ProfilePaneTab } from '../../../globals/panes';
 import { preferences } from '../../../globals/settings';
@@ -36,7 +35,7 @@ const ProfilePane = () => {
 						onClick={() => setIsSettingsOpen(!isSettingsOpen())}
 						class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 					>
-						<SettingsOutlinedIcon />
+						<SettingsIcon />
 					</button>
 				</>
 			}

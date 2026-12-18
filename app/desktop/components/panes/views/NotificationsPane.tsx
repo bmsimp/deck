@@ -1,3 +1,5 @@
+import CheckCheckIcon from 'lucide-solid/icons/check-check';
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type JSX, createRenderEffect, createSignal, lazy, untrack } from 'solid-js';
 
 import { createInfiniteQuery, createMutation, createQuery, useQueryClient } from '@mary/solid-query';
@@ -18,9 +20,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 
 import List from '~/com/components/List';
 import Notification from '~/com/components/items/Notification';
-
-import CheckAllIcon from '~/com/icons/baseline-check-all';
-import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
 import type { NotificationsPaneConfig } from '../../../globals/panes';
 import Pane from '../Pane';
@@ -144,7 +143,7 @@ const NotificationsPane = () => {
 						}
 						class={/* @once */ IconButton({ color: 'muted' })}
 					>
-						<CheckAllIcon />
+						<CheckCheckIcon />
 					</button>
 
 					<button
@@ -152,7 +151,7 @@ const NotificationsPane = () => {
 						onClick={() => setIsSettingsOpen(!isSettingsOpen())}
 						class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 					>
-						<SettingsOutlinedIcon />
+						<SettingsIcon />
 					</button>
 				</>
 			}

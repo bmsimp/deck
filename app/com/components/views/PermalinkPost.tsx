@@ -1,30 +1,20 @@
+import UserCheckIcon from 'lucide-solid/icons/user-check';
 import { type JSX, createMemo, createSignal } from 'solid-js';
 
 import type { AppBskyFeedDefs, AppBskyFeedThreadgate } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
-import { useQueryClient } from '@mary/solid-query';
 
 import { ContextContentView, ContextProfileMedia, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
-import { updatePostBookmark } from '~/api/mutations/bookmark-post';
-import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
-import { formatCompact } from '~/utils/intl/number';
+import { formatCount } from '~/utils/intl/number';
 import { formatAbsDateTime } from '~/utils/intl/time';
 import { clsx } from '~/utils/misc';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions, getTranslationPreferences } from '../../globals/shared';
-import AccountCheckIcon from '../../icons/baseline-account-check';
-import BookmarkIcon from '../../icons/baseline-bookmark';
-import FavoriteIcon from '../../icons/baseline-favorite';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
-import RepeatIcon from '../../icons/baseline-repeat';
-import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
-import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
-import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
 import {
 	LINK_LIST,
@@ -33,15 +23,14 @@ import {
 	LINK_POST_REPOSTED_BY,
 	LINK_PROFILE,
 	Link,
+	type Linking,
 } from '../Link';
 import LiveRing from '../LiveRing';
 import RichTextRenderer from '../RichTextRenderer';
 import VerificationBadge from '../VerificationBadge';
 import Embed from '../embeds/Embed';
-import PostOverflowAction from '../items/posts/PostOverflowAction';
+import PostActions from '../items/posts/PostActions';
 import PostTag from '../items/posts/PostTag';
-import ReplyAction from '../items/posts/ReplyAction';
-import RepostAction from '../items/posts/RepostAction';
 import ContentWarning from '../moderation/ContentWarning';
 import LabelsOnMe from '../moderation/LabelsOnMe';
 import ModerationAlerts from '../moderation/ModerationAlerts';
@@ -54,14 +43,12 @@ export interface PermalinkPostProps {
 }
 
 const PermalinkPost = (props: PermalinkPostProps) => {
-	const queryClient = useQueryClient();
 	const [showTl, setShowTl] = createSignal(false);
 
 	const post = props.post;
 
 	const author = post.author;
 	const record = post.record;
-	const viewer = post.viewer;
 
 	const did = author.did;
 	const uid = author.uid;
@@ -78,18 +65,19 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 		return getRecordId(post.uri);
 	};
 
+	// The thread's main post keeps its own layout in every density (bmsimp/deck#139)
 	return (
-		<div class="px-4 pt-3">
-			<div class="relative mb-3 flex items-center gap-3 text-sm text-muted-fg">
+		<div data-density="comfortable" class="pl-[18px] pr-[15px] pt-3">
+			<div class="relative mb-3 flex items-center gap-3 text-post text-muted-fg">
 				<Link
 					to={{ type: LINK_PROFILE, actor: did }}
 					class="pointer-events-none inline-flex min-w-0 max-w-full items-center gap-3"
 				>
 					<div class="relative">
-						<div class="pointer-events-auto relative z-2 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
+						<div class="pointer-events-auto relative z-2 h-[42px] w-[42px] shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
 							<img
 								src={author.avatar.value || DefaultAvatar}
-								class={clsx(['h-full w-full', !!author.avatar.value && shouldBlurAvatar() && `blur`])}
+								class={clsx(['h-full w-full object-cover', !!author.avatar.value && shouldBlurAvatar() && `blur`])}
 							/>
 							<LiveRing uid={uid} did={did} status={author.status.value} label />
 						</div>
@@ -97,7 +85,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					<span class="group pointer-events-auto block max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
 						<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-							<span class="font-bold text-primary">{author.displayName.value}</span>
+							<span class="text-anchor font-semibold text-primary">{author.displayName.value}</span>
 						</bdi>
 						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle.value}</span>
 					</span>
@@ -123,7 +111,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 			<ModerationAlerts ui={ui()} class="mb-2" />
 
 			<ContentWarning ui={ui()} ignoreMute containerClass="mb-3" outerClass="mb-3" innerClass="mt-2">
-				<div class="overflow-hidden whitespace-pre-wrap break-words text-base empty:hidden">
+				<div class="overflow-hidden whitespace-pre-wrap break-words text-anchor leading-anchor empty:hidden">
 					<RichTextRenderer text={record.value.text} facets={record.value.facets} />
 				</div>
 
@@ -134,7 +122,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					if (needTranslation(post, getTranslationPreferences())) {
 						return (
-							<button onClick={() => setShowTl(true)} class="mt-1 text-sm text-accent hover:underline">
+							<button onClick={() => setShowTl(true)} class="mt-1 text-sm text-link hover:underline">
 								Translate post
 							</button>
 						);
@@ -143,7 +131,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					return null;
 				})()}
 
-				{post.embed.value && <Embed post={post} causes={causes()} large />}
+				{post.embed.value && <Embed post={post} causes={causes()} />}
 			</ContentWarning>
 
 			<div class="mb-3 flex flex-wrap gap-1.5 text-de text-primary/85 empty:hidden">
@@ -152,88 +140,42 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				))}
 			</div>
 
-			<div class="mb-3 text-sm text-muted-fg">
+			<div class="mb-3 text-meta text-muted-fg">
 				<span>{formatAbsDateTime(record.value.createdAt)}</span>
 				<EditedMarker editedAt={post.editedAt.value} post={post} />
 			</div>
 
+			{(() => {
+				// Zero totals are hidden, and so is the row when they all are
+				const totals: [count: number, label: string, to: Linking][] = [
+					[post.repostCount.value, `Reposts`, { type: LINK_POST_REPOSTED_BY, actor: did, rkey: rkey() }],
+					[post.quoteCount.value, `Quotes`, { type: LINK_POST_QUOTED_BY, actor: did, rkey: rkey() }],
+					[post.likeCount.value, `Likes`, { type: LINK_POST_LIKED_BY, actor: did, rkey: rkey() }],
+				];
+
+				const shown = totals.filter(([count]) => count > 0);
+
+				if (shown.length > 0) {
+					return (
+						<>
+							<hr class="border-divider" />
+
+							<div class="flex flex-wrap gap-4 py-3 text-post">
+								{shown.map(([count, label, to]) => (
+									<Link to={to} class="hover:underline">
+										<span class="font-semibold">{formatCount(count)}</span>{' '}
+										<span class="text-muted-fg">{label}</span>
+									</Link>
+								))}
+							</div>
+						</>
+					);
+				}
+			})()}
+
 			<hr class="border-divider" />
 
-			<div class="flex flex-wrap gap-4 py-4 text-sm">
-				<Link to={{ type: LINK_POST_REPOSTED_BY, actor: did, rkey: rkey() }} class="hover:underline">
-					<span class="font-bold">{formatCompact(post.repostCount.value)}</span>{' '}
-					<span class="text-muted-fg">Reposts</span>
-				</Link>
-
-				<Link to={{ type: LINK_POST_QUOTED_BY, actor: did, rkey: rkey() }} class="hover:underline">
-					<span class="font-bold">{formatCompact(post.quoteCount.value)}</span>{' '}
-					<span class="text-muted-fg">Quotes</span>
-				</Link>
-
-				<Link to={{ type: LINK_POST_LIKED_BY, actor: did, rkey: rkey() }} class="hover:underline">
-					<span class="font-bold">{formatCompact(post.likeCount.value)}</span>{' '}
-					<span class="text-muted-fg">Likes</span>
-				</Link>
-			</div>
-
-			<hr class="border-divider" />
-
-			<div class="flex h-13 items-center justify-around text-muted-fg">
-				<ReplyAction post={post}>
-					{(disabled) => (
-						<button
-							class={
-								/* @once */ clsx([
-									`flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40 disabled:pointer-events-none`,
-									disabled && `opacity-50`,
-								])
-							}
-						>
-							<ChatBubbleOutlinedIcon />
-						</button>
-					)}
-				</ReplyAction>
-
-				<RepostAction post={post}>
-					<button
-						class={clsx([
-							`flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-							viewer.repost.value && `text-green-600`,
-						])}
-					>
-						<RepeatIcon />
-					</button>
-				</RepostAction>
-
-				<button
-					onClick={() => updatePostLike(post, !post.viewer.like.value)}
-					class={clsx([
-						`group flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-						viewer.like.value && `is-active text-red-600`,
-					])}
-				>
-					<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
-					<FavoriteIcon class="hidden group-[.is-active]:block" />
-				</button>
-
-				<button
-					title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
-					onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
-					class={clsx([
-						`group flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-						viewer.bookmarked.value && `is-active text-accent`,
-					])}
-				>
-					<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
-					<BookmarkIcon class="hidden group-[.is-active]:block" />
-				</button>
-
-				<PostOverflowAction post={post} onTranslate={() => setShowTl(true)}>
-					<button class="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40">
-						<MoreHorizIcon />
-					</button>
-				</PostOverflowAction>
-			</div>
+			<PostActions post={post} onTranslate={() => setShowTl(true)} big />
 
 			{(() => {
 				const threadgate = unwrapThreadgateRecord(post.threadgate.value);
@@ -285,7 +227,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					return (
 						<div class="mb-4 flex min-w-0 gap-4 rounded bg-accent/20 px-4 py-3">
-							<AccountCheckIcon class="mt-2 shrink-0 text-2xl" />
+							<UserCheckIcon class="mt-2 shrink-0 text-2xl" />
 
 							<div class="text-sm">
 								<p class="font-bold">Who can reply?</p>

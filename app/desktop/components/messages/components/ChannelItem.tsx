@@ -1,3 +1,4 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
 import { createMemo } from 'solid-js';
 
 import type { SignalizedConvo } from '~/api/stores/convo';
@@ -11,8 +12,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { Interactive } from '~/com/primitives/interactive';
 
 import TimeAgo from '~/com/components/TimeAgo';
-
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
 
 import { useChatPane } from '../contexts/chat';
 import { findMember, getChatName, isChatDeletedAccount } from '../utils/chat';
@@ -123,14 +122,14 @@ const ChannelItem = (props: ChannelItemProps) => {
 					{item.unread.value && (
 						<div
 							class={
-								`h-1.5 w-1.5 shrink-0 rounded-full` + (!item.muted.value ? ` bg-accent` : ` bg-secondary`)
+								`h-1.5 w-1.5 shrink-0 rounded-full` + (!item.muted.value ? ` bg-link` : ` bg-secondary`)
 							}
 						></div>
 					)}
 
 					<ChannelOverflowAction convo={item}>
 						<button class={/* @once */ IconButton({ class: '-m-1.5 -mx-2', color: 'muted' })}>
-							<MoreHorizIcon />
+							<EllipsisIcon />
 						</button>
 					</ChannelOverflowAction>
 				</div>

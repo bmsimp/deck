@@ -1,3 +1,11 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import HeartIcon from 'lucide-solid/icons/heart';
+import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import UserIcon from 'lucide-solid/icons/user';
+import UserCheckIcon from 'lucide-solid/icons/user-check';
+import UserPlusIcon from 'lucide-solid/icons/user-plus';
+import UserXIcon from 'lucide-solid/icons/user-x';
+import UsersIcon from 'lucide-solid/icons/users';
 import { type Accessor, type JSX, Match, Switch, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -14,14 +22,6 @@ import { getRecordId, getRepoId } from '~/api/utils/misc';
 
 import { Interactive } from '~/com/primitives/interactive';
 
-import AccountCheckIcon from '../../icons/baseline-account-check';
-import ChevronRightIcon from '../../icons/baseline-chevron-right';
-import FavoriteIcon from '../../icons/baseline-favorite';
-import PeopleIcon from '../../icons/baseline-people';
-import PersonIcon from '../../icons/baseline-person';
-import PersonAddIcon from '../../icons/baseline-person-add';
-import PersonOffIcon from '../../icons/baseline-person-off';
-import RepeatIcon from '../../icons/baseline-repeat';
 import CircularProgress from '../CircularProgress';
 import { LINK_PROFILE, LINK_STARTER_PACK, Link } from '../Link';
 import LiveRing from '../LiveRing';
@@ -49,16 +49,16 @@ const MAX_AVATARS = 5;
 
 type GroupedNotificationSlice = NoticeNotificationSlice | SubjectNotificationSlice;
 
-const ICON_MAP: Record<GroupedNotificationSlice['type'], { component: typeof PersonIcon; class: string }> = {
-	follow: { component: PersonIcon, class: 'text-accent' },
-	like: { component: FavoriteIcon, class: 'text-red-600' },
-	repost: { component: RepeatIcon, class: 'text-green-600' },
-	'like-via-repost': { component: FavoriteIcon, class: 'text-red-600' },
-	'repost-via-repost': { component: RepeatIcon, class: 'text-green-600' },
-	'starterpack-joined': { component: PeopleIcon, class: 'text-accent' },
-	verified: { component: AccountCheckIcon, class: 'text-accent' },
-	unverified: { component: PersonOffIcon, class: 'text-muted-fg' },
-	'contact-match': { component: PersonAddIcon, class: 'text-accent' },
+const ICON_MAP: Record<GroupedNotificationSlice['type'], { component: typeof UserIcon; class: string }> = {
+	follow: { component: UserIcon, class: 'text-link' },
+	like: { component: HeartIcon, class: 'fill-current text-like' },
+	repost: { component: Repeat2Icon, class: 'text-positive' },
+	'like-via-repost': { component: HeartIcon, class: 'fill-current text-like' },
+	'repost-via-repost': { component: Repeat2Icon, class: 'text-positive' },
+	'starterpack-joined': { component: UsersIcon, class: 'text-link' },
+	verified: { component: UserCheckIcon, class: 'text-link' },
+	unverified: { component: UserXIcon, class: 'text-muted-fg' },
+	'contact-match': { component: UserPlusIcon, class: 'text-link' },
 };
 
 const isPostSlice = (data: NotificationSlice): data is PostNotificationSlice => {
@@ -144,8 +144,8 @@ const Notification = (props: NotificationProps) => {
 					const accessory = renderAccessory(() => props.uid, data);
 
 					return (
-						<div class="relative flex gap-3 border-b border-divider px-4 py-3">
-							{!read && <div class="absolute bottom-0 left-0 top-0 w-1 bg-accent/60"></div>}
+						<div class="relative flex gap-3 border-b border-divider px-[--row-x] py-[--row-y]">
+							{!read && <div class="absolute bottom-0 left-0 top-0 w-1 bg-link/60"></div>}
 
 							<div class="flex w-9 shrink-0 flex-col items-end gap-3">
 								<div class="grid h-7.5 w-7.5 place-items-center">
@@ -363,7 +363,7 @@ const renderAccessory = (uid: Accessor<Did>, data: GroupedNotificationSlice) => 
 
 						return (
 							// nice
-							<VirtualContainer estimateHeight={69.6} class="flex flex-col">
+							<VirtualContainer estimateHeight={69.6} class="embed-root flex flex-col">
 								<EmbedQuote
 									uid={uid()}
 									following={!!author.viewer.following.value}

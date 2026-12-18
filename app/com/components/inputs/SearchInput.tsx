@@ -1,6 +1,6 @@
+import SearchIcon from 'lucide-solid/icons/search';
 import type { ComponentProps } from 'solid-js';
 
-import SearchIcon from '../../icons/baseline-search';
 import { Input } from '../../primitives/input';
 
 export type SearchInputProps = ComponentProps<'input'>;

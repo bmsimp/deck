@@ -1,3 +1,4 @@
+import GlobeIcon from 'lucide-solid/icons/globe';
 import { createSignal } from 'solid-js';
 
 import { Client, ok, simpleFetchHandler } from '@atcute/client';
@@ -17,8 +18,6 @@ import { Input } from '~/com/primitives/input';
 
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
 import Radio from '~/com/components/inputs/Radio';
-
-import GlobeIcon from '~/com/icons/baseline-globe';
 
 export interface ChooseServiceDialogProps {
 	serviceUri?: string;
@@ -127,7 +126,7 @@ const ChooseServiceDialog = (props: ChooseServiceDialogProps) => {
 							</label>
 						</fieldset>
 
-						<p class="mt-4 text-de text-red-500 empty:hidden">
+						<p class="mt-4 text-de text-negative empty:hidden">
 							{(() => {
 								const error: unknown = pdsMutation.error;
 

@@ -1,3 +1,4 @@
+import CheckIcon from 'lucide-solid/icons/check';
 import { type JSX, batch } from 'solid-js';
 
 import { clsx } from '~/utils/misc';
@@ -5,8 +6,6 @@ import { clsx } from '~/utils/misc';
 import { MenuItem, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout, offsetlessMiddlewares } from '~/com/components/Flyout';
-
-import CheckIcon from '~/com/icons/baseline-check';
 
 export interface ContentWarningActionProps {
 	labels: string[];
@@ -42,7 +41,7 @@ const ContentWarningAction = (props: ContentWarningActionProps) => {
 
 							<CheckIcon
 								class={clsx([
-									`shrink-0 text-base text-accent`,
+									`shrink-0 text-base text-link`,
 									(value !== undefined ? !selected.includes(value) : selected.length !== 0) && `invisible`,
 								])}
 							/>

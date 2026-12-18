@@ -1,5 +1,7 @@
 import { Navigate, type RouteComponentProps } from '@pkg/solid-page-router';
 import { DragDropProvider, DragDropSensors, SortableProvider } from '@thisbeyond/solid-dnd';
+import PencilIcon from 'lucide-solid/icons/pencil';
+import PlusIcon from 'lucide-solid/icons/plus';
 import { For, type JSX, Show, Suspense, batch, createMemo, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -12,9 +14,6 @@ import { Title } from '~/com/lib/meta';
 
 import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
-
-import AddIcon from '~/com/icons/baseline-add';
-import EditIcon from '~/com/icons/baseline-edit';
 
 import { PaneContextProvider } from '../components/panes/PaneContextProvider';
 import PaneFallback from '../components/panes/PaneFallback';
@@ -89,7 +88,7 @@ const DecksView = (props: RouteComponentProps) => {
 								}}
 								class={/* @once */ Button({ variant: 'primary' })}
 							>
-								<AddIcon class="-ml-1 mr-2 text-lg" />
+								<PlusIcon class="-ml-1 mr-2 text-lg" />
 								<span>Add column</span>
 							</button>
 						</div>
@@ -113,7 +112,7 @@ const DecksView = (props: RouteComponentProps) => {
 							}}
 							class={/* @once */ IconButton()}
 						>
-							<EditIcon />
+							<PencilIcon />
 						</button>
 					</div>
 				</div>

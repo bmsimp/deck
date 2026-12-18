@@ -1,3 +1,5 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+
 import { systemLanguages } from '~/api/globals/platform';
 import { DEFAULT_GIF_RATING, type GifRating, isGifSearchAvailable } from '~/api/queries/get-gifs';
 
@@ -15,8 +17,6 @@ import {
 	ListGroupBlurb,
 	ListGroupHeader,
 } from '~/com/primitives/list-box';
-
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import { CheckItem, type SelectOption, SelectionItem } from './_components';
 import {

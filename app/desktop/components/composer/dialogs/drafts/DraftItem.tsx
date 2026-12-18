@@ -1,3 +1,8 @@
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import ListChecksIcon from 'lucide-solid/icons/list-checks';
+import PencilIcon from 'lucide-solid/icons/pencil';
+import TrashIcon from 'lucide-solid/icons/trash';
+import UploadIcon from 'lucide-solid/icons/upload';
 import { type JSX, Show, createSignal, onCleanup } from 'solid-js';
 
 import type { AppBskyDraftDefs } from '@atcute/bluesky';
@@ -11,12 +16,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout } from '~/com/components/Flyout';
-
-import DeleteIcon from '~/com/icons/baseline-delete';
-import EditIcon from '~/com/icons/baseline-edit';
-import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
-import PlaylistAddCheckIcon from '~/com/icons/baseline-playlist-add-check';
-import UploadIcon from '~/com/icons/baseline-upload';
 
 import { useDraftContext } from '../../utils/draft-context';
 import type { ComposerDraft } from '../../utils/draft-db';
@@ -112,13 +111,13 @@ const DraftItem = ({ draft, uid, onChange }: DraftItemProps) => {
 						onClick={() => openModal(() => <ApplyDraftDialog draft={draft} uid={uid} />)}
 						class={/* @once */ IconButton({ color: 'inherit' })}
 					>
-						<PlaylistAddCheckIcon />
+						<ListChecksIcon />
 					</button>
 
 					<Flyout
 						button={
 							<button title="More actions" class={/* @once */ IconButton({ color: 'inherit' })}>
-								<MoreHorizIcon />
+								<EllipsisIcon />
 							</button>
 						}
 						placement="bottom-end"
@@ -134,14 +133,14 @@ const DraftItem = ({ draft, uid, onChange }: DraftItemProps) => {
 									})}
 
 								{device &&
-									renderMenuItem(`Rename draft`, <EditIcon class={/* @once */ MenuItemIcon()} />, () => {
+									renderMenuItem(`Rename draft`, <PencilIcon class={/* @once */ MenuItemIcon()} />, () => {
 										close();
 										openModal(() => <RenameDraftDialog draft={device} onSave={onChange} />);
 									})}
 
 								{renderMenuItem(
 									`Delete draft`,
-									<DeleteIcon class={/* @once */ MenuItemIcon()} />,
+									<TrashIcon class={/* @once */ MenuItemIcon()} />,
 									() => {
 										close();
 										openModal(() => <DeleteDraftDialog draft={draft} uid={uid} onDelete={onChange} />);

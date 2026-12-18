@@ -1,3 +1,5 @@
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
+import SearchIcon from 'lucide-solid/icons/search';
 import { Match, Switch, createSignal, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -17,11 +19,8 @@ import TimelineList from '~/com/components/lists/TimelineList';
 import GenericErrorView from '~/com/components/views/GenericErrorView';
 import ProfileHeader from '~/com/components/views/ProfileHeader';
 
-import SearchIcon from '~/com/icons/baseline-search';
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
-
-import { PANE_TYPE_PROFILE, type ProfilePaneConfig, ProfilePaneTab } from '../../../globals/panes';
 import { addPane, preferences } from '../../../globals/settings';
+import { profileColumn } from '../../../lib/link-columns';
 import { usePaneContext, usePaneModalState } from '../PaneContext';
 import PaneDialog from '../PaneDialog';
 import PaneDialogHeader from '../PaneDialogHeader';
@@ -98,18 +97,9 @@ const ProfilePaneDialog = (props: ProfilePaneDialogProps) => {
 							onClick={() => {
 								const data = profile.data!;
 
-								addPane<ProfilePaneConfig>(
+								addPane(
 									deck,
-									{
-										type: PANE_TYPE_PROFILE,
-										uid: pane.uid,
-										profile: {
-											did: data.did,
-											handle: data.handle.value,
-										},
-										tab: ProfilePaneTab.POSTS,
-										tabVisible: true,
-									},
+									profileColumn(pane.uid, { did: data.did, handle: data.handle.value }),
 									index() + 1,
 								);
 
@@ -117,7 +107,7 @@ const ProfilePaneDialog = (props: ProfilePaneDialogProps) => {
 							}}
 							class={/* @once */ IconButton({ edge: 'right' })}
 						>
-							<TableColumnRightAddIcon />
+							<Columns2PlusRightIcon />
 						</button>
 					</>
 				)}

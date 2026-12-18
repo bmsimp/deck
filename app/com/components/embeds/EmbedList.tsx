@@ -6,8 +6,10 @@ import { renderListPurpose } from '~/api/display';
 import { getRecordId } from '~/api/utils/misc';
 
 import DefaultListAvatar from '../../assets/default-list-avatar.svg?url';
-import { Interactive } from '../../primitives/interactive';
 import { LINK_LIST, Link } from '../Link';
+
+import { listByline } from './record-labels';
+import { recordLink } from './record-parts';
 
 type ListView = AppBskyGraphDefs.ListView;
 type ListViewBasic = AppBskyGraphDefs.ListViewBasic;
@@ -20,26 +22,30 @@ export interface EmbedListContentProps {
 	list: ListView | ListViewBasic;
 }
 
-const embedListInteractive = Interactive({ variant: 'muted', class: `w-full rounded-md` });
-
+/** A list on the shared card, as the feed card. The byline names its purpose. */
 export const EmbedListContent = (props: EmbedListContentProps) => {
 	return (() => {
 		const list = props.list;
-
-		const purpose = renderListPurpose(list.purpose);
+		const handle = 'creator' in list ? list.creator.handle : undefined;
 
 		return (
-			<div class="flex gap-3 rounded-md border border-divider p-3 text-sm">
-				<img
-					src={/* @once */ list.avatar || DefaultListAvatar}
-					class="mt-0.5 h-9 w-9 rounded-md object-cover"
-				/>
+			<div class="embed-card record-row">
+				<img src={/* @once */ list.avatar || DefaultListAvatar} alt="" class="record-row-avatar" />
 
-				<div class="min-w-0">
-					<p class="line-clamp-2 break-words font-bold">{/* @once */ list.name}</p>
-					<p class="line-clamp-2 break-words text-muted-fg">{
-						/* @once */ `${purpose}${'creator' in list ? ` by ${list.creator.handle}` : ``}`
-					}</p>
+				<div class="record-row-text">
+					<p class="record-row-title">{/* @once */ list.name}</p>
+					{handle !== undefined ? (
+						<>
+							<p class="record-byline record-wide-only">
+								{/* @once */ listByline(list.purpose, handle, 'wide')}
+							</p>
+							<p class="record-byline record-compact-only">
+								{/* @once */ listByline(list.purpose, handle, 'compact')}
+							</p>
+						</>
+					) : (
+						<p class="record-byline">{/* @once */ renderListPurpose(list.purpose)}</p>
+					)}
 				</div>
 			</div>
 		);
@@ -52,10 +58,7 @@ const EmbedList = (props: EmbedListProps) => {
 		const creator = list.creator;
 
 		return (
-			<Link
-				to={{ type: LINK_LIST, actor: creator.did, rkey: getRecordId(list.uri) }}
-				class={embedListInteractive}
-			>
+			<Link to={{ type: LINK_LIST, actor: creator.did, rkey: getRecordId(list.uri) }} class={recordLink}>
 				{/* @once */ EmbedListContent(props)}
 			</Link>
 		);

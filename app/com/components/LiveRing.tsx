@@ -24,12 +24,12 @@ const LiveRing = (props: LiveRingProps) => {
 				role="img"
 				aria-label="Live now"
 				title="Live now"
-				class="absolute inset-0 flex flex-col justify-end overflow-hidden rounded-full border-2 border-red-600"
+				class="absolute inset-0 flex flex-col justify-end overflow-hidden rounded-full border-2 border-danger"
 			>
 				{props.label && (
 					<span
 						aria-hidden="true"
-						class="bg-red-600 text-center text-[0.5rem] font-bold leading-[0.625rem] text-white"
+						class="bg-danger text-center text-live font-bold text-white"
 					>
 						LIVE
 					</span>

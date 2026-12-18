@@ -1,3 +1,5 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
 import { For, Match, Switch } from 'solid-js';
 
 import { createInfiniteQuery } from '@mary/solid-query';
@@ -11,9 +13,6 @@ import { Interactive } from '~/com/primitives/interactive';
 import { ListBox, ListBoxBlock, ListBoxItemInteractive } from '~/com/primitives/list-box';
 
 import CircularProgress from '~/com/components/CircularProgress';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import DefaultLabelerAvatar from '~/com/assets/default-labeler-avatar.svg?url';
 

@@ -1,3 +1,19 @@
+import CopyIcon from 'lucide-solid/icons/copy';
+import ExternalLinkIcon from 'lucide-solid/icons/external-link';
+import EyeIcon from 'lucide-solid/icons/eye';
+import EyeOffIcon from 'lucide-solid/icons/eye-off';
+import LanguagesIcon from 'lucide-solid/icons/languages';
+import LinkIcon from 'lucide-solid/icons/link';
+import LockIcon from 'lucide-solid/icons/lock';
+import PencilIcon from 'lucide-solid/icons/pencil';
+import PinIcon from 'lucide-solid/icons/pin';
+import QuoteIcon from 'lucide-solid/icons/quote';
+import ThumbsDownIcon from 'lucide-solid/icons/thumbs-down';
+import ThumbsUpIcon from 'lucide-solid/icons/thumbs-up';
+import TrashIcon from 'lucide-solid/icons/trash';
+import TriangleExclamationPointIcon from 'lucide-solid/icons/triangle-exclamation-point';
+import Volume2Icon from 'lucide-solid/icons/volume-2';
+import VolumeXIcon from 'lucide-solid/icons/volume-x';
 import { type JSX, Show, createMemo, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -5,12 +21,12 @@ import { type QueryClient, useQueryClient } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent.ts';
 import { isProfileTempMuted } from '~/api/moderation';
+import { createEditTimeLeft } from '~/api/mutations/edit-post';
 import {
 	type FeedFeedbackKind,
 	type FeedFeedbackTarget,
 	sendFeedFeedback,
 } from '~/api/mutations/feed-feedback';
-import { createEditTimeLeft } from '~/api/mutations/edit-post';
 import { getProfileMute } from '~/api/mutations/mute-profile';
 import { isThreadMuted, updateThreadMute } from '~/api/mutations/mute-thread';
 import { updatePostPin } from '~/api/mutations/pin-post';
@@ -25,22 +41,6 @@ import { getQuotedPost } from '~/api/utils/quote';
 
 import { openModal } from '../../../globals/modals';
 import { getModerationOptions } from '../../../globals/shared';
-import ContentCopyIcon from '../../../icons/baseline-content-copy';
-import FormatQuoteIcon from '../../../icons/baseline-format-quote';
-import LaunchIcon from '../../../icons/baseline-launch';
-import LinkIcon from '../../../icons/baseline-link';
-import LockIcon from '../../../icons/baseline-lock';
-import PushPinIcon from '../../../icons/baseline-push-pin';
-import ThumbDownIcon from '../../../icons/baseline-thumb-down';
-import ThumbUpIcon from '../../../icons/baseline-thumb-up';
-import TranslateIcon from '../../../icons/baseline-translate';
-import DeleteOutlinedIcon from '../../../icons/outline-delete';
-import EditOutlinedIcon from '../../../icons/outline-edit';
-import ReportProblemOutlinedIcon from '../../../icons/outline-report-problem';
-import VisibilityOutlinedIcon from '../../../icons/outline-visibility';
-import VisibilityOffOutlinedIcon from '../../../icons/outline-visibility-off';
-import VolumeOffOutlinedIcon from '../../../icons/outline-volume-off';
-import VolumeUpOutlinedIcon from '../../../icons/outline-volume-up';
 import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout } from '../../Flyout';
 
@@ -59,6 +59,8 @@ export interface PostOverflowActionProps {
 	/** Where to send feedback about the post, if it's shown by a feed that accepts it */
 	feedback?: FeedFeedbackTarget;
 	onTranslate?: () => void;
+	/** Offer to copy the post's link, where there's no share button beside the menu */
+	copyLink?: boolean;
 	children: JSX.Element;
 }
 
@@ -97,7 +99,7 @@ const EditPostItem = (props: { post: SignalizedPost; onClick: () => void }) => {
 	return (
 		<Show when={timeLeft() > 0}>
 			<button onClick={props.onClick} class={/* @once */ MenuItem()}>
-				<EditOutlinedIcon class={/* @once */ MenuItemIcon()} />
+				<PencilIcon class={/* @once */ MenuItemIcon()} />
 				<span class="grow">Edit post</span>
 				<span class="text-de text-muted-fg">{formatEditTimeLeft(timeLeft())} left</span>
 			</button>
@@ -140,25 +142,25 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 			return `https://bsky.app/profile/${author.did}/post/${getRecordId(post.uri)}`;
 		};
 
+		const separator = () => <hr class="mx-2 my-1 border-divider" />;
+
+		// Bluesky's grouping: separated sections, and the destructive item last, in red
 		return (
 			<Flyout button={props.children} placement="bottom-end">
 				{({ close, menuProps }) => (
 					<div {...menuProps} class={/* @once */ MenuRoot()}>
-						<a href={getPostUrl()} target="_blank" onClick={close} class={/* @once */ MenuItem()}>
-							<LaunchIcon class={/* @once */ MenuItemIcon()} />
-							<span>Open in Bluesky app</span>
-						</a>
-
-						<button
-							onClick={() => {
-								close();
-								navigator.clipboard.writeText(getPostUrl());
-							}}
-							class={/* @once */ MenuItem()}
-						>
-							<LinkIcon class={/* @once */ MenuItemIcon()} />
-							<span>Copy bsky.app link to post</span>
-						</button>
+						{onTranslate && (
+							<button
+								onClick={() => {
+									close();
+									onTranslate();
+								}}
+								class={/* @once */ MenuItem()}
+							>
+								<LanguagesIcon class={/* @once */ MenuItemIcon()} />
+								<span>Translate post</span>
+							</button>
+						)}
 
 						<button
 							onClick={() => {
@@ -171,22 +173,27 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 							}}
 							class={/* @once */ MenuItem()}
 						>
-							<ContentCopyIcon class={/* @once */ MenuItemIcon()} />
+							<CopyIcon class={/* @once */ MenuItemIcon()} />
 							<span>Copy post text</span>
 						</button>
 
-						{onTranslate && (
+						{props.copyLink && (
 							<button
 								onClick={() => {
 									close();
-									onTranslate();
+									navigator.clipboard.writeText(getPostUrl());
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<TranslateIcon class={/* @once */ MenuItemIcon()} />
-								<span>Translate post</span>
+								<LinkIcon class={/* @once */ MenuItemIcon()} />
+								<span>Copy bsky.app link to post</span>
 							</button>
 						)}
+
+						<a href={getPostUrl()} target="_blank" onClick={close} class={/* @once */ MenuItem()}>
+							<ExternalLinkIcon class={/* @once */ MenuItemIcon()} />
+							<span>Open in Bluesky app</span>
+						</a>
 
 						{(() => {
 							const feedback = props.feedback;
@@ -194,7 +201,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 							if (feedback) {
 								return (
 									<>
-										<hr class="mx-2 my-1 border-divider" />
+										{separator()}
 
 										<button
 											onClick={() => {
@@ -203,7 +210,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 											}}
 											class={/* @once */ MenuItem()}
 										>
-											<ThumbUpIcon class={/* @once */ MenuItemIcon()} />
+											<ThumbsUpIcon class={/* @once */ MenuItemIcon()} />
 											<span>Show more like this</span>
 										</button>
 
@@ -214,7 +221,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 											}}
 											class={/* @once */ MenuItem()}
 										>
-											<ThumbDownIcon class={/* @once */ MenuItemIcon()} />
+											<ThumbsDownIcon class={/* @once */ MenuItemIcon()} />
 											<span>Show less like this</span>
 										</button>
 									</>
@@ -222,7 +229,109 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 							}
 						})()}
 
-						<hr class="mx-2 my-1 border-divider" />
+						{(() => {
+							const threadUri = ownThreadUri();
+							const quoted = ownQuotedPost();
+
+							if (!isSameAuthor && !threadUri && !quoted) {
+								return;
+							}
+
+							return (
+								<>
+									{separator()}
+
+									{isSameAuthor && (
+										<button
+											onClick={() => {
+												close();
+												updatePostPin(post, !pinned()).then(() => refreshPinnedPost(queryClient, authorDid));
+											}}
+											class={/* @once */ MenuItem()}
+										>
+											<PinIcon class={/* @once */ MenuItemIcon()} />
+											<span>{!pinned() ? `Pin to profile` : `Unpin from profile`}</span>
+										</button>
+									)}
+
+									{isSameAuthor && (
+										<EditPostItem
+											post={post}
+											onClick={() => {
+												close();
+												openModal(() => <EditPostDialog post={post} />);
+											}}
+										/>
+									)}
+
+									{isSameAuthor && (
+										<button
+											onClick={() => {
+												close();
+												openModal(() => <InteractionSettingsDialog post={post} />);
+											}}
+											class={/* @once */ MenuItem()}
+										>
+											<LockIcon class={/* @once */ MenuItemIcon()} />
+											<span>Edit interaction settings</span>
+										</button>
+									)}
+
+									{(() => {
+										if (threadUri) {
+											const hidden = isReplyHidden(threadUri, post.uri);
+											const Icon = !hidden ? EyeOffIcon : EyeIcon;
+
+											return (
+												<button
+													onClick={() => {
+														close();
+														openModal(() => <HideReplyDialog post={post} hide={!hidden} />);
+													}}
+													class={/* @once */ MenuItem()}
+												>
+													<Icon class={/* @once */ MenuItemIcon()} />
+													<span>{!hidden ? `Hide reply for everyone` : `Show reply for everyone`}</span>
+												</button>
+											);
+										}
+									})()}
+
+									{(() => {
+										if (quoted) {
+											return (
+												<button
+													onClick={() => {
+														close();
+														openModal(() => <DetachQuoteDialog post={post} detach={!quoted.detached} />);
+													}}
+													class={/* @once */ MenuItem()}
+												>
+													<QuoteIcon class={/* @once */ MenuItemIcon()} />
+													<span>{!quoted.detached ? `Detach quote` : `Reattach quote`}</span>
+												</button>
+											);
+										}
+									})()}
+								</>
+							);
+						})()}
+
+						{separator()}
+
+						<button
+							onClick={() => {
+								close();
+								updateThreadMute(post, !threadMuted());
+							}}
+							class={/* @once */ MenuItem()}
+						>
+							{(() => {
+								const Icon = !threadMuted() ? VolumeXIcon : Volume2Icon;
+								return <Icon class={/* @once */ MenuItemIcon()} />;
+							})()}
+							<span>{!threadMuted() ? `Mute thread` : `Unmute thread`}</span>
+						</button>
 
 						{(() => {
 							if (!isOwnAccount()) {
@@ -235,7 +344,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 										class={/* @once */ MenuItem()}
 									>
 										{(() => {
-											const Icon = !tempMuted() ? VisibilityOffOutlinedIcon : VisibilityOutlinedIcon;
+											const Icon = !tempMuted() ? EyeOffIcon : EyeIcon;
 											return <Icon class={/* @once */ MenuItemIcon()} />;
 										})()}
 										<span>{!tempMuted() ? `Silence user` : `Unsilence user`}</span>
@@ -255,103 +364,14 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 								class={/* @once */ MenuItem()}
 							>
 								{(() => {
-									const Icon = !muted() ? VolumeOffOutlinedIcon : VolumeUpOutlinedIcon;
+									const Icon = !muted() ? VolumeXIcon : Volume2Icon;
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
 								<span>{muted() ? `Unmute user` : muteScoped() ? `Change mute` : `Mute user`}</span>
 							</button>
 						)}
 
-						<button
-							onClick={() => {
-								close();
-								updateThreadMute(post, !threadMuted());
-							}}
-							class={/* @once */ MenuItem()}
-						>
-							{(() => {
-								const Icon = !threadMuted() ? VolumeOffOutlinedIcon : VolumeUpOutlinedIcon;
-								return <Icon class={/* @once */ MenuItemIcon()} />;
-							})()}
-							<span>{!threadMuted() ? `Mute thread` : `Unmute thread`}</span>
-						</button>
-
-						{isSameAuthor && (
-							<button
-								onClick={() => {
-									close();
-									updatePostPin(post, !pinned()).then(() => refreshPinnedPost(queryClient, authorDid));
-								}}
-								class={/* @once */ MenuItem()}
-							>
-								<PushPinIcon class={/* @once */ MenuItemIcon()} />
-								<span>{!pinned() ? `Pin to profile` : `Unpin from profile`}</span>
-							</button>
-						)}
-
-						{(() => {
-							const threadUri = ownThreadUri();
-
-							if (threadUri) {
-								const hidden = isReplyHidden(threadUri, post.uri);
-								const Icon = !hidden ? VisibilityOffOutlinedIcon : VisibilityOutlinedIcon;
-
-								return (
-									<button
-										onClick={() => {
-											close();
-											openModal(() => <HideReplyDialog post={post} hide={!hidden} />);
-										}}
-										class={/* @once */ MenuItem()}
-									>
-										<Icon class={/* @once */ MenuItemIcon()} />
-										<span>{!hidden ? `Hide reply for everyone` : `Show reply for everyone`}</span>
-									</button>
-								);
-							}
-						})()}
-
-						{(() => {
-							const quoted = ownQuotedPost();
-
-							if (quoted) {
-								return (
-									<button
-										onClick={() => {
-											close();
-											openModal(() => <DetachQuoteDialog post={post} detach={!quoted.detached} />);
-										}}
-										class={/* @once */ MenuItem()}
-									>
-										<FormatQuoteIcon class={/* @once */ MenuItemIcon()} />
-										<span>{!quoted.detached ? `Detach quote` : `Reattach quote`}</span>
-									</button>
-								);
-							}
-						})()}
-
-						{isSameAuthor && (
-							<EditPostItem
-								post={post}
-								onClick={() => {
-									close();
-									openModal(() => <EditPostDialog post={post} />);
-								}}
-							/>
-						)}
-
-						{isSameAuthor && (
-							<button
-								onClick={() => {
-									close();
-									openModal(() => <InteractionSettingsDialog post={post} />);
-								}}
-								class={/* @once */ MenuItem()}
-							>
-								<LockIcon class={/* @once */ MenuItemIcon()} />
-								<span>Edit interaction settings</span>
-							</button>
-						)}
+						{separator()}
 
 						{isSameAuthor ? (
 							<button
@@ -359,9 +379,9 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 									close();
 									openModal(() => <DeletePostConfirmDialog post={post} />);
 								}}
-								class={/* @once */ MenuItem()}
+								class={/* @once */ MenuItem({ variant: 'danger' })}
 							>
-								<DeleteOutlinedIcon class={/* @once */ MenuItemIcon()} />
+								<TrashIcon class={/* @once */ MenuItemIcon()} />
 								<span>Delete post</span>
 							</button>
 						) : (
@@ -376,9 +396,9 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 										/>
 									));
 								}}
-								class={/* @once */ MenuItem()}
+								class={/* @once */ MenuItem({ variant: 'danger' })}
 							>
-								<ReportProblemOutlinedIcon class={/* @once */ MenuItemIcon()} />
+								<TriangleExclamationPointIcon class={/* @once */ MenuItemIcon()} />
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">Report post</span>
 							</button>
 						)}

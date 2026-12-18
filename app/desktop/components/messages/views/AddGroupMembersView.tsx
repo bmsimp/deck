@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { Show, createResource, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -11,8 +12,6 @@ import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
 
 import CircularProgress from '~/com/components/CircularProgress';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import PeoplePicker from '../components/PeoplePicker';
 import { useChatPane } from '../contexts/chat';
@@ -118,7 +117,7 @@ const AddGroupMembersView = ({ id }: ViewParams<ViewKind.ADD_GROUP_MEMBERS>) => 
 					</p>
 
 					<Show when={error()}>
-						<p class="text-de text-red-500">{error()}</p>
+						<p class="text-de text-negative">{error()}</p>
 					</Show>
 				</div>
 

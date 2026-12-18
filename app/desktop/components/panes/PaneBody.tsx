@@ -1,14 +1,14 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { type JSX, createEffect, createSignal } from 'solid-js';
 
-import { Interactive } from '~/com/primitives/interactive';
+import { SCROLL_TOP_THRESHOLD_REM } from '~/utils/scroll';
 
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
+import { Interactive } from '~/com/primitives/interactive';
 
 import { usePaneContext } from './PaneContext';
 
 export interface PaneBodyProps {
 	ref?: (node: HTMLElement) => void;
-	autoRefresh?: boolean;
 	isScrolled?: boolean;
 	onScrolled?: (isScrolled: boolean) => void;
 	children?: JSX.Element;
@@ -79,7 +79,8 @@ const PaneBody = (props: PaneBodyProps) => {
 							observer.observe(sentinel);
 						}, 1);
 					}}
-					class="pointer-events-none absolute top-0 h-13"
+					class="pointer-events-none absolute top-0"
+					style={{ height: `${SCROLL_TOP_THRESHOLD_REM}rem` }}
 				></div>
 				{props.children}
 			</div>

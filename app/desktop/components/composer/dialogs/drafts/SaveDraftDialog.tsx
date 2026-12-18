@@ -88,7 +88,7 @@ const SaveDraftDialog = (props: SaveDraftDialogProps) => {
 					</label>
 
 					{mutation.isError && (
-						<p role="alert" class="text-sm text-red-600 dark:text-red-400">
+						<p role="alert" class="text-sm text-negative">
 							Couldn't save the draft. {formatDraftError(mutation.error)}
 						</p>
 					)}

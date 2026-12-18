@@ -1,3 +1,7 @@
+import FunnelIcon from 'lucide-solid/icons/funnel';
+import InfoIcon from 'lucide-solid/icons/info';
+import TriangleExclamationPointIcon from 'lucide-solid/icons/triangle-exclamation-point';
+import UserXIcon from 'lucide-solid/icons/user-x';
 import { type Component, type ComponentProps, type JSX, createSignal, lazy } from 'solid-js';
 
 import {
@@ -14,10 +18,6 @@ import {
 } from '~/api/moderation';
 
 import { openModal } from '../../globals/modals';
-import FilterAltOutlinedIcon from '../../icons/outline-filter-alt';
-import InfoOutlinedIcon from '../../icons/outline-info';
-import PersonOffOutlinedIcon from '../../icons/outline-person-off';
-import ReportProblemOutlinedIcon from '../../icons/outline-report-problem';
 import { Interactive } from '../../primitives/interactive';
 
 const LabelDetailsDialog = lazy(() => import('../dialogs/LabelDetailsDialog'));
@@ -56,17 +56,17 @@ const ContentWarning = (props: ContentWarningProps) => {
 			const def = blur.d;
 			const severity = def.s;
 
-			Icon = severity === SeverityAlert ? ReportProblemOutlinedIcon : InfoOutlinedIcon;
+			Icon = severity === SeverityAlert ? TriangleExclamationPointIcon : InfoIcon;
 			title = getLocalizedLabel(def).n;
 			forced = !ui.o;
 		} else if (type === CauseMutedKeyword) {
-			Icon = FilterAltOutlinedIcon;
+			Icon = FunnelIcon;
 			title = blur.n;
 		} else if (type === CauseMutedTemporary) {
-			Icon = PersonOffOutlinedIcon;
+			Icon = UserXIcon;
 			title = `Silenced user`;
 		} else {
-			Icon = PersonOffOutlinedIcon;
+			Icon = UserXIcon;
 			title = `Muted user`;
 		}
 
@@ -92,7 +92,7 @@ const ContentWarning = (props: ContentWarningProps) => {
 									onClick={() => {
 										openModal(() => <LabelDetailsDialog cause={blur} />);
 									}}
-									class="text-accent hover:underline"
+									class="text-link hover:underline"
 								>
 									Learn more
 								</button>

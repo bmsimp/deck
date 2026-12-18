@@ -1,3 +1,6 @@
+import ArrowLeftRightIcon from 'lucide-solid/icons/arrow-left-right';
+import ArrowUpDownIcon from 'lucide-solid/icons/arrow-up-down';
+import TrashIcon from 'lucide-solid/icons/trash';
 import { batch } from 'solid-js';
 
 import { multiagent } from '~/api/globals/agent';
@@ -13,12 +16,9 @@ import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 import Checkbox from '~/com/components/inputs/Checkbox';
 import Radio from '~/com/components/inputs/Radio';
 
-import AccountSwitchIcon from '~/com/icons/baseline-account-switch';
-import DeleteIcon from '~/com/icons/baseline-delete';
-import SwapVertIcon from '~/com/icons/baseline-swap-vert';
-
 import { type PaneConfig, SpecificPaneSize } from '../../../globals/panes';
 import { preferences } from '../../../globals/settings';
+import type { Density, FontSize } from '../../../lib/column-overrides';
 import SwitchAccountAction from '../../flyouts/SwitchAccountAction';
 import SwitchDeckAction from '../../flyouts/SwitchDeckAction';
 import { usePaneContext } from '../PaneContext';
@@ -72,6 +72,27 @@ const GenericPaneSettings = () => {
 				</div>
 			</div>
 
+			<ColumnOverrideGroup<FontSize>
+				title="Font size"
+				value={pane.fontSize}
+				onChange={(next) => (pane.fontSize = next)}
+				options={[
+					['smaller', 'Smaller'],
+					['default', 'Default'],
+					['larger', 'Larger'],
+				]}
+			/>
+
+			<ColumnOverrideGroup<Density>
+				title="Density"
+				value={pane.density}
+				onChange={(next) => (pane.density = next)}
+				options={[
+					['comfortable', 'Comfortable'],
+					['compact', 'Compact'],
+				]}
+			/>
+
 			<div class="border-b border-divider">
 				<label class="flex items-center justify-between gap-4 p-4">
 					<span class="text-sm">Rename column</span>
@@ -116,7 +137,7 @@ const GenericPaneSettings = () => {
 							})
 						}
 					>
-						<AccountSwitchIcon class="text-lg" />
+						<ArrowLeftRightIcon class="text-lg" />
 						<span class="text-sm">Switch accounts</span>
 					</button>
 				</SwitchAccountAction>
@@ -148,7 +169,7 @@ const GenericPaneSettings = () => {
 							})
 						}
 					>
-						<SwapVertIcon class="text-lg" />
+						<ArrowUpDownIcon class="text-lg" />
 						<span class="text-sm">Move to another deck</span>
 					</button>
 				</SwitchDeckAction>
@@ -168,11 +189,11 @@ const GenericPaneSettings = () => {
 				class={
 					/* @once */ Interactive({
 						variant: 'muted',
-						class: 'flex items-center gap-4 border-b border-divider p-4 text-red-500',
+						class: 'flex items-center gap-4 border-b border-divider p-4 text-negative',
 					})
 				}
 			>
-				<DeleteIcon class="text-lg" />
+				<TrashIcon class="text-lg" />
 				<span class="text-sm">Delete column</span>
 			</button>
 		</div>
@@ -180,3 +201,36 @@ const GenericPaneSettings = () => {
 };
 
 export default GenericPaneSettings;
+
+interface ColumnOverrideGroupProps<T extends string> {
+	title: string;
+	/** Missing follows the app setting */
+	value: T | undefined;
+	onChange: (next: T | undefined) => void;
+	options: [value: T, label: string][];
+}
+
+/** A column override: "Same as app" until one of the options is picked */
+const ColumnOverrideGroup = <T extends string>(props: ColumnOverrideGroupProps<T>) => {
+	const id = getUniqueId();
+
+	return (
+		<div class="flex flex-col border-b border-divider pb-5">
+			<p class="p-4 text-sm font-bold">{props.title}</p>
+
+			<div class="mx-4 flex flex-col gap-2 text-sm">
+				<label class="flex items-center justify-between gap-2">
+					<span>Same as app</span>
+					<Radio name={id} checked={props.value === undefined} onChange={() => props.onChange(undefined)} />
+				</label>
+
+				{props.options.map(([value, label]) => (
+					<label class="flex items-center justify-between gap-2">
+						<span>{label}</span>
+						<Radio name={id} checked={props.value === value} onChange={() => props.onChange(value)} />
+					</label>
+				))}
+			</div>
+		</div>
+	);
+};

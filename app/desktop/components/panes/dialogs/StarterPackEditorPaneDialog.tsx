@@ -1,3 +1,4 @@
+import XIcon from 'lucide-solid/icons/x';
 import { For, type JSX, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
 import { ok } from '@atcute/client';
@@ -45,8 +46,6 @@ import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 import SearchInput from '~/com/components/inputs/SearchInput';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
 import GenericErrorView from '~/com/components/views/GenericErrorView';
-
-import CloseIcon from '~/com/icons/baseline-close';
 
 import DefaultFeedAvatar from '~/com/assets/default-feed-avatar.svg?url';
 
@@ -295,7 +294,7 @@ const StarterPackEditor = (
 
 					if (error) {
 						return (
-							<div title={formatQueryError(error)} class="shrink-0 bg-red-500 px-4 py-3 text-sm text-white">
+							<div title={formatQueryError(error)} class="shrink-0 bg-danger px-4 py-3 text-sm text-white">
 								{saveMutation.error
 									? `Couldn't save the starter pack. Your changes are still here, try saving again.`
 									: `Couldn't delete the starter pack, try again.`}
@@ -414,7 +413,7 @@ const StarterPackEditor = (
 							class={
 								/* @once */ Interactive({
 									variant: 'danger',
-									class: `mt-6 border-t border-divider p-4 text-sm text-red-500 disabled:opacity-50`,
+									class: `mt-6 border-t border-divider p-4 text-sm text-negative disabled:opacity-50`,
 								})
 							}
 						>
@@ -431,7 +430,7 @@ const LengthCounter = (props: { length: number; max: number }) => (
 	<span
 		class={clsx([
 			`text-xs`,
-			props.length <= props.max ? `font-normal text-muted-fg` : `font-bold text-red-500`,
+			props.length <= props.max ? `font-normal text-muted-fg` : `font-bold text-negative`,
 		])}
 	>
 		{props.length}/{props.max}
@@ -446,7 +445,7 @@ const RemoveButton = (props: { label: string; onClick: () => void }) => (
 		onClick={props.onClick}
 		class={/* @once */ IconButton({ edge: 'right' })}
 	>
-		<CloseIcon />
+		<XIcon />
 	</button>
 );
 

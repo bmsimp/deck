@@ -1,3 +1,4 @@
+import CheckIcon from 'lucide-solid/icons/check';
 import { type JSX, onMount, untrack } from 'solid-js';
 
 import { clsx } from '~/utils/misc';
@@ -5,8 +6,6 @@ import { clsx } from '~/utils/misc';
 import { MenuItem, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout, offsetlessMiddlewares } from '~/com/components/Flyout';
-
-import CheckIcon from '~/com/icons/baseline-check';
 
 export interface SelectOption<T> {
 	value: T;
@@ -106,7 +105,7 @@ const SelectAction = <T,>(props: SelectActionProps<T>) => {
 										<span class="min-w-0 grow">{label}</span>
 
 										<CheckIcon
-											class={clsx([`shrink-0 text-base text-accent`, value !== props.value && `invisible`])}
+											class={clsx([`shrink-0 text-base text-link`, value !== props.value && `invisible`])}
 										/>
 									</button>
 								);

@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { createSignal } from 'solid-js';
 import { createMutable, unwrap } from 'solid-js/store';
 
@@ -23,8 +24,6 @@ import {
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 
 import TagsInput from '~/desktop/components/composer/TagInput';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import { VIEW_TAG_GROUP_FORM, type ViewParams, useViewRouter } from '../_router';
 
@@ -101,7 +100,7 @@ const TagGroupFormView = () => {
 				</div>
 
 				{error() && (
-					<p role="alert" class="text-de text-red-500">
+					<p role="alert" class="text-de text-negative">
 						{error()}
 					</p>
 				)}
@@ -137,7 +136,7 @@ const TagGroupFormView = () => {
 								}}
 								class={ListBoxItemInteractive}
 							>
-								<span class="font-medium text-red-400">Delete group</span>
+								<span class="font-medium text-negative">Delete group</span>
 							</button>
 						</div>
 					</div>

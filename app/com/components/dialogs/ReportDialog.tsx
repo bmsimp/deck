@@ -1,3 +1,6 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import XIcon from 'lucide-solid/icons/x';
 import { For, Show, batch, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
@@ -19,9 +22,6 @@ import { clsx, getUniqueId } from '~/utils/misc';
 import DefaultLabelerAvatar from '../../assets/default-labeler-avatar.svg?url';
 import { closeModal, useModalState } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
-import ArrowLeftIcon from '../../icons/baseline-arrow-left';
-import ChevronRightIcon from '../../icons/baseline-chevron-right';
-import CloseIcon from '../../icons/baseline-close';
 import { Button } from '../../primitives/button';
 import { DialogActions, DialogBody, DialogHeader, DialogRoot } from '../../primitives/dialog';
 import { IconButton } from '../../primitives/icon-button';
@@ -250,7 +250,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 								onClick={closeModal}
 								class={/* @once */ IconButton({ edge: 'left' })}
 							>
-								<CloseIcon />
+								<XIcon />
 							</button>
 						);
 					})()}
@@ -332,7 +332,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 
 								<p class="text-sm text-muted-fg">
 									For copyright violations,{' '}
-									<a href={DMCA_LINK} target="_blank" class="text-accent hover:underline">
+									<a href={DMCA_LINK} target="_blank" class="text-link hover:underline">
 										click here
 									</a>
 									.
@@ -450,7 +450,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 												<span
 													class={clsx([
 														`text-xs`,
-														length() > MAX_DESCRIPTION_LENGTH ? `font-bold text-red-500` : `text-muted-fg`,
+														length() > MAX_DESCRIPTION_LENGTH ? `font-bold text-negative` : `text-muted-fg`,
 													])}
 												>
 													{`${length()}/${MAX_DESCRIPTION_LENGTH}`}
@@ -462,7 +462,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 									{(() => {
 										if (mutation.error) {
 											return (
-												<div class="text-sm text-red-500">
+												<div class="text-sm text-negative">
 													<p>Something went wrong, please try again later.</p>
 													<p>{'' + mutation.error}</p>
 												</div>
@@ -515,7 +515,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 									{isFollowingUp() && <CircularProgress />}
 
 									<For each={followUps()}>
-										{({ text, failed }) => <p class={`text-sm` + (failed ? ` text-red-500` : ``)}>{text}</p>}
+										{({ text, failed }) => <p class={`text-sm` + (failed ? ` text-negative` : ``)}>{text}</p>}
 									</For>
 								</div>
 

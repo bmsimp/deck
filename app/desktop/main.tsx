@@ -17,29 +17,33 @@ import { useMediaQuery } from '~/utils/media-query';
 import { MetaProvider } from '~/com/lib/meta';
 
 import ComposerContextProvider from './components/composer/ComposerContextProvider';
+import ProfileHoverCardHost from './components/hover-card/ProfileHoverCard';
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
 import { queryClient } from './globals/query';
 import { preferences } from './globals/settings';
+import { resolveFontSize } from './lib/column-overrides';
+import { resolveTheme } from './lib/theme';
 
 import './styles/tailwind.css';
 
 import('./lib/scheduled');
 
 const App = () => {
+	const systemIsDark = useMediaQuery('(prefers-color-scheme: dark)');
+
 	createEffect(() => {
-		const theme = preferences.ui.theme;
+		const { palette, accent, isDark } = resolveTheme(preferences.ui, systemIsDark());
 
-		const cl = document.documentElement.classList;
+		const root = document.documentElement;
 
-		if (theme === 'auto') {
-			const isDark = useMediaQuery('(prefers-color-scheme: dark)');
+		root.dataset.theme = palette;
+		root.dataset.accent = accent;
+		root.classList.toggle('is-dark', isDark);
+	});
 
-			createEffect(() => {
-				cl.toggle('is-dark', isDark());
-			});
-		} else {
-			cl.toggle('is-dark', theme === 'dark');
-		}
+	// The app's font size, for everything outside a column. Density only applies inside columns.
+	createEffect(() => {
+		document.documentElement.dataset.fontSize = resolveFontSize({}, preferences.ui);
 	});
 
 	return (
@@ -49,6 +53,7 @@ const App = () => {
 					<MessagesContextProvider>
 						<Router />
 						<ModalProvider />
+						<ProfileHoverCardHost />
 					</MessagesContextProvider>
 				</ComposerContextProvider>
 			</MetaProvider>

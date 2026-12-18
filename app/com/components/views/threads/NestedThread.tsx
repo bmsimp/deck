@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { For, type JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -5,7 +6,6 @@ import type { Did } from '@atcute/lexicons';
 import { type DisplayedThreadItem, LineType, type ThreadData } from '~/api/models/threads';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
-import ArrowLeftIcon from '../../../icons/baseline-arrow-left';
 import { LINK_POST, Link } from '../../Link';
 import { VirtualContainer } from '../../VirtualContainer';
 import PostTreeItem from '../../items/PostTreeItem';
@@ -19,8 +19,9 @@ export interface NestedThreadProps {
 const NestedThread = (props: NestedThreadProps) => {
 	const { items, reveal } = createThreadItems(() => props.data);
 
+	// The nested thread tree keeps its own layout in every density (bmsimp/deck#139)
 	return (
-		<div class="flex flex-col px-3 py-2 empty:hidden">
+		<div data-density="comfortable" class="flex flex-col px-3 py-2 empty:hidden">
 			<For each={items()}>
 				{(x) => {
 					return (
@@ -56,7 +57,7 @@ const renderItem = (x: DisplayedThreadItem, reveal: (uri: string) => void) => {
 					<ArrowLeftIcon class="rotate-180" />
 				</div>
 
-				<Link to={{ type: LINK_POST, actor: actor, rkey: rkey }} class="text-accent hover:underline">
+				<Link to={{ type: LINK_POST, actor: actor, rkey: rkey }} class="text-link hover:underline">
 					show more
 				</Link>
 			</div>
@@ -68,7 +69,7 @@ const renderItem = (x: DisplayedThreadItem, reveal: (uri: string) => void) => {
 			<div class="flex h-9 items-center gap-2 text-sm text-muted-fg">
 				<div class="h-5 w-5 shrink-0 rounded-full bg-muted"></div>
 				<span>reply hidden by the thread's author.</span>
-				<button onClick={() => reveal(x.item.uri)} class="text-accent hover:underline">
+				<button onClick={() => reveal(x.item.uri)} class="text-link hover:underline">
 					show
 				</button>
 			</div>
@@ -85,7 +86,7 @@ const renderItem = (x: DisplayedThreadItem, reveal: (uri: string) => void) => {
 			<div class="flex h-5 items-center gap-2 text-sm text-muted-fg">
 				<div class="h-5 w-5 rounded-full bg-muted"></div>
 				<span>blocked post.</span>
-				<Link to={{ type: LINK_POST, actor: actor, rkey: rkey }} class="text-accent hover:underline">
+				<Link to={{ type: LINK_POST, actor: actor, rkey: rkey }} class="text-link hover:underline">
 					view
 				</Link>
 			</div>

@@ -1,3 +1,6 @@
+import CheckIcon from 'lucide-solid/icons/check';
+import PlusIcon from 'lucide-solid/icons/plus';
+import XIcon from 'lucide-solid/icons/x';
 import { createEffect, createMemo, createSignal, lazy } from 'solid-js';
 
 import type { ComAtprotoRepoApplyWrites } from '@atcute/atproto';
@@ -36,9 +39,6 @@ import { Interactive } from '~/com/primitives/interactive';
 
 import DefaultListAvatar from '../../../assets/default-list-avatar.svg?url';
 import { closeModal, openModal, useModalState } from '../../../globals/modals';
-import AddIcon from '../../../icons/baseline-add';
-import CheckIcon from '../../../icons/baseline-check';
-import CloseIcon from '../../../icons/baseline-close';
 import { DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../../primitives/dialog';
 import { IconButton } from '../../../primitives/icon-button';
 import List from '../../List';
@@ -253,7 +253,7 @@ const AddProfileInListDialog = (props: AddProfileInListDialogProps) => {
 							onClick={closeModal}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
-							<CloseIcon />
+							<XIcon />
 						</button>
 
 						<h1 class={/* @once */ DialogTitle()}>Add to list</h1>
@@ -303,7 +303,7 @@ const AddProfileInListDialog = (props: AddProfileInListDialogProps) => {
 							}}
 							class={listItem}
 						>
-							<AddIcon class="text-lg" />
+							<PlusIcon class="text-lg" />
 							<span class="text-sm">Create new list</span>
 						</button>
 
@@ -337,7 +337,7 @@ const AddProfileInListDialog = (props: AddProfileInListDialogProps) => {
 											<p class="text-sm text-muted-fg">{renderListPurpose(list.purpose.value)}</p>
 										</div>
 
-										<CheckIcon class={clsx([`text-xl text-accent`, index() === -1 && `invisible`])} />
+										<CheckIcon class={clsx([`text-xl text-link`, index() === -1 && `invisible`])} />
 									</button>
 								);
 							}}

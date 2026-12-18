@@ -1,3 +1,16 @@
+import BanIcon from 'lucide-solid/icons/ban';
+import ExternalLinkIcon from 'lucide-solid/icons/external-link';
+import EyeIcon from 'lucide-solid/icons/eye';
+import EyeOffIcon from 'lucide-solid/icons/eye-off';
+import HashIcon from 'lucide-solid/icons/hash';
+import ListIcon from 'lucide-solid/icons/list';
+import ListPlusIcon from 'lucide-solid/icons/list-plus';
+import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import RepeatOffIcon from 'lucide-solid/icons/repeat-off';
+import TriangleExclamationPointIcon from 'lucide-solid/icons/triangle-exclamation-point';
+import UsersIcon from 'lucide-solid/icons/users';
+import Volume2Icon from 'lucide-solid/icons/volume-2';
+import VolumeXIcon from 'lucide-solid/icons/volume-x';
 import { type JSX, createMemo, lazy } from 'solid-js';
 
 import { multiagent } from '~/api/globals/agent';
@@ -7,19 +20,6 @@ import type { SignalizedProfile } from '~/api/stores/profiles';
 
 import { openModal } from '../../../globals/modals';
 import { getModerationOptions } from '../../../globals/shared';
-import BlockIcon from '../../../icons/baseline-block';
-import LaunchIcon from '../../../icons/baseline-launch';
-import PeopleIcon from '../../../icons/baseline-people';
-import PlaylistAddIcon from '../../../icons/baseline-playlist-add';
-import PoundIcon from '../../../icons/baseline-pound';
-import RepeatIcon from '../../../icons/baseline-repeat';
-import RepeatOffIcon from '../../../icons/baseline-repeat-off';
-import ListBoxOutlinedIcon from '../../../icons/outline-list-box';
-import ReportProblemOutlinedIcon from '../../../icons/outline-report-problem';
-import VisibilityOutlinedIcon from '../../../icons/outline-visibility';
-import VisibilityOffOutlinedIcon from '../../../icons/outline-visibility-off';
-import VolumeOffOutlinedIcon from '../../../icons/outline-volume-off';
-import VolumeUpOutlinedIcon from '../../../icons/outline-volume-up';
 import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout } from '../../Flyout';
 import { LINK_PROFILE_FEEDS, LINK_PROFILE_LISTS, LINK_PROFILE_STARTER_PACKS, useLinking } from '../../Link';
@@ -71,7 +71,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 							onClick={close}
 							class={/* @once */ MenuItem()}
 						>
-							<LaunchIcon class={/* @once */ MenuItemIcon()} />
+							<ExternalLinkIcon class={/* @once */ MenuItemIcon()} />
 							<span>Open in Bluesky app</span>
 						</a>
 
@@ -83,7 +83,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<ListBoxOutlinedIcon class={/* @once */ MenuItemIcon()} />
+								<ListIcon class={/* @once */ MenuItemIcon()} />
 								<span>View lists</span>
 							</button>
 						)}
@@ -96,7 +96,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<PoundIcon class={/* @once */ MenuItemIcon()} />
+								<HashIcon class={/* @once */ MenuItemIcon()} />
 								<span>View feeds</span>
 							</button>
 						)}
@@ -109,7 +109,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<PeopleIcon class={/* @once */ MenuItemIcon()} />
+								<UsersIcon class={/* @once */ MenuItemIcon()} />
 								<span>View starter packs</span>
 							</button>
 						)}
@@ -123,7 +123,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 							}}
 							class={/* @once */ MenuItem()}
 						>
-							<PlaylistAddIcon class={/* @once */ MenuItemIcon()} />
+							<ListPlusIcon class={/* @once */ MenuItemIcon()} />
 							<span class="overflow-hidden text-ellipsis whitespace-nowrap">{`Add/remove from lists`}</span>
 						</button>
 
@@ -145,7 +145,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 								class={/* @once */ MenuItem()}
 							>
 								{(() => {
-									const Icon = !isRepostHidden() ? RepeatOffIcon : RepeatIcon;
+									const Icon = !isRepostHidden() ? RepeatOffIcon : Repeat2Icon;
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
 								<span>
@@ -165,7 +165,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 										class={/* @once */ MenuItem()}
 									>
 										{(() => {
-											const Icon = !isMuted() ? VisibilityOffOutlinedIcon : VisibilityOutlinedIcon;
+											const Icon = !isMuted() ? EyeOffIcon : EyeIcon;
 											return <Icon class={/* @once */ MenuItemIcon()} />;
 										})()}
 										<span>{!isTempMuted() ? `Silence user` : `Unsilence user`}</span>
@@ -185,7 +185,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 								class={/* @once */ MenuItem()}
 							>
 								{(() => {
-									const Icon = !isMuted() ? VolumeOffOutlinedIcon : VolumeUpOutlinedIcon;
+									const Icon = !isMuted() ? VolumeXIcon : Volume2Icon;
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">
@@ -204,7 +204,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<BlockIcon class={/* @once */ MenuItemIcon()} />
+								<BanIcon class={/* @once */ MenuItemIcon()} />
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">
 									{isBlocked() ? `Unblock user` : `Block user`}
 								</span>
@@ -225,7 +225,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<ReportProblemOutlinedIcon class={/* @once */ MenuItemIcon()} />
+								<TriangleExclamationPointIcon class={/* @once */ MenuItemIcon()} />
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">{`Report user`}</span>
 							</button>
 						)}

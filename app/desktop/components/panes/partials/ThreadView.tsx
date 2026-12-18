@@ -50,7 +50,7 @@ const ThreadView = (props: ThreadViewProps) => {
 					if (err instanceof ClientResponseError && err.error === 'NotFound') {
 						return (
 							<div class="p-3">
-								<EmbedRecordNotFound type="post" />
+								<EmbedRecordNotFound />
 							</div>
 						);
 					}
@@ -78,7 +78,7 @@ const ThreadView = (props: ThreadViewProps) => {
 
 						return (
 							<div class="p-3">
-								<EmbedRecordNotFound type="post" />
+								<EmbedRecordNotFound />
 							</div>
 						);
 					}
@@ -105,14 +105,14 @@ const ThreadView = (props: ThreadViewProps) => {
 									}
 								})()}
 							>
-								<div class="relative flex h-13 px-4">
-									<div class="flex w-9 flex-col items-center">
-										<div class="mt-3 grow border-l-2 border-dashed border-divider" />
+								<div class="relative flex h-13 pl-[18px] pr-[15px]">
+									<div class="flex w-[42px] flex-col items-center">
+										<div class="mt-3 grow border-l-2 border-dashed border-thread" />
 									</div>
 									<div class="grid grow place-items-center">
 										<CircularProgress />
 									</div>
-									<div class="w-9"></div>
+									<div class="w-[42px]"></div>
 								</div>
 							</Show>
 
@@ -138,12 +138,12 @@ const ThreadView = (props: ThreadViewProps) => {
 										return (
 											<Link
 												to={{ type: LINK_POST, actor: actor, rkey: rkey }}
-												class="flex h-10 w-full shrink-0 items-center gap-3 px-4 hover:bg-secondary/10"
+												class="flex h-10 w-full shrink-0 items-center gap-2.5 pl-[18px] pr-[15px] transition-colors duration-[120ms] hover:bg-[rgb(var(--muted)/var(--post-hover))]"
 											>
-												<div class="flex h-full w-9 justify-center">
-													<div class="mt-3 border-l-2 border-dashed border-divider" />
+												<div class="flex h-full w-[42px] justify-center">
+													<div class="mt-3 border-l-2 border-dashed border-thread" />
 												</div>
-												<span class="text-sm text-accent">Show parent post</span>
+												<span class="text-post text-link">Show parent post</span>
 											</Link>
 										);
 									}
@@ -151,7 +151,7 @@ const ThreadView = (props: ThreadViewProps) => {
 									if (type === 'app.bsky.feed.defs#notFoundPost') {
 										return (
 											<div class="p-3">
-												<EmbedRecordNotFound type="post" />
+												<EmbedRecordNotFound />
 											</div>
 										);
 									}

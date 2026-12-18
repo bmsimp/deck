@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { Show, createSignal } from 'solid-js';
 
 import type { SignalizedProfile } from '~/api/stores/profiles';
@@ -11,8 +12,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import { Input } from '~/com/primitives/input';
 
 import CircularProgress from '~/com/components/CircularProgress';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import PeoplePicker from '../components/PeoplePicker';
 import { useChatPane } from '../contexts/chat';
@@ -93,13 +92,13 @@ const NewGroupView = ({}: ViewParams<ViewKind.NEW_GROUP>) => {
 					</label>
 
 					<Show when={nameError()}>
-						<p class="text-de text-red-500">{nameError()}</p>
+						<p class="text-de text-negative">{nameError()}</p>
 					</Show>
 
 					<p class="text-de text-muted-fg">People you add get a request, and join once they accept it.</p>
 
 					<Show when={error()}>
-						<p class="text-de text-red-500">{error()}</p>
+						<p class="text-de text-negative">{error()}</p>
 					</Show>
 				</div>
 

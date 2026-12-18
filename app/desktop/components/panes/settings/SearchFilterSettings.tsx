@@ -1,3 +1,4 @@
+import TrashIcon from 'lucide-solid/icons/trash';
 import { For, Show, createMemo, createSignal } from 'solid-js';
 
 import {
@@ -20,8 +21,6 @@ import { Input } from '~/com/primitives/input';
 
 import Checkbox from '~/com/components/inputs/Checkbox';
 import SelectInput from '~/com/components/inputs/SelectInput';
-
-import DeleteIcon from '~/com/icons/baseline-delete';
 
 import { usePaneContext } from '../PaneContext';
 
@@ -89,7 +88,7 @@ const SearchFilterSettings = () => {
 					<DateField label="To date" value={filters().until} onChange={(next) => setFilter('until', next)} />
 
 					<Show when={isBackwards()}>
-						<p role="alert" class="text-de text-red-600 dark:text-red-400">
+						<p role="alert" class="text-de text-negative">
 							The first date is after the last one, so nothing will match.
 						</p>
 					</Show>
@@ -118,7 +117,7 @@ const SearchFilterSettings = () => {
 									}
 									class={/* @once */ IconButton({ edge: 'right', color: 'muted' })}
 								>
-									<DeleteIcon />
+									<TrashIcon />
 								</button>
 							</div>
 						)}
@@ -218,7 +217,7 @@ const ListField = <T extends string>(props: ListFieldProps<T>) => {
 			/>
 
 			<Show when={invalid().length > 0}>
-				<p id={`${id}-error`} role="alert" class="break-words text-de text-red-600 dark:text-red-400">
+				<p id={`${id}-error`} role="alert" class="break-words text-de text-negative">
 					{props.error}: {invalid().join(', ')}
 				</p>
 			</Show>

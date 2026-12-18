@@ -116,6 +116,9 @@ importers:
       '@solid-primitives/event-listener':
         specifier: ^2.4.3
         version: 2.4.3(solid-js@1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi))
+      '@tabler/icons-solidjs':
+        specifier: ^3.59.0
+        version: 3.59.0(solid-js@1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi))
       '@thisbeyond/solid-dnd':
         specifier: ^0.7.5
         version: 0.7.5(solid-js@1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi))
@@ -131,6 +134,9 @@ importers:
       immer:
         specifier: ^10.2.0
         version: 10.2.0
+      lucide-solid:
+        specifier: ^1.94.0
+        version: 1.94.0(solid-js@1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi))
       nanoid:
         specifier: ^5.1.6
         version: 5.1.6
@@ -1644,6 +1650,14 @@ packages:
   '@surma/rollup-plugin-off-main-thread@2.2.3':
     resolution: {integrity: sha512-lR8q/9W7hZpMWweNiAKU7NQerBnzQQLvi8qnTDU/fxItPhtZVMbPV3lbCwjhIlNBe9Bbr5V+KHshvWmVSG9cxQ==}
 
+  '@tabler/icons-solidjs@3.59.0':
+    resolution: {integrity: sha512-BHVa5ezp3woVYaB3b8NIEliQAor7UHpwNZQAguY35K8tIG7LJ2Wa4dekgUnwnRpHChy3HWgEdRvNIc6rZmbohw==}
+    peerDependencies:
+      solid-js: ^1.4.7
+
+  '@tabler/icons@3.59.0':
+    resolution: {integrity: sha512-NKtHK6GgS2Q6ZwG7PuWyW4omrB57EgxfU202OM6SH6HYff176egrf9k990Q9Ccz7FODPfEMMaA+iPqN6jNiM+w==}
+
   '@tanstack/query-core@5.17.19':
     resolution: {integrity: sha512-Lzw8FUtnLCc9Jwz0sw9xOjZB+/mCCmJev38v2wHMUl/ioXNIhnNWeMxu0NKUjIhAd62IRB3eAtvxAGDJ55UkyA==}
 
@@ -2317,6 +2331,11 @@ packages:
 
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
+
+  lucide-solid@1.94.0:
+    resolution: {integrity: sha512-XJnuBm1IaQUNdmAFLeisb8btyM5XyyEiEFMW/AugQrBPJqO6RPVIPgX1/aATrT1tCnwXuMuoukwyYZmjfKNTCQ==}
+    peerDependencies:
+      solid-js: ^1.4.7
 
   magic-string@0.25.9:
     resolution: {integrity: sha512-RmF0AsMzgt25qzqqLc1+MbHmhdx0ojF2Fvs4XnOqz2ZOBXzzkEwc/dJQZCYHAn7v1jbVOjAZfK8msRn4BxO4VQ==}
@@ -4538,6 +4557,13 @@ snapshots:
       magic-string: 0.25.9
       string.prototype.matchall: '@nolyfill/string.prototype.matchall@1.0.44'
 
+  '@tabler/icons-solidjs@3.59.0(solid-js@1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi))':
+    dependencies:
+      '@tabler/icons': 3.59.0
+      solid-js: 1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi)
+
+  '@tabler/icons@3.59.0': {}
+
   '@tanstack/query-core@5.17.19(patch_hash=awbultf4ireponibwpeauh7wxm)': {}
 
   '@thisbeyond/solid-dnd@0.7.5(solid-js@1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi))':
@@ -5205,6 +5231,10 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
+
+  lucide-solid@1.94.0(solid-js@1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi)):
+    dependencies:
+      solid-js: 1.9.10(patch_hash=hhrepexbyuawzmccosfudgspwi)
 
   magic-string@0.25.9:
     dependencies:

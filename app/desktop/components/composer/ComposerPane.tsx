@@ -1,4 +1,16 @@
 import { makeEventListener } from '@solid-primitives/event-listener';
+import { IconGif } from '@tabler/icons-solidjs';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import CheckIcon from 'lucide-solid/icons/check';
+import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
+import FaceSlightlySmilingIcon from 'lucide-solid/icons/face-slightly-smiling';
+import GlobeIcon from 'lucide-solid/icons/globe';
+import ImageIcon from 'lucide-solid/icons/image';
+import LinkIcon from 'lucide-solid/icons/link';
+import PlusIcon from 'lucide-solid/icons/plus';
+import ShieldIcon from 'lucide-solid/icons/shield';
+import VideoIcon from 'lucide-solid/icons/video';
+import XIcon from 'lucide-solid/icons/x';
 import {
 	For,
 	type JSX,
@@ -38,7 +50,6 @@ import { type LinkMeta, getLinkMeta, getLinkMetaKey } from '~/api/queries/get-li
 import { getInitialListInfo, getListInfo, getListInfoKey } from '~/api/queries/get-list-info';
 import { getInitialPost, getPost, getPostKey } from '~/api/queries/get-post';
 import { getResolvedHandle, getResolvedHandleKey } from '~/api/queries/get-resolved-handle';
-import type { getTimelineLatestKey } from '~/api/queries/get-timeline';
 import {
 	InvalidHandleError,
 	type PreliminaryRichText,
@@ -77,21 +88,9 @@ import { EmbedListContent } from '~/com/components/embeds/EmbedList';
 import { EmbedQuoteContent } from '~/com/components/embeds/EmbedQuote';
 import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
 import GifFlyout from '~/com/components/gifs/GifFlyout';
+import { autoLoadNow } from '~/com/components/lists/auto-load';
 import ContentWarning from '~/com/components/moderation/ContentWarning';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ArrowDropDownIcon from '~/com/icons/baseline-arrow-drop-down';
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import CheckIcon from '~/com/icons/baseline-check';
-import CloseIcon from '~/com/icons/baseline-close';
-import LanguageIcon from '~/com/icons/baseline-language';
-import LinkIcon from '~/com/icons/baseline-link';
-import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions.tsx';
-import GifBoxOutlinedIcon from '~/com/icons/outline-gif-box.tsx';
-import ImageOutlinedIcon from '~/com/icons/outline-image.tsx';
-import ShieldOutlinedIcon from '~/com/icons/outline-shield';
-import VideocamOutlinedIcon from '~/com/icons/outline-videocam.tsx';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
@@ -729,14 +728,8 @@ const ComposerPane = () => {
 				}
 			}
 
-			// 2. Invalidate the timeline
-			queryClient.invalidateQueries({
-				queryKey: ['getTimelineLatest'],
-				predicate: (query) => {
-					const [, , params] = query.queryKey as ReturnType<typeof getTimelineLatestKey>;
-					return params.type !== 'profile' || params.actor === uid;
-				},
-			});
+			// 2. Have the columns take in the new post
+			autoLoadNow(([, , params]) => params.type !== 'profile' || params.actor === uid);
 		}
 	};
 
@@ -853,11 +846,11 @@ const ComposerPane = () => {
 			</div>
 
 			{log().t === LogType.ERROR && (
-				<div class="shrink-0 break-words bg-red-900 px-4 py-3 text-sm text-white">{log().m}</div>
+				<div class="shrink-0 break-words bg-danger px-4 py-3 text-sm text-white">{log().m}</div>
 			)}
 
 			{posts.length > MAX_THREAD_LIMIT && (
-				<div class="shrink-0 px-4 pt-3 text-sm text-red-600">
+				<div class="shrink-0 px-4 pt-3 text-sm text-negative">
 					A thread can only have up to {MAX_THREAD_LIMIT} posts, remove {posts.length - MAX_THREAD_LIMIT} to
 					send it.
 				</div>
@@ -928,7 +921,7 @@ const ComposerPane = () => {
 								}}
 								class={/* @once */ IconButton({ edge: 'right', class: '-my-1.5 text-primary/85' })}
 							>
-								<CloseIcon />
+								<XIcon />
 							</button>
 						</div>
 
@@ -1260,7 +1253,7 @@ const ComposerPane = () => {
 												/* @once */ IconButton({ color: 'muted', class: 'absolute -top-0.5 right-2 z-10' })
 											}
 										>
-											<CloseIcon />
+											<XIcon />
 										</button>
 									)}
 
@@ -1289,7 +1282,7 @@ const ComposerPane = () => {
 															}}
 															class={removeImageBtn}
 														>
-															<CloseIcon class="drop-shadow" />
+															<XIcon class="drop-shadow" />
 														</button>
 
 														<button
@@ -1302,7 +1295,7 @@ const ComposerPane = () => {
 															class={altBtn}
 														>
 															<span class="drop-shadow">ALT</span>
-															{image.alt.value && <CheckIcon class="ml-1 text-green-400" />}
+															{image.alt.value && <CheckIcon class="ml-1 text-positive" />}
 														</button>
 													</fieldset>
 												</div>
@@ -1311,7 +1304,7 @@ const ComposerPane = () => {
 									</div>
 
 									{images.length > MAX_IMAGE_LIMIT && (
-										<p class="mb-2 mr-4 text-de text-red-600">
+										<p class="mb-2 mr-4 text-de text-negative">
 											A post can only have up to {MAX_IMAGE_LIMIT} images, remove{' '}
 											{images.length - MAX_IMAGE_LIMIT} to send it.
 										</p>
@@ -1346,7 +1339,7 @@ const ComposerPane = () => {
 													}}
 													class={`${removeEmbedBtn} m-px`}
 												>
-													<CloseIcon />
+													<XIcon />
 												</button>
 
 												<EmbedExternal url={url()} />
@@ -1374,7 +1367,7 @@ const ComposerPane = () => {
 													}}
 													class={`${removeEmbedBtn} m-px`}
 												>
-													<CloseIcon />
+													<XIcon />
 												</button>
 
 												<button
@@ -1395,7 +1388,7 @@ const ComposerPane = () => {
 													class={`${altBtn} z-20 bg-black/70`}
 												>
 													<span class="drop-shadow">ALT</span>
-													{gif().alt.value && <CheckIcon class="ml-1 text-green-400" />}
+													{gif().alt.value && <CheckIcon class="ml-1 text-positive" />}
 												</button>
 											</div>
 										)}
@@ -1424,7 +1417,7 @@ const ComposerPane = () => {
 													class={videoDetailsBtn}
 												>
 													<span class="drop-shadow">ALT / CC</span>
-													{video().alt.value && <CheckIcon class="ml-1 text-green-400" />}
+													{video().alt.value && <CheckIcon class="ml-1 text-positive" />}
 												</button>
 
 												<button
@@ -1434,7 +1427,7 @@ const ComposerPane = () => {
 													}}
 													class={`${removeEmbedBtn} m-px`}
 												>
-													<CloseIcon />
+													<XIcon />
 												</button>
 											</div>
 										)}
@@ -1451,7 +1444,7 @@ const ComposerPane = () => {
 													}}
 													class={`${removeEmbedBtn} m-px`}
 												>
-													<CloseIcon />
+													<XIcon />
 												</button>
 
 												<EmbedRecord uid={state.author!} uri={uri()} />
@@ -1509,7 +1502,7 @@ const ComposerPane = () => {
 													>
 														<LinkIcon class="shrink-0 text-base text-muted-fg" />
 
-														<span class="overflow-hidden text-ellipsis whitespace-nowrap text-accent group-disabled:opacity-50">
+														<span class="overflow-hidden text-ellipsis whitespace-nowrap text-link group-disabled:opacity-50">
 															{link}
 														</span>
 
@@ -1541,7 +1534,7 @@ const ComposerPane = () => {
 												onClick={() => fileInputRef.click()}
 												class={toolbarIcon}
 											>
-												<ImageOutlinedIcon />
+												<ImageIcon />
 											</button>
 										)}
 
@@ -1551,7 +1544,7 @@ const ComposerPane = () => {
 											onClick={() => videoInputRef.click()}
 											class={toolbarIcon}
 										>
-											<VideocamOutlinedIcon />
+											<VideoIcon />
 										</button>
 
 										{isGifSearchAvailable && (
@@ -1569,7 +1562,7 @@ const ComposerPane = () => {
 													disabled={hasImages() || hasVideo() || mediaProcessing() > 0}
 													class={toolbarIcon}
 												>
-													<GifBoxOutlinedIcon />
+													<IconGif />
 												</button>
 											</GifFlyout>
 										)}
@@ -1592,7 +1585,7 @@ const ComposerPane = () => {
 											}}
 										>
 											<button title="Insert emojis..." class={toolbarIcon}>
-												<EmojiEmotionsOutlinedIcon />
+												<FaceSlightlySmilingIcon />
 											</button>
 										</EmojiFlyout>
 
@@ -1601,7 +1594,7 @@ const ComposerPane = () => {
 										<span
 											class={clsx([
 												`px-2 text-de text-muted-fg`,
-												length() > GRAPHEME_LIMIT && `text-red-600`,
+												length() > GRAPHEME_LIMIT && `text-negative`,
 											])}
 										>
 											{GRAPHEME_LIMIT - length()}
@@ -1610,7 +1603,7 @@ const ComposerPane = () => {
 										{(hasImages() || hasVideo() || draft.labels.length > 0) && (
 											<ContentWarningAction labels={draft.labels}>
 												<button title="Add content warning..." class={toolbarIcon}>
-													<ShieldOutlinedIcon class={clsx([draft.labels.length > 0 && `text-accent`])} />
+													<ShieldIcon class={clsx([draft.labels.length > 0 && `text-link`])} />
 												</button>
 											</ContentWarningAction>
 										)}
@@ -1652,11 +1645,11 @@ const ComposerPane = () => {
 																			: languageNames.of(languages[0])
 																	}
 																</span>
-																<ArrowDropDownIcon class="-mr-1.5 shrink-0 text-lg" />
+																<ChevronDownIcon class="-mr-1.5 shrink-0 text-lg" />
 															</span>
 														);
 													} else {
-														return <LanguageIcon aria-label="Add post language..." class="mx-px text-lg" />;
+														return <GlobeIcon aria-label="Add post language..." class="mx-px text-lg" />;
 													}
 												})()}
 											</button>
@@ -1698,7 +1691,7 @@ const ComposerPane = () => {
 							{/* Add some affordances to people attempting to click the plus button */}
 							<div class="absolute left-4 grid h-9 w-9 place-items-center">
 								{/* Icon shouldn't be affected by hover:text-white */}
-								<AddIcon class="text-xl text-muted-fg" />
+								<PlusIcon class="text-xl text-muted-fg" />
 							</div>
 							<span class="text-de">Add to thread</span>
 						</button>
@@ -1848,7 +1841,13 @@ const EmbedRecord = (props: { uid: Did; uri: string }) => {
 				const causes = createMemo(() => moderatePost(data, getModerationOptions(props.uid)));
 
 				return (
-					<ContentWarning ui={getModerationUI(causes(), ContextContentList)} ignoreMute innerClass="mt-2">
+					<ContentWarning
+						ui={getModerationUI(causes(), ContextContentList)}
+						ignoreMute
+						outerClass="embed-root"
+						containerClass="embed-root"
+						innerClass="mt-2"
+					>
 						<EmbedQuoteContent
 							uid={props.uid}
 							// @ts-expect-error: only has what gets shown

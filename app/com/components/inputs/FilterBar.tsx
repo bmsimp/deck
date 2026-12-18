@@ -1,8 +1,7 @@
+import CheckIcon from 'lucide-solid/icons/check';
 import { untrack } from 'solid-js';
 
 import { getUniqueId } from '~/utils/misc';
-
-import CheckIcon from '../../icons/baseline-check';
 
 export interface FilterItem<T> {
 	value: T;
@@ -51,7 +50,7 @@ const FilterBar = <T,>(props: FilterBarProps<T>) => {
 							class={`flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-md border px-3 text-left text-sm font-medium outline-2 -outline-offset-2 outline-primary disabled:pointer-events-none disabled:opacity-50 peer-focus-visible:outline ${
 								!isSelected()
 									? `border-input hover:bg-secondary/30`
-									: `border-transparent bg-accent-dark text-white hover:bg-accent-dark/80`
+									: `border-transparent bg-accent text-white hover:bg-accent-dark`
 							}`}
 						>
 							{(() => {

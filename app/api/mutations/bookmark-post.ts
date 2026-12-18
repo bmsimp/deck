@@ -3,13 +3,7 @@ import type { InfiniteData, QueryClient } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
 import { hasGridMedia } from '../post-types';
-import {
-	type BookmarksTimelineParams,
-	type TimelineLatestResult,
-	type TimelinePage,
-	getTimelineKey,
-	getTimelineLatestKey,
-} from '../queries/get-timeline';
+import { type BookmarksTimelineParams, type TimelinePage, getTimelineKey } from '../queries/get-timeline';
 import type { SignalizedPost } from '../stores/posts';
 import { updateBookmarksTimeline } from '../updaters/bookmarks';
 import { createToggleMutation } from '../utils/toggle-mutation';
@@ -60,22 +54,12 @@ const updateBookmarksColumn = async (
 	post: SignalizedPost,
 	params: BookmarksTimelineParams,
 ) => {
-	const uid = post.uid;
-	const latestKey = getTimelineLatestKey(uid, params);
-
 	// A grid only shows posts with a photo or video
 	const shown = confirmed.get(post)! && (!params.grid || hasGridMedia(post.embed.value));
 
-	await queryClient.cancelQueries({ queryKey: latestKey });
-
-	const data = queryClient.setQueryData<InfiniteData<TimelinePage>>(getTimelineKey(uid, params), (data) => {
+	queryClient.setQueryData<InfiniteData<TimelinePage>>(getTimelineKey(post.uid, params), (data) => {
 		return data && updateBookmarksTimeline(data, post, shown);
 	});
-
-	if (data) {
-		// Otherwise the column offers to show new items, which are the ones it already shows
-		queryClient.setQueryData<TimelineLatestResult>(latestKey, { topUri: data.pages[0].topUri });
-	}
 };
 
 /** The load that's running for the account's Bookmarks column, if there's one. */

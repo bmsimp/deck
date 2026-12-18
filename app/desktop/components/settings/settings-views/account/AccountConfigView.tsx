@@ -1,3 +1,9 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import BanIcon from 'lucide-solid/icons/ban';
+import BellIcon from 'lucide-solid/icons/bell';
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import UsersIcon from 'lucide-solid/icons/users';
+import VolumeXIcon from 'lucide-solid/icons/volume-x';
 import { Show, createMemo } from 'solid-js';
 
 import { createMutation, createQuery } from '@mary/solid-query';
@@ -20,13 +26,6 @@ import {
 } from '~/com/primitives/list-box';
 
 import Checkbox from '~/com/components/inputs/Checkbox';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import BlockIcon from '~/com/icons/baseline-block';
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
-import NotificationsOutlinedIcon from '~/com/icons/outline-notifications';
-import PeopleOutlinedIcon from '~/com/icons/outline-people';
-import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 
 import { VIEW_ACCOUNT_CONFIG, VIEW_ACTIVITY_SUBSCRIPTIONS, type ViewParams, useViewRouter } from '../_router';
 
@@ -132,7 +131,7 @@ const AccountModerationView = () => {
 										onClick={() => router.to({ type: VIEW_ACTIVITY_SUBSCRIPTIONS, uid: did })}
 										class={ListBoxItemInteractive}
 									>
-										<NotificationsOutlinedIcon class={ListBoxItemIcon} />
+										<BellIcon class={ListBoxItemIcon} />
 										<span class="grow font-medium">Activity subscriptions</span>
 										<ChevronRightIcon class={ListBoxItemChevron} />
 									</button>
@@ -144,19 +143,19 @@ const AccountModerationView = () => {
 
 								<fieldset disabled class={ListBox}>
 									<button class={ListBoxItemInteractive}>
-										<PeopleOutlinedIcon class={ListBoxItemIcon} />
+										<UsersIcon class={ListBoxItemIcon} />
 										<span class="grow font-medium">Moderation lists</span>
 										<ChevronRightIcon class={ListBoxItemChevron} />
 									</button>
 
 									<button class={ListBoxItemInteractive}>
-										<VolumeOffOutlinedIcon class={ListBoxItemIcon} />
+										<VolumeXIcon class={ListBoxItemIcon} />
 										<span class="grow font-medium">Muted accounts</span>
 										<ChevronRightIcon class={ListBoxItemChevron} />
 									</button>
 
 									<button class={ListBoxItemInteractive}>
-										<BlockIcon class={ListBoxItemIcon} />
+										<BanIcon class={ListBoxItemIcon} />
 										<span class="grow font-medium">Blocked accounts</span>
 										<ChevronRightIcon class={ListBoxItemChevron} />
 									</button>

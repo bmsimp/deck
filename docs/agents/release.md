@@ -39,4 +39,4 @@ Roll back to the previous version in the Cloudflare dashboard (Workers > `deck` 
 
 ## Hotfixes
 
-For something broken in production that can't wait for what's on `dev`: branch from `trunk`, open a PR to `trunk`, and Brian merges it. Then bring it back with a PR from `trunk` to `dev`.
+For something broken in production that can't wait for what's on `dev`: branch from `trunk` with a name starting `hotfix/`, open a PR to `trunk`, and Brian merges it. Then bring it back with a PR from `trunk` to `dev`.

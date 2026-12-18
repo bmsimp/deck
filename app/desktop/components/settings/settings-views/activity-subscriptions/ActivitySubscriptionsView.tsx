@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -21,8 +22,6 @@ import List from '~/com/components/List';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
 import ProfileItem, { type ProfileItemAccessory } from '~/com/components/items/ProfileItem';
 import ActivitySubscriptionAction from '~/com/components/views/profiles/ActivitySubscriptionAction';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import { type VIEW_ACTIVITY_SUBSCRIPTIONS, type ViewParams, useViewRouter } from '../_router';
 

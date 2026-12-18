@@ -1,3 +1,7 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import DownloadIcon from 'lucide-solid/icons/download';
+import UploadIcon from 'lucide-solid/icons/upload';
+
 import { preferences } from '~/desktop/globals/settings';
 
 import { toBackup } from '~/desktop/lib/settings/backup';
@@ -9,10 +13,6 @@ import {
 	ListBoxItemInteractive,
 	ListGroup,
 } from '~/com/primitives/list-box';
-
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
-import AddIcon from '~/com/icons/baseline-download';
-import UploadIcon from '~/com/icons/baseline-upload';
 
 import { VIEW_IMPORT_SETTINGS, useViewRouter } from './_router';
 
@@ -45,7 +45,7 @@ const ImportExportSettingsView = () => {
 				<div class={ListGroup}>
 					<div class={ListBox}>
 						<button class={ListBoxItemInteractive} onClick={handleExportClick}>
-							<AddIcon class={ListBoxItemIcon} />
+							<DownloadIcon class={ListBoxItemIcon} />
 							<span class="grow font-medium">Export settings</span>
 						</button>
 

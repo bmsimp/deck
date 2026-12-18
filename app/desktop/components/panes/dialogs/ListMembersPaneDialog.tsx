@@ -23,9 +23,7 @@ const ListMembersPaneDialog = (props: ListMembersPaneDialogProps) => {
 			<div class="flex min-h-0 grow flex-col overflow-y-auto">
 				<ListMembersList
 					list={list}
-					onClick={(profile) => {
-						linking.navigate({ type: LINK_PROFILE, actor: profile.did });
-					}}
+					onClick={(profile, alt) => linking.navigate({ type: LINK_PROFILE, actor: profile.did }, alt)}
 				/>
 			</div>
 		</PaneDialog>

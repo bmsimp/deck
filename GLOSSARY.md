@@ -14,7 +14,30 @@ _Avoid_: Server settings, synced settings, global preferences
 The settings kept only in this browser and shared by every signed-in account.
 _Avoid_: Local preferences, global settings
 
+**Color mode**:
+Whether Deck is light or dark: System (follows the operating system), Light or Dark. It is a device setting.
+_Avoid_: Theme (that's the palette), appearance
+
+**Dark theme**:
+Which dark palette Deck uses whenever the color mode resolves to dark: Dim (dark blue-grey, the default) or Dark (black). It is a device setting.
+_Avoid_: Dark mode (that's the color mode)
+
+**Accent**:
+The colour of buttons, links, focus rings and indicators: Bluesky blue (the default), classic blue, violet, green, orange or pink. It is a device setting.
+_Avoid_: Theme colour, brand colour
+
+**Font size**:
+How big text is: Smaller, Default or Larger, Bluesky's 0.9375, 1 and 1.0625 times. It scales text only; avatars, spacing, icons and column widths stay the same. It is a device setting, and a column override.
+_Avoid_: Zoom, text scale
+
+**Density**:
+How tightly a column's items are spaced: Comfortable (the default) or Compact. It changes spacing and avatar sizes only, never text, and is separate from font size. It is a device setting, and a column override.
+_Avoid_: Compact mode, spacing
+
 ### Columns
+
+**Column override**:
+A column setting that replaces the app setting for that one column while it isn't "Same as app". Column width, font size and density work this way. It covers everything inside the column; hover cards, menus, the composer and dialogs follow the app setting.
 
 **Post type filter**:
 A column's choice to show only posts with photos, videos, links or quotes. It belongs to one column.
@@ -24,11 +47,22 @@ _Avoid_: Content filter, media filter
 A column shown as thumbnails of its photos and videos instead of full posts.
 _Avoid_: Gallery mode (a gallery is a post with many images)
 
+**Auto-load**:
+A column taking in posts newer than its top one by itself, every 30 seconds while the page is visible.
+_Avoid_: Auto-refresh, live mode
+
+**Modifier click**:
+Ctrl/Cmd+click, middle-click or Ctrl/Cmd+Enter on an internal link. It opens the target as a new column after the current one instead of in the overlay.
+
 ### People
 
 **Starter pack**:
 A named set of people, with up to three feeds, that its creator shares so others can follow them all at once.
 _Avoid_: Starter list, follow pack
+
+**Profile hover card**:
+A card with someone's profile that floats over the deck while the mouse rests on a link to them. It loads, and follows, as the account of the column the link is in.
+_Avoid_: Profile preview, popover
 
 ### Feeds
 
