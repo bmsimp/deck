@@ -4,6 +4,7 @@ import HeartIcon from 'lucide-solid/icons/heart';
 import MessageSquareIcon from 'lucide-solid/icons/message-square';
 import PinIcon from 'lucide-solid/icons/pin';
 import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import ReplyIcon from 'lucide-solid/icons/reply';
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -314,7 +315,7 @@ const Post = (props: PostProps) => {
 															])
 														}
 													>
-														<MessageSquareIcon />
+														<ReplyIcon />
 													</div>
 													<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 														{formatCompact(post.replyCount.value)}

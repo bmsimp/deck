@@ -1,8 +1,8 @@
 import BookmarkIcon from 'lucide-solid/icons/bookmark';
 import EllipsisIcon from 'lucide-solid/icons/ellipsis';
 import HeartIcon from 'lucide-solid/icons/heart';
-import MessageSquareIcon from 'lucide-solid/icons/message-square';
 import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import ReplyIcon from 'lucide-solid/icons/reply';
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
 import { useQueryClient } from '@mary/solid-query';
@@ -155,7 +155,7 @@ const PostTreeItem = (props: PostTreeItemProps) => {
 										])
 									}
 								>
-									<MessageSquareIcon />
+									<ReplyIcon />
 								</div>
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">Reply</span>
 							</button>

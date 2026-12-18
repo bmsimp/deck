@@ -60,7 +60,7 @@ describe('icons', () => {
 		expect(wrong).toEqual([]);
 	});
 
-	it('takes only the GIF and remove-user icons from Tabler, by name', () => {
+	it('takes only the two icons Lucide lacks from Tabler, by name', () => {
 		const tabler = imports.filter((i) => i.source.startsWith('@tabler/'));
 
 		for (const i of tabler) {
@@ -76,7 +76,8 @@ describe('icons', () => {
 					.filter(Boolean),
 			),
 		);
-		// The two Lucide lacks, decided in bmsimp/deck#134. Nothing uses group-off today.
+		// gif and users-minus, decided in bmsimp/deck#134. users-minus was for the
+		// group-off icon, which nothing uses today.
 		expect(names.has('IconGif')).toBe(true);
 		expect([...names].filter((name) => name !== 'IconGif' && name !== 'IconUsersMinus')).toEqual([]);
 	});

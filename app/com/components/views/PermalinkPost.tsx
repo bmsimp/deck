@@ -1,8 +1,8 @@
 import BookmarkIcon from 'lucide-solid/icons/bookmark';
 import EllipsisIcon from 'lucide-solid/icons/ellipsis';
 import HeartIcon from 'lucide-solid/icons/heart';
-import MessageSquareIcon from 'lucide-solid/icons/message-square';
 import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import ReplyIcon from 'lucide-solid/icons/reply';
 import UserCheckIcon from 'lucide-solid/icons/user-check';
 import { type JSX, createMemo, createSignal } from 'solid-js';
 
@@ -187,7 +187,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 								])
 							}
 						>
-							<MessageSquareIcon />
+							<ReplyIcon />
 						</button>
 					)}
 				</ReplyAction>

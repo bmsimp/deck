@@ -51,9 +51,9 @@ type GroupedNotificationSlice = NoticeNotificationSlice | SubjectNotificationSli
 
 const ICON_MAP: Record<GroupedNotificationSlice['type'], { component: typeof UserIcon; class: string }> = {
 	follow: { component: UserIcon, class: 'text-link' },
-	like: { component: HeartIcon, class: 'text-like' },
+	like: { component: HeartIcon, class: 'fill-current text-like' },
 	repost: { component: Repeat2Icon, class: 'text-positive' },
-	'like-via-repost': { component: HeartIcon, class: 'text-like' },
+	'like-via-repost': { component: HeartIcon, class: 'fill-current text-like' },
 	'repost-via-repost': { component: Repeat2Icon, class: 'text-positive' },
 	'starterpack-joined': { component: UsersIcon, class: 'text-link' },
 	verified: { component: UserCheckIcon, class: 'text-link' },
