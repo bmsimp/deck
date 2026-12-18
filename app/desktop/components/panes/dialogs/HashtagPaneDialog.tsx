@@ -1,7 +1,8 @@
 import { createSignal } from 'solid-js';
 
-import { PANE_TYPE_SEARCH, type SearchPaneConfig } from '~/desktop/globals/panes';
 import { addPane } from '~/desktop/globals/settings';
+
+import { hashtagColumn } from '~/desktop/lib/link-columns';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
@@ -33,16 +34,7 @@ const HashtagPaneDialog = (props: HashtagPaneDialogProps) => {
 				<button
 					title="Add as column"
 					onClick={() => {
-						addPane<SearchPaneConfig>(
-							deck,
-							{
-								type: PANE_TYPE_SEARCH,
-								uid: pane.uid,
-								query: `#${tag}`,
-								sort: sort(),
-							},
-							index() + 1,
-						);
+						addPane(deck, hashtagColumn(pane.uid, tag, sort()), index() + 1);
 
 						modal.close();
 					}}

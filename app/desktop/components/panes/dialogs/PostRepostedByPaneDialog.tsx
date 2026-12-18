@@ -46,13 +46,7 @@ const PostRepostedByPaneDialog = (props: PostRepostedByDialogProps) => {
 			<div class="flex min-h-0 grow flex-col overflow-y-auto">
 				<ProfileList
 					query={reposts}
-					onItemClick={(profile, alt) => {
-						if (alt) {
-							return;
-						}
-
-						linking.navigate({ type: LINK_PROFILE, actor: profile.did });
-					}}
+					onItemClick={(profile, alt) => linking.navigate({ type: LINK_PROFILE, actor: profile.did }, alt)}
 				/>
 			</div>
 		</PaneDialog>

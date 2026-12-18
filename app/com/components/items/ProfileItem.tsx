@@ -56,7 +56,12 @@ export const ProfileItem = (props: ProfileItemProps) => {
 	};
 
 	return (
-		<button disabled={props.disabled} onClick={onClick && handleClick} class={profileItem}>
+		<button
+			disabled={props.disabled}
+			onClick={onClick && handleClick}
+			onAuxClick={onClick && handleClick}
+			class={profileItem}
+		>
 			<div class="relative shrink-0">
 				<div class="relative h-10 w-10 overflow-hidden rounded-full">
 					<img
