@@ -24,14 +24,14 @@ When a PR merges, its Orca worktree and local branch should go, and the main che
 
 Orca leaves an automation's chat open when its agent finishes. The sweep closes it, along with its worktree, when all of these hold in `orca worktree ps`:
 
-- an automation started it (`automationCreated`), it's marked `completed`, and it isn't pinned;
+- an automation started it (`automationCreated`), it's marked `completed`, and it isn't pinned. If its PR merged at the local `HEAD`, any status will do: a builder that asked Brian about a merge can be left `in-review` after he says yes;
 - every agent in it is `done`, so no turn is running and no question is open;
 - nothing has happened in it for 30 minutes (the latest of the terminal's last output and the agent's last activity);
 - no terminal is open besides the agent's own.
 
 The other rules still apply: its PR merged at the local `HEAD`, or it has no PR and no commits beyond `origin/dev` and `origin/trunk` (triage chats, for example), and nothing is uncommitted. The hook asks Orca again just before it removes one. `--now` waits for the 30 minutes too.
 
-To keep a chat, pin its workspace or move it out of `completed`.
+To keep a chat, pin its workspace, or move it out of `completed` if its PR hasn't merged.
 
 ## After you merge a PR
 
