@@ -54,7 +54,7 @@ describe('alertChips, compact (posts)', () => {
 		expect(compact.class).not.toMatch(/\[\d+px\]/);
 	});
 
-	it('shows a visible focus style on every label', () => {
+	it('shows a visible focus style on every compact label', () => {
 		const chips = alertChips(ui([cause('rude', SeverityAlert)], [cause('devops', SeverityInform)]), true);
 
 		for (const chip of chips) {
