@@ -279,7 +279,10 @@ class SweepTest(unittest.TestCase):
             "recent agent activity": {"agent": {"updatedAt": recent}},
             "question open": {"agent": {"state": "waiting"}},
             "agent working": {"agent": {"state": "working"}},
-            "waiting on Brian": {"workspaceStatus": "in-review"},
+            "waiting on Brian, no PR": {"workspaceStatus": "in-review", "pr_state": None},
+            "waiting on Brian, open PR": {"workspaceStatus": "in-review", "pr_state": "OPEN"},
+            "waiting on Brian, merged PR, idle under 30 minutes": {"workspaceStatus": "in-review",
+                                                                   "idle_minutes": 29},
             "not from an automation": {"automationCreated": None},
             "pinned": {"isPinned": True},
             "second terminal": {"liveTerminalCount": 2},
@@ -297,6 +300,20 @@ class SweepTest(unittest.TestCase):
                 self.add_chat(**kwargs)
                 self.sweep()
                 self.assertEqual(self.world.removed, [])
+
+    def test_idle_chat_whose_pr_merged_is_removed_whatever_its_status(self):
+        # A builder that asked Brian about a merge leaves its workspace in review.
+        path = self.add_chat(workspaceStatus="in-review")
+        out, _ = self.sweep()
+        self.assertEqual(self.world.removed, [path])
+        self.assertIn("(PR #30)", out["systemMessage"])
+
+    def test_idle_chat_whose_pr_merged_picked_up_again_is_kept(self):
+        self.add_chat(workspaceStatus="in-review")
+        self.world.on_ps = lambda: self.world.ps[0]["agents"][0].update(state="working")
+        _, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("chat (in use again)", err)
 
     def test_finished_chat_with_commits_but_no_pr_is_kept(self):
         self.add_chat(pr_state=None)

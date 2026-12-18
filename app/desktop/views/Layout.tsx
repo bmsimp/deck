@@ -7,12 +7,13 @@ import MailIcon from 'lucide-solid/icons/mail';
 import SearchIcon from 'lucide-solid/icons/search';
 import SettingsIcon from 'lucide-solid/icons/settings';
 import TableIcon from 'lucide-solid/icons/table';
-import { For, Show, Suspense, batch, createMemo, createSignal, lazy } from 'solid-js';
+import { For, Show, Suspense, batch, createEffect, createMemo, createSignal, lazy } from 'solid-js';
 
 import * as TID from '@atcute/tid';
 import { ShowFreeze } from '@mary/solid-freeze';
 
 import { getPrivilegedAccounts, multiagent } from '~/api/globals/agent';
+import { getProfile, getProfileKey } from '~/api/queries/get-profile';
 
 import { openModal } from '~/com/globals/modals';
 
@@ -41,7 +42,9 @@ import {
 	type StarterPackSearchPaneConfig,
 	type UserSearchPaneConfig,
 } from '../globals/panes';
+import { queryClient } from '../globals/query';
 import { addPane, preferences } from '../globals/settings';
+import { createAccountProfileRefresher } from '../lib/account-profiles';
 import { ConstrainXDragAxis } from '../utils/dnd';
 
 const ComposerPane = lazy(() => import('../components/composer/ComposerPane'));
@@ -82,6 +85,11 @@ const DashboardLayout = (props: RouteComponentProps) => {
 	const [show, setShow] = createSignal<ShowState>();
 	const hasPrivilegedAccounts = createMemo(() => getPrivilegedAccounts().length > 0);
 	const needsReauth = createMemo(() => multiagent.accounts.some((acc) => acc.kind === 'oauth' && acc.reauth));
+
+	const refreshAccountProfiles = createAccountProfileRefresher((did) =>
+		queryClient.fetchQuery({ queryKey: getProfileKey(did, did), queryFn: getProfile }),
+	);
+	createEffect(() => refreshAccountProfiles(multiagent.accounts));
 
 	composer._onDisplay((next) => setShow(next ? ShowState.COMPOSER : undefined));
 	messages.onShow(() => setShow(ShowState.CHAT));
