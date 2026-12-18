@@ -1,11 +1,12 @@
-import { createEffect, createMemo } from 'solid-js';
+import { For, Show, createEffect, createMemo } from 'solid-js';
 
 import type { ComAtprotoRepoApplyWrites } from '@atcute/atproto';
 import { ok } from '@atcute/client';
-import type { $type } from '@atcute/lexicons';
+import type { $type, Did } from '@atcute/lexicons';
 import { createInfiniteQuery, createMutation, createQuery } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent';
+import { type OrphanStatus, checkOrphanProfiles, queueOrphanIdentity } from '~/api/orphan-members';
 import { getListMembers, getListMembersKey } from '~/api/queries/get-list-members';
 import {
 	type ListMembership,
@@ -16,8 +17,7 @@ import {
 import type { SignalizedList } from '~/api/stores/lists';
 import { getRecordId } from '~/api/utils/misc';
 
-import { chunked, mapDefined } from '~/utils/misc';
-import { difference } from '~/utils/sets';
+import { chunked } from '~/utils/misc';
 
 import { closeModal, useModalState } from '../../../globals/modals';
 import { Button } from '../../../primitives/button';
@@ -55,21 +55,40 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 		};
 	});
 
-	const orphanUris = createMemo(() => {
+	// Still crawling: `getList` pages are fetched one after another below
+	const isListLoading = () => members.isFetching || (members.hasNextPage && !members.isError) || memberships.isFetching;
+
+	// listitem records in the owner's repo that the AppView's `getList` didn't return
+	const candidates = createMemo(() => {
 		const $memberships = memberships.data;
 		const $members = members.data;
 
 		if ($memberships && $members) {
-			const expectedUris = mapDefined($memberships, (x) => (x.listUri === uri ? x.itemUri : undefined));
-			const actualUris = $members.pages.flatMap((page) => page.members.map((member) => member.uri));
+			const actualUris = new Set($members.pages.flatMap((page) => page.members.map((member) => member.uri)));
 
-			return Array.from(difference(expectedUris, actualUris));
+			return $memberships.filter((x) => x.listUri === uri && !actualUris.has(x.itemUri));
 		}
 	});
 
+	// `getList` also leaves out listitems it hasn't indexed yet, which belong to
+	// live accounts: those still have a profile, and aren't orphans.
+	const profileCheck = createQuery(() => {
+		const $candidates = candidates();
+
+		return {
+			queryKey: ['checkOrphanProfiles', uid, $candidates?.map((x) => x.itemUri) ?? []] as const,
+			queryFn: () => checkOrphanProfiles(uid, $candidates!),
+			enabled: $candidates !== undefined && !isListLoading() && !members.isError && !memberships.isError,
+			staleTime: 0,
+			gcTime: 0,
+		};
+	});
+
+	const orphans = () => profileCheck.data?.prune;
+
 	const pruneMutation = createMutation((queryClient) => ({
 		mutationFn: async () => {
-			const $orphanUris = orphanUris()!;
+			const $orphanUris = orphans()!.map((x) => x.itemUri);
 
 			const writes: $type.enforce<ComAtprotoRepoApplyWrites.Delete>[] = $orphanUris.map((uri) => ({
 				$type: 'com.atproto.repo.applyWrites#delete',
@@ -132,9 +151,11 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 		},
 	}));
 
+	const isLoading = () => isListLoading() || profileCheck.isFetching;
+
 	const orphanCount = () => {
-		const $orphanUris = orphanUris();
-		return $orphanUris ? $orphanUris.length : 'N/A';
+		const $orphans = orphans();
+		return $orphans && !isLoading() ? $orphans.length : 'N/A';
 	};
 
 	createEffect(() => {
@@ -154,13 +175,13 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 					<h1 class={/* @once */ DialogTitle()}>Prune orphan list members?</h1>
 				</div>
 
-				<div class={/* @once */ DialogBody({ padded: true, class: 'flex flex-col gap-4' })}>
+				<div class={/* @once */ DialogBody({ padded: true, scrollable: true, class: 'flex flex-col gap-4 pb-2' })}>
 					<p class="text-sm">
 						This will prune <b>{orphanCount()}</b> orphan members from <b>{list.name.value}</b>.
 					</p>
 
 					{(() => {
-						if (members.isFetching || memberships.isFetching) {
+						if (isLoading()) {
 							return <p class="text-sm text-muted-fg">Retrieving list members</p>;
 						}
 
@@ -172,6 +193,42 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 							return <p class="text-sm text-muted-fg">No pruning necessary.</p>;
 						}
 					})()}
+
+					<Show when={!isLoading() && profileCheck.data}>
+						{(check) => (
+							<>
+								<Show when={!check().checked}>
+									<p class="text-sm text-muted-fg">
+										Couldn't check whether these accounts are still active on Bluesky.
+									</p>
+								</Show>
+
+								<Show when={check().prune.length > 0}>
+									<ul class="flex flex-col gap-2">
+										<For each={check().prune}>{(orphan) => <OrphanRow did={orphan.actor} />}</For>
+									</ul>
+								</Show>
+
+								<Show when={check().active.length > 0}>
+									<div class="flex flex-col gap-1">
+										<p class="text-sm font-bold">Still active, not pruned</p>
+										<ul class="flex flex-col gap-1">
+											<For each={check().active}>
+												{({ profile }) => (
+													<li class="min-w-0 truncate text-sm text-muted-fg">
+														<Show when={profile.displayName?.trim()}>
+															{(name) => <span class="font-bold text-primary">{name()} </span>}
+														</Show>
+														@{profile.handle}
+													</li>
+												)}
+											</For>
+										</ul>
+									</div>
+								</Show>
+							</>
+						)}
+					</Show>
 				</div>
 
 				<fieldset disabled={disableBackdropClose.value} class={/* @once */ DialogActions()}>
@@ -180,8 +237,8 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 					</button>
 					<button
 						disabled={(() => {
-							const $orphanUris = orphanUris();
-							return members.isFetching || memberships.isFetching || !$orphanUris || $orphanUris.length < 1;
+							const $orphans = orphans();
+							return isLoading() || !$orphans || $orphans.length < 1;
 						})()}
 						onClick={() => {
 							pruneMutation.mutate();
@@ -193,6 +250,36 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 				</fieldset>
 			</div>
 		</DialogOverlay>
+	);
+};
+
+const STATUS_LABELS: Record<OrphanStatus, string> = {
+	'not-on-bluesky': 'Not on Bluesky (deactivated, suspended or deleted)',
+	deleted: 'Deleted',
+	unknown: 'Unknown',
+};
+
+const OrphanRow = (props: { did: Did }) => {
+	const did = props.did;
+
+	const identity = createQuery(() => ({
+		queryKey: ['resolveOrphanIdentity', did] as const,
+		queryFn: () => queueOrphanIdentity(did),
+		staleTime: Infinity,
+	}));
+
+	return (
+		<li class="flex min-w-0 flex-col">
+			<span class="truncate text-sm font-bold">
+				{(() => {
+					const handle = identity.data?.handle;
+					return handle ? `@${handle}` : did;
+				})()}
+			</span>
+			<span class="truncate text-de text-muted-fg">
+				{identity.data ? STATUS_LABELS[identity.data.status] : 'Looking up…'}
+			</span>
+		</li>
 	);
 };
 
