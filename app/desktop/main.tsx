@@ -30,11 +30,11 @@ const App = () => {
 	const systemIsDark = useMediaQuery('(prefers-color-scheme: dark)');
 
 	createEffect(() => {
-		const { theme, accent, isDark } = resolveTheme(preferences.ui, systemIsDark());
+		const { palette, accent, isDark } = resolveTheme(preferences.ui, systemIsDark());
 
 		const root = document.documentElement;
 
-		root.dataset.theme = theme;
+		root.dataset.theme = palette;
 		root.dataset.accent = accent;
 		root.classList.toggle('is-dark', isDark);
 	});

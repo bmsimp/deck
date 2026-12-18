@@ -55,6 +55,8 @@ import { mapDefined } from '~/utils/misc';
 
 import { createRegexMatcher } from '~/desktop/components/settings/settings-views/keyword-filters/KeywordFilterFormView';
 
+import { ACCENTS, DARK_THEMES } from '../theme';
+
 import { MAX_POST_TAGS, isValidTag } from './tag-groups';
 
 const ATURI_RE =
@@ -346,17 +348,8 @@ export const backupSchema = v.object({
 	ui: v.object({
 		theme: v.union(v.literal('auto'), v.literal('dark'), v.literal('light')),
 		/** Missing from backups made before the dark theme and accent settings existed */
-		darkTheme: v.union(v.literal('dim'), v.literal('dark')).optional(),
-		accent: v
-			.union(
-				v.literal('bluesky'),
-				v.literal('classic'),
-				v.literal('violet'),
-				v.literal('green'),
-				v.literal('orange'),
-				v.literal('pink'),
-			)
-			.optional(),
+		darkTheme: v.union(...DARK_THEMES.map((theme) => v.literal(theme))).optional(),
+		accent: v.union(...ACCENTS.map((accent) => v.literal(accent))).optional(),
 		defaultPaneSize: v.union(v.literal('sm'), v.literal('md'), v.literal('lg')),
 		profileMediaGrid: v.boolean(),
 		threadedReplies: v.boolean(),

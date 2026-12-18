@@ -8,6 +8,8 @@ import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
 
 import { createReactiveLocalStorage } from '~/utils/storage';
 
+import type { Accent, ColorMode, DarkTheme } from '../lib/theme';
+
 import { desktopEvents } from './events';
 import { type DeckConfig, type NewPane, type PaneConfig, PaneSize, SpecificPaneSize } from './panes';
 
@@ -31,12 +33,6 @@ export interface TagGroup {
 	name: string;
 	tags: string[];
 }
-
-/** Color mode: `auto` is System, which follows the OS. */
-export type ColorMode = 'auto' | 'dark' | 'light';
-/** Dark theme: which palette a dark colour mode uses. */
-export type DarkTheme = 'dim' | 'dark';
-export type Accent = 'bluesky' | 'classic' | 'violet' | 'green' | 'orange' | 'pink';
 
 export interface PreferencesSchema {
 	$version: 15;
