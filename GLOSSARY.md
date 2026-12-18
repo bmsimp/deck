@@ -49,6 +49,10 @@ Ctrl/Cmd+click, middle-click or Ctrl/Cmd+Enter on an internal link. It opens the
 A named set of people, with up to three feeds, that its creator shares so others can follow them all at once.
 _Avoid_: Starter list, follow pack
 
+**Profile hover card**:
+A card with someone's profile that floats over the deck while the mouse rests on a link to them. It loads, and follows, as the account of the column the link is in.
+_Avoid_: Profile preview, popover
+
 ### Feeds
 
 **Saved feed**:
