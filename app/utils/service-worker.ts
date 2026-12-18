@@ -11,6 +11,20 @@ export const UPDATE_CHECK_INTERVAL_MS = 10 * 60_000;
 
 const [updateStatus, setUpdateStatus] = createSignal<0 | 1 | 2>(0);
 const [registration, setRegistration] = createSignal<ServiceWorkerRegistration>();
+const [reloading, setReloading] = createSignal(false);
+
+/**
+ * What the update button shows. It stays hidden while the new version
+ * downloads, since it can't do anything yet, and appears once clicking it
+ * loads the new version. After the click it stays up while the page reloads.
+ */
+export const updateButton = (): 'hidden' | 'ready' | 'reloading' => {
+	if (reloading()) {
+		return 'reloading';
+	}
+
+	return updateStatus() === 2 ? 'ready' : 'hidden';
+};
 
 /**
  * Browsers look for a new worker when a page loads, but not while it stays
@@ -74,6 +88,7 @@ const updateSW = () => {
 	}
 
 	setUpdateStatus(1);
+	setReloading(true);
 
 	const reload = () => location.reload();
 
