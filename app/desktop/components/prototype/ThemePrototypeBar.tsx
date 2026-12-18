@@ -24,7 +24,7 @@ interface ProtoState {
 }
 
 const KEY = 'proto-theme';
-const initial: ProtoState = { mode: 'system', darkTheme: 'dim', accent: 'blue', lines: '100', old: false, open: true };
+const initial: ProtoState = { mode: 'system', darkTheme: 'dim', accent: 'blue', lines: '300', old: false, open: true };
 
 const load = (): ProtoState => {
 	try {

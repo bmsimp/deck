@@ -2,7 +2,7 @@
 @layer base {
 	:root, :root[data-theme="light"] {
 		--background: 255 255 255; /* #FFFFFF */
-		--background-dark: 220 226 234; /* #DCE2EA */
+		--background-dark: 165 178 197; /* #A5B2C5, decided: contrast_300 */
 		--hinted: 239 242 246; /* #EFF2F6 */
 		--primary: 0 0 0; /* #000000 */
 		--primary-fg: 255 255 255; /* #FFFFFF */
@@ -10,8 +10,8 @@
 		--secondary-fg: 35 46 62; /* #232E3E */
 		--muted: 239 242 246; /* #EFF2F6 */
 		--muted-fg: 64 81 104; /* #405168 */
-		--input: 192 202 216; /* #C0CAD8 */
-		--divider: 220 226 234; /* #DCE2EA */
+		--input: 135 152 176; /* #8798B0, decided: contrast_400 */
+		--divider: 165 178 197; /* #A5B2C5, decided: contrast_300 */
 		--accent: 0 106 255; /* #006AFF */
 		--accent-dark: 0 89 214; /* #0059D6 */
 		--link: 0 106 255; /* #006AFF */
