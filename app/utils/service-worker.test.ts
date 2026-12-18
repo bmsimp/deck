@@ -106,6 +106,26 @@ describe('updateSW', () => {
 	});
 });
 
+describe('updateButton', () => {
+	it('stays hidden while the new version downloads', async () => {
+		vi.resetModules();
+		const { updateButton } = await import('./service-worker');
+
+		expect(updateButton()).toBe('hidden');
+
+		plugin.options!.onBeginUpdate!();
+		expect(updateButton()).toBe('hidden');
+	});
+
+	it('shows once the update is ready, and stays up while the page reloads', async () => {
+		const { updateSW, updateButton } = await loadWithUpdateReady({ waiting: true });
+		expect(updateButton()).toBe('ready');
+
+		updateSW();
+		expect(updateButton()).toBe('reloading');
+	});
+});
+
 describe('looking for updates', () => {
 	/** Loads a fresh copy of the module with a registered worker and no update yet. */
 	const load = async (update = vi.fn(async () => {})) => {
