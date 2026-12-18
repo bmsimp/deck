@@ -1,7 +1,8 @@
 import * as v from '@badrap/valita';
 import emojiRegex from 'emoji-regex-xs';
 
-import type { Did } from '@atcute/lexicons';
+import type { ActorIdentifier, Did } from '@atcute/lexicons';
+import { isActorIdentifier } from '@atcute/lexicons/syntax';
 
 import {
 	type KeywordFilter,
@@ -11,6 +12,7 @@ import {
 	PreferenceIgnore,
 	PreferenceWarn,
 } from '~/api/moderation';
+import { POST_TYPES } from '~/api/post-types';
 import {
 	FILTER_CONTACT_MATCHES,
 	FILTER_FOLLOWS,
@@ -26,18 +28,24 @@ import {
 	FILTER_UNVERIFIED,
 	FILTER_VERIFIED,
 } from '~/api/queries/get-notifications';
+import { getActiveSearchFilters } from '~/api/search-filters';
 
 import {
 	type DeckConfig,
+	PANE_TYPE_BOOKMARKS,
 	PANE_TYPE_FEED,
 	PANE_TYPE_HOME,
 	PANE_TYPE_LIST,
 	PANE_TYPE_NOTIFICATIONS,
 	PANE_TYPE_PROFILE,
 	PANE_TYPE_SEARCH,
+	PANE_TYPE_STARTER_PACK_SEARCH,
 	PANE_TYPE_THREAD,
+	PANE_TYPE_TRENDS,
+	PANE_TYPE_USER_SEARCH,
 	type PaneConfig,
 	PaneSize,
+	type PostTypePaneConfig,
 	ProfilePaneTab,
 	SpecificPaneSize,
 } from '~/desktop/globals/panes';
@@ -64,6 +72,11 @@ const handleString = v.string().assert((str) => HANDLE_RE.test(str), `expected h
 const recordKeyString = v.string().assert((str) => RECORD_KEY_RE.test(str), `expected record key`);
 const tidString = v.string().assert((str) => TID_RE.test(str), `expected tid`);
 
+const isDay = (str: string): boolean => {
+	const date = new Date(str);
+	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === str;
+};
+
 const integer = v.number().assert((num) => Number.isSafeInteger(num) && num >= 0, `expected integer`);
 
 const basePane = v.object({
@@ -75,11 +88,29 @@ const basePane = v.object({
 
 type BasePane = v.Infer<typeof basePane>;
 
+/** Missing from backups made before columns had them, and while they're off */
+const gridView = {
+	grid: v.boolean().optional(),
+};
+const postTypeView = {
+	...gridView,
+	postTypes: v.array(v.union(...POST_TYPES.map((type) => v.literal(type)))).optional(),
+};
+
+/** Kept only when they're on, so columns without them back up as they did before */
+const copyColumnView = (pane: PostTypePaneConfig): PostTypePaneConfig => {
+	return {
+		...(pane.postTypes?.length ? { postTypes: [...pane.postTypes] } : {}),
+		...(pane.grid ? { grid: true } : {}),
+	};
+};
+
 const homePane = basePane.extend({
 	type: v.literal('home'),
 	showQuotes: v.boolean(),
 	showReplies: v.union(v.boolean(), v.literal('follows')),
 	showReposts: v.boolean(),
+	...postTypeView,
 });
 
 const notificationPane = basePane.extend({
@@ -148,9 +179,10 @@ const feedPane = basePane.extend({
 		name: v.string(),
 	}),
 	showQuotes: v.boolean(),
-	showReplies: v.boolean(),
+	showReplies: v.union(v.boolean(), v.literal('follows')),
 	showReposts: v.boolean(),
 	infoVisible: v.boolean(),
+	...postTypeView,
 });
 
 const listPane = basePane.extend({
@@ -160,14 +192,35 @@ const listPane = basePane.extend({
 		name: v.string(),
 	}),
 	showQuotes: v.boolean(),
-	showReplies: v.boolean(),
+	showReplies: v.union(v.boolean(), v.literal('follows')),
 	infoVisible: v.boolean(),
+	...postTypeView,
 });
+
+const actorString = v
+	.string()
+	.assert((str): str is ActorIdentifier => isActorIdentifier(str), `expected handle or did`);
+const dayString = v.string().assert(isDay, `expected date`);
 
 const searchPane = basePane.extend({
 	type: v.literal('search'),
 	query: v.string(),
 	sort: v.union(v.literal('top'), v.literal('latest')),
+	/** Missing from backups made before post searches had filters */
+	filters: v
+		.object({
+			authors: v.array(actorString).optional(),
+			mentions: v.array(actorString).optional(),
+			domains: v.array(v.string()).optional(),
+			since: dayString.optional(),
+			until: dayString.optional(),
+			languages: v.array(v.string()).optional(),
+			hasMedia: v.boolean().optional(),
+			hasVideo: v.boolean().optional(),
+			following: v.boolean().optional(),
+		})
+		.optional(),
+	...gridView,
 });
 
 const threadPane = basePane.extend({
@@ -178,7 +231,38 @@ const threadPane = basePane.extend({
 	}),
 });
 
-const pane = v.union(homePane, notificationPane, profilePane, feedPane, listPane, searchPane, threadPane);
+const bookmarksPane = basePane.extend({
+	type: v.literal('bookmarks'),
+	...gridView,
+});
+
+const userSearchPane = basePane.extend({
+	type: v.literal('user-search'),
+	query: v.string(),
+});
+
+const trendsPane = basePane.extend({
+	type: v.literal('trends'),
+});
+
+const starterPackSearchPane = basePane.extend({
+	type: v.literal('starter-pack-search'),
+	query: v.string(),
+});
+
+const pane = v.union(
+	homePane,
+	notificationPane,
+	profilePane,
+	feedPane,
+	listPane,
+	searchPane,
+	threadPane,
+	bookmarksPane,
+	userSearchPane,
+	trendsPane,
+	starterPackSearchPane,
+);
 
 type Pane = v.Infer<typeof pane>;
 
@@ -477,6 +561,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				showReplies: pane.showReplies,
 				showReposts: pane.showReposts,
 				showQuotes: pane.showQuotes,
+				...copyColumnView(pane),
 			};
 		}
 		case 'notifications': {
@@ -568,6 +653,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				showReposts: pane.showReposts,
 				showQuotes: pane.showQuotes,
 				infoVisible: pane.infoVisible,
+				...copyColumnView(pane),
 			};
 		}
 		case 'list': {
@@ -586,6 +672,7 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 				showReplies: pane.showReplies,
 				showQuotes: pane.showQuotes,
 				infoVisible: pane.infoVisible,
+				...copyColumnView(pane),
 			};
 		}
 		case 'search': {
@@ -599,6 +686,8 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 
 				query: pane.query,
 				sort: pane.sort,
+				filters: getActiveSearchFilters(pane.filters),
+				...copyColumnView(pane),
 			};
 		}
 		case 'thread': {
@@ -614,6 +703,51 @@ const fromBackupPane = (pane: Pane): PaneConfig => {
 					actor: pane.thread.actor,
 					rkey: pane.thread.rkey,
 				},
+			};
+		}
+		case 'bookmarks': {
+			return {
+				type: PANE_TYPE_BOOKMARKS,
+
+				id: pane.id,
+				title: pane.title,
+				size: fromBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+				...copyColumnView(pane),
+			};
+		}
+		case 'user-search': {
+			return {
+				type: PANE_TYPE_USER_SEARCH,
+
+				id: pane.id,
+				title: pane.title,
+				size: fromBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+
+				query: pane.query,
+			};
+		}
+		case 'trends': {
+			return {
+				type: PANE_TYPE_TRENDS,
+
+				id: pane.id,
+				title: pane.title,
+				size: fromBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+			};
+		}
+		case 'starter-pack-search': {
+			return {
+				type: PANE_TYPE_STARTER_PACK_SEARCH,
+
+				id: pane.id,
+				title: pane.title,
+				size: fromBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+
+				query: pane.query,
 			};
 		}
 	}
@@ -633,6 +767,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				showReplies: pane.showReplies,
 				showReposts: pane.showReposts,
 				showQuotes: pane.showQuotes,
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_NOTIFICATIONS: {
@@ -726,6 +861,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				showReposts: pane.showReposts,
 				showQuotes: pane.showQuotes,
 				infoVisible: pane.infoVisible,
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_LIST: {
@@ -744,6 +880,7 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 				showReplies: pane.showReplies,
 				showQuotes: pane.showQuotes,
 				infoVisible: pane.infoVisible,
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_SEARCH: {
@@ -757,6 +894,8 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 
 				query: pane.query,
 				sort: pane.sort,
+				filters: getActiveSearchFilters(pane.filters),
+				...copyColumnView(pane),
 			};
 		}
 		case PANE_TYPE_THREAD: {
@@ -772,6 +911,51 @@ const toBackupPane = (pane: PaneConfig): Pane => {
 					actor: pane.thread.actor,
 					rkey: pane.thread.rkey,
 				},
+			};
+		}
+		case PANE_TYPE_BOOKMARKS: {
+			return {
+				type: 'bookmarks',
+
+				id: pane.id,
+				title: pane.title,
+				size: toBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+				...copyColumnView(pane),
+			};
+		}
+		case PANE_TYPE_USER_SEARCH: {
+			return {
+				type: 'user-search',
+
+				id: pane.id,
+				title: pane.title,
+				size: toBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+
+				query: pane.query,
+			};
+		}
+		case PANE_TYPE_TRENDS: {
+			return {
+				type: 'trends',
+
+				id: pane.id,
+				title: pane.title,
+				size: toBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+			};
+		}
+		case PANE_TYPE_STARTER_PACK_SEARCH: {
+			return {
+				type: 'starter-pack-search',
+
+				id: pane.id,
+				title: pane.title,
+				size: toBackupSpecificPaneSize(pane.size),
+				uid: pane.uid,
+
+				query: pane.query,
 			};
 		}
 	}

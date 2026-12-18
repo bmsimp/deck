@@ -41,6 +41,8 @@ class World:
         self.ps = []
         self.screens = {}  # normalized path -> one list of screen lines per terminal
         self.read_extra = {}
+        self.own_commits = "0"
+        self.on_ps = None  # called after each `worktree ps`, to change the world mid-sweep
         self.main_branch = "trunk"
         self.main_status = ""
         self.fail = None
@@ -63,7 +65,10 @@ class World:
         if args[:2] == ["worktree", "list"]:
             return {"worktrees": self.worktrees}
         if args[:2] == ["worktree", "ps"]:
-            return {"worktrees": self.ps}
+            answer = {"worktrees": json.loads(json.dumps(self.ps))}
+            if self.on_ps:
+                self.on_ps()
+            return answer
         if args[:2] == ["terminal", "list"]:
             path = hook.norm(args[3][len("path:"):])
             return {"terminals": [{"handle": f"{path}#{i}"} for i in range(len(self.screens.get(path, [])))]}
@@ -95,6 +100,9 @@ class World:
             return MAIN + "/.git\n"
         if args[:3] == ["git", "rev-parse", "HEAD"]:
             return self.heads[hook.norm(cwd)] + "\n"
+        if args[:2] == ["git", "rev-list"]:
+            assert args[2:] == ["--count", "HEAD", "--not", "origin/dev", "origin/trunk"], args
+            return self.own_commits + "\n"
         if args[:2] == ["git", "status"]:
             return self.main_status if hook.norm(cwd) == hook.norm(MAIN) else self.status[hook.norm(cwd)]
         if args[:3] == ["git", "branch", "--show-current"]:
@@ -241,6 +249,68 @@ class SweepTest(unittest.TestCase):
         self.world.orca = flaky
         self.sweep()
         self.assertEqual(self.world.removed, [other])
+
+    def add_chat(self, name="chat", pr_state="MERGED", idle_minutes=31, status="", agent=None, **fields):
+        """An automation's worktree whose agent finished `idle_minutes` ago, with its terminal still open."""
+        path = self.world.add(name, pr_state=pr_state, status=status)
+        then = int((time.time() - idle_minutes * 60) * 1000)
+        self.world.ps.append({
+            "path": path, "automationCreated": True, "workspaceStatus": "completed", "isPinned": False,
+            "liveTerminalCount": 1, "unverifiableTerminalCount": 0, "lastOutputAt": then,
+            "agents": [{"state": "done", "stateStartedAt": then, "updatedAt": then, **(agent or {})}], **fields})
+        self.world.screens[hook.norm(path)] = [["DONE: merged into dev"]]
+        return path
+
+    def test_finished_chat_is_removed(self):
+        for pr_state, label in (("MERGED", "PR #30"), (None, "finished, no PR")):
+            with self.subTest(label):
+                if os.path.exists(self.stamp):
+                    os.remove(self.stamp)
+                path = self.add_chat(label.split()[0], pr_state=pr_state)
+                out, _ = self.sweep()
+                self.assertIn(path, self.world.removed)
+                self.assertIn(f"({label})", out["systemMessage"])
+
+    def test_unfinished_chat_is_kept(self):
+        recent = int(time.time() * 1000)
+        for label, kwargs in {
+            "idle under 30 minutes": {"idle_minutes": 29},
+            "recent terminal output": {"lastOutputAt": recent},
+            "recent agent activity": {"agent": {"updatedAt": recent}},
+            "question open": {"agent": {"state": "waiting"}},
+            "agent working": {"agent": {"state": "working"}},
+            "waiting on Brian": {"workspaceStatus": "in-review"},
+            "not from an automation": {"automationCreated": None},
+            "pinned": {"isPinned": True},
+            "second terminal": {"liveTerminalCount": 2},
+            "terminal Orca can't check": {"unverifiableTerminalCount": 1},
+            "no times known": {"lastOutputAt": None, "agent": {"stateStartedAt": None, "updatedAt": None}},
+            "open PR": {"pr_state": "OPEN"},
+            "closed PR": {"pr_state": "CLOSED"},
+            "changed files": {"status": " M app/index.ts\n"},
+            "changed files and no PR": {"status": "?? notes.md\n", "pr_state": None},
+        }.items():
+            with self.subTest(label):
+                if os.path.exists(self.stamp):
+                    os.remove(self.stamp)
+                self.world.worktrees, self.world.ps, self.world.prs = self.world.worktrees[:1], [], {}
+                self.add_chat(**kwargs)
+                self.sweep()
+                self.assertEqual(self.world.removed, [])
+
+    def test_finished_chat_with_commits_but_no_pr_is_kept(self):
+        self.add_chat(pr_state=None)
+        self.world.own_commits = "2"
+        _, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("chat (no PR, 2 commits of its own)", err)
+
+    def test_chat_picked_up_again_during_the_sweep_is_kept(self):
+        self.add_chat()
+        self.world.on_ps = lambda: self.world.ps[0]["agents"][0].update(state="working")
+        _, err = self.sweep()
+        self.assertEqual(self.world.removed, [])
+        self.assertIn("chat (in use again)", err)
 
     def test_working_agent_is_kept(self):
         path = self.world.add("busy")

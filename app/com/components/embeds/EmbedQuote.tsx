@@ -24,6 +24,7 @@ import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
 import EditedMarker from '../EditedMarker';
 import { LINK_POST, Link } from '../Link';
+import LiveRing from '../LiveRing';
 import ProfileAvatar from '../ProfileAvatar';
 import TimeAgo from '../TimeAgo';
 import VerificationBadge from '../VerificationBadge';
@@ -40,6 +41,8 @@ export interface EmbedQuoteProps {
 	/** Account that loaded the record */
 	uid: Did;
 	record: EmbeddedPostRecord;
+	/** Whether the account follows the author, only needed if the record doesn't tell */
+	following?: boolean;
 	/** Whether it should show a large UI for image embeds */
 	large?: boolean;
 }
@@ -76,7 +79,7 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 				}
 			>
 				<div class="mx-3 mt-3 flex min-w-0 text-sm text-muted-fg">
-					<div class="mr-2 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+					<div class="relative mr-2 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 						<ProfileAvatar
 							uid={props.uid}
 							did={/* @once */ author.did}
@@ -84,6 +87,7 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 							labels={/* @once */ author.labels}
 							class="h-full w-full"
 						/>
+						<LiveRing uid={props.uid} did={/* @once */ author.did} status={/* @once */ author.status} />
 					</div>
 
 					<span class="flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
@@ -149,7 +153,7 @@ const EmbedQuote = (props: EmbedQuoteProps) => {
 		const post = props.record;
 		const author = post.author;
 
-		const causes = decideQuote(post, getModerationOptions(props.uid));
+		const causes = decideQuote(post, getModerationOptions(props.uid), props.following);
 
 		return (
 			<ContentWarning ui={getModerationUI(causes, ContextContentList)} innerClass="mt-2">

@@ -15,31 +15,40 @@ import { Interactive } from '~/com/primitives/interactive';
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
 import SelectInput from '~/com/components/inputs/SelectInput';
 
+import AlternateEmailIcon from '~/com/icons/baseline-alternate-email';
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 import CloseIcon from '~/com/icons/baseline-close';
 import PoundIcon from '~/com/icons/baseline-pound';
+import PushPinIcon from '~/com/icons/baseline-push-pin';
+import SearchIcon from '~/com/icons/baseline-search';
+import TrendingUpIcon from '~/com/icons/baseline-trending-up';
+import BookmarkOutlinedIcon from '~/com/icons/outline-bookmark';
 import HomeOutlinedIcon from '~/com/icons/outline-home';
 import ListBoxOutlinedIcon from '~/com/icons/outline-list-box';
 import NotificationsOutlinedIcon from '~/com/icons/outline-notifications';
 import PersonOutlinedIcon from '~/com/icons/outline-person';
 
 import {
+	type BookmarksPaneConfig,
 	type DeckConfig,
-	type HomePaneConfig,
 	type NotificationsPaneConfig,
+	PANE_TYPE_BOOKMARKS,
 	PANE_TYPE_FEED,
-	PANE_TYPE_HOME,
 	PANE_TYPE_LIST,
 	PANE_TYPE_NOTIFICATIONS,
 	PANE_TYPE_PROFILE,
-	type PaneType,
+	PANE_TYPE_TRENDS,
+	type TrendsPaneConfig,
 	labelizePaneType,
 } from '../../globals/panes';
-import { addPane } from '../../globals/settings';
+import { addPane, addPanes } from '../../globals/settings';
+import { createHomePane, createMentionsPane } from '../../lib/settings/pane-presets';
 
 import CustomFeedPaneCreator from './pane-creators/CustomFeedPaneCreator';
 import CustomListPaneCreator from './pane-creators/CustomListPaneCreator';
+import HashtagPaneCreator from './pane-creators/HashtagPaneCreator';
 import ProfilePaneCreator from './pane-creators/ProfilePaneCreator';
+import SavedFeedsPaneCreator from './pane-creators/SavedFeedsPaneCreator';
 import type { AddFn, PaneCreatorProps } from './pane-creators/types';
 
 export interface AddPaneDialogProps {
@@ -47,11 +56,33 @@ export interface AddPaneDialogProps {
 	deck: DeckConfig;
 }
 
-// @ts-expect-error
-const components: Record<PaneType, Component<PaneCreatorProps>> = {
-	[PANE_TYPE_FEED]: CustomFeedPaneCreator,
-	[PANE_TYPE_LIST]: CustomListPaneCreator,
-	[PANE_TYPE_PROFILE]: ProfilePaneCreator,
+interface PaneCreator {
+	label: string;
+	/** Shown instead of "Add a … column" */
+	title?: string;
+	component: Component<PaneCreatorProps>;
+}
+
+const feedCreator: PaneCreator = {
+	label: labelizePaneType(PANE_TYPE_FEED),
+	component: CustomFeedPaneCreator,
+};
+const listCreator: PaneCreator = {
+	label: labelizePaneType(PANE_TYPE_LIST),
+	component: CustomListPaneCreator,
+};
+const profileCreator: PaneCreator = {
+	label: labelizePaneType(PANE_TYPE_PROFILE),
+	component: ProfilePaneCreator,
+};
+const hashtagCreator: PaneCreator = {
+	label: 'Hashtag',
+	component: HashtagPaneCreator,
+};
+const savedFeedsCreator: PaneCreator = {
+	label: 'Pinned and saved feeds',
+	title: 'Add pinned and saved feeds',
+	component: SavedFeedsPaneCreator,
 };
 
 const columnItem = Interactive({ class: 'flex items-center gap-4 p-4 text-sm' });
@@ -59,15 +90,27 @@ const columnItem = Interactive({ class: 'flex items-center gap-4 p-4 text-sm' })
 const AddPaneDialog = (props: AddPaneDialogProps) => {
 	const deck = props.deck;
 
-	const [type, setType] = createSignal<PaneType>();
+	const [creator, setCreator] = createSignal<PaneCreator>();
 	const [user, setUser] = createDerivedSignal(() => multiagent.active);
 
 	const add: AddFn = (partial) => {
 		const $user = user();
 
 		if ($user) {
-			// @ts-expect-error
 			addPane(deck, { ...partial, uid: $user });
+		}
+
+		closeModal();
+	};
+
+	const addMany: PaneCreatorProps['onAddMany'] = (partials) => {
+		const $user = user();
+
+		if ($user) {
+			addPanes(
+				deck,
+				partials.map((partial) => ({ ...partial, uid: $user })),
+			);
 		}
 
 		closeModal();
@@ -77,7 +120,9 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 		get uid() {
 			return user() as Did;
 		},
+		deck,
 		onAdd: add,
+		onAddMany: addMany,
 	};
 
 	return (
@@ -85,7 +130,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 			<div class={/* @once */ DialogRoot({ size: 'md', fullHeight: true })}>
 				<div class={/* @once */ DialogHeader({ divider: true })}>
 					{(() => {
-						if (type() === undefined) {
+						if (creator() === undefined) {
 							return (
 								<button
 									title="Close dialog"
@@ -99,7 +144,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 							return (
 								<button
 									title="Return to previous screen"
-									onClick={() => setType(undefined)}
+									onClick={() => setCreator(undefined)}
 									class={/* @once */ IconButton({ edge: 'left' })}
 								>
 									<ArrowLeftIcon />
@@ -108,10 +153,12 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 						}
 					})()}
 
-					<Show when={type()} fallback={<h1 class={/* @once */ DialogTitle()}>Add a new column</h1>}>
-						{(type) => (
+					<Show when={creator()} fallback={<h1 class={/* @once */ DialogTitle()}>Add a new column</h1>}>
+						{(creator) => (
 							<div class="flex min-w-0 grow flex-col gap-0.5">
-								<p class="text-base font-bold leading-5">Add a {labelizePaneType(type())} column</p>
+								<p class="text-base font-bold leading-5">
+									{creator().title ?? `Add a ${creator().label} column`}
+								</p>
 								<p class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-fg">
 									@{getAccountHandle(user() as Did)}
 								</p>
@@ -121,8 +168,8 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 				</div>
 
 				<Switch>
-					<Match when={type() === undefined}>
-						<div class={/* @once */ DialogBody({ padded: false })}>
+					<Match when={creator() === undefined}>
+						<div class={/* @once */ DialogBody({ padded: false, scrollable: true })}>
 							<div class="flex items-center justify-between gap-4 p-4">
 								<p class="grow text-base font-bold leading-5">Choose one</p>
 
@@ -140,32 +187,27 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 							</div>
 
 							<div class="flex flex-col">
-								<button
-									onClick={() =>
-										add<HomePaneConfig>({
-											type: PANE_TYPE_HOME,
-											showReplies: 'follows',
-											showReposts: true,
-											showQuotes: true,
-										})
-									}
-									class={columnItem}
-								>
+								<button onClick={() => add(createHomePane())} class={columnItem}>
 									<HomeOutlinedIcon class="text-xl" />
 									<span>Home timeline</span>
 								</button>
 
-								<button onClick={() => setType(PANE_TYPE_LIST)} class={columnItem}>
+								<button onClick={() => setCreator(listCreator)} class={columnItem}>
 									<ListBoxOutlinedIcon class="text-xl" />
 									<span>User lists</span>
 								</button>
 
-								<button onClick={() => setType(PANE_TYPE_FEED)} class={columnItem}>
+								<button onClick={() => setCreator(feedCreator)} class={columnItem}>
 									<PoundIcon class="text-xl" />
 									<span>Feeds</span>
 								</button>
 
-								<button onClick={() => setType(PANE_TYPE_PROFILE)} class={columnItem}>
+								<button onClick={() => setCreator(savedFeedsCreator)} class={columnItem}>
+									<PushPinIcon class="text-xl" />
+									<span>Pinned and saved feeds</span>
+								</button>
+
+								<button onClick={() => setCreator(profileCreator)} class={columnItem}>
 									<PersonOutlinedIcon class="text-xl" />
 									<span>Profiles</span>
 								</button>
@@ -177,17 +219,34 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 									<NotificationsOutlinedIcon class="text-xl" />
 									<span>Notifications</span>
 								</button>
+
+								<button onClick={() => add<NotificationsPaneConfig>(createMentionsPane())} class={columnItem}>
+									<AlternateEmailIcon class="text-xl" />
+									<span>Mentions</span>
+								</button>
+
+								<button onClick={() => setCreator(hashtagCreator)} class={columnItem}>
+									<SearchIcon class="text-xl" />
+									<span>Hashtag</span>
+								</button>
+
+								<button onClick={() => add<TrendsPaneConfig>({ type: PANE_TYPE_TRENDS })} class={columnItem}>
+									<TrendingUpIcon class="text-xl" />
+									<span>Trending topics</span>
+								</button>
+
+								<button
+									onClick={() => add<BookmarksPaneConfig>({ type: PANE_TYPE_BOOKMARKS })}
+									class={columnItem}
+								>
+									<BookmarkOutlinedIcon class="text-xl" />
+									<span>Bookmarks</span>
+								</button>
 							</div>
 						</div>
 					</Match>
 
-					<Match
-						when={(() => {
-							const $type = type();
-							return $type && components[$type];
-						})()}
-						keyed
-					>
+					<Match when={creator()?.component} keyed>
 						{(Component) => <Component {...creatorProps} />}
 					</Match>
 				</Switch>

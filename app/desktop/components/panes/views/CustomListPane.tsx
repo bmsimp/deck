@@ -8,18 +8,19 @@ import { getInitialListInfo, getListInfo, getListInfoKey } from '~/api/queries/g
 import { IconButton } from '~/com/primitives/icon-button';
 
 import { VirtualContainer } from '~/com/components/VirtualContainer';
-import TimelineList from '~/com/components/lists/TimelineList';
 
 import InfoOutlinedIcon from '~/com/icons/outline-info';
 import SettingsOutlinedIcon from '~/com/icons/outline-settings';
 
-import type { CustomListPaneConfig } from '../../../globals/panes';
+import { type CustomListPaneConfig, getColumnViewParams } from '../../../globals/panes';
 import Pane from '../Pane';
 import PaneAside from '../PaneAside';
 import PaneBody from '../PaneBody';
 import { usePaneContext } from '../PaneContext';
+import ColumnTimeline from '../partials/ColumnTimeline';
 import ListHeader from '../partials/ListHeader';
 
+const ColumnViewSettings = lazy(() => import('../settings/ColumnViewSettings'));
 const CustomListPaneSettings = lazy(() => import('../settings/CustomListPaneSettings'));
 const GenericPaneSettings = lazy(() => import('../settings/GenericPaneSettings'));
 
@@ -59,13 +60,14 @@ const CustomListPane = () => {
 					}
 				})()}
 
-				<TimelineList
+				<ColumnTimeline
 					uid={pane.uid}
 					params={{
 						type: 'list',
 						uri: pane.list.uri,
 						showReplies: pane.showReplies,
 						showQuotes: pane.showQuotes,
+						...getColumnViewParams(pane),
 					}}
 				/>
 			</PaneBody>
@@ -76,6 +78,7 @@ const CustomListPane = () => {
 				return (
 					<PaneAside onClose={() => setIsSettingsOpen(false)}>
 						<CustomListPaneSettings />
+						<ColumnViewSettings postTypes />
 						<GenericPaneSettings />
 					</PaneAside>
 				);

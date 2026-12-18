@@ -17,7 +17,14 @@ import {
 } from '@atcute/password-session';
 
 import { DEFAULT_MODERATION_LABELER } from '../globals/defaults';
-import { hasChatScope, isOAuthSupported, resolveActor, setupOAuth } from '../oauth';
+import {
+	hasChatScope,
+	hasFeedFeedbackScope,
+	hasVideoScope,
+	isOAuthSupported,
+	resolveActor,
+	setupOAuth,
+} from '../oauth';
 import { decodeJwt } from '../utils/jwt';
 import { attachLabelerHeaders } from '../utils/labeler-header';
 
@@ -73,6 +80,12 @@ interface AtpAccessJwt {
 
 export interface AgentInstance {
 	rpc: Client;
+	/** URL of the PDS that requests are sent to. */
+	getPds: () => string;
+	/** Whether the account granted what uploading videos needs. */
+	canUploadVideo: () => boolean;
+	/** Whether the account granted what sending feedback to feeds needs. */
+	canSendFeedFeedback: () => boolean;
 }
 
 interface StoredAgent {
@@ -214,7 +227,7 @@ export class Multiagent {
 				});
 			}
 
-			const { rpc, c: cleanup } = this.#createPasswordAgent(auth, state);
+			const { instance, c: cleanup } = this.#createPasswordAgent(auth, state);
 
 			// We already have an agent instance, so let's just use the existing one.
 			// The mutation above should have updated the session data.
@@ -223,7 +236,6 @@ export class Multiagent {
 				return did;
 			}
 
-			const instance: AgentInstance = { rpc };
 			const stored: StoredAgent = {
 				p: Promise.resolve(instance),
 				c: cleanup,
@@ -267,7 +279,7 @@ export class Multiagent {
 		});
 
 		const agent = new OAuthUserAgent(session);
-		const instance: AgentInstance = { rpc: this.#createOAuthClient(agent) };
+		const instance = this.#createOAuthInstance(agent);
 
 		this.#agents[did] = { p: Promise.resolve(instance), c: noop };
 		return did;
@@ -331,7 +343,7 @@ export class Multiagent {
 					cleanup = agent.c;
 				}
 
-				return { rpc: agent.rpc };
+				return agent.instance;
 			},
 			(err) => {
 				delete this.#agents[did];
@@ -372,8 +384,10 @@ export class Multiagent {
 				throw new MultiagentError(`RESUME_FAILURE`, { cause: err });
 			}
 
+			this.#syncChatAccess(did, session);
+
 			const agent = new OAuthUserAgent(session);
-			return { rpc: this.#createOAuthClient(agent) };
+			return this.#createOAuthInstance(agent);
 		})();
 
 		const stored: StoredAgent = { p: promise, c: noop };
@@ -386,6 +400,15 @@ export class Multiagent {
 		});
 
 		return promise;
+	}
+
+	#createOAuthInstance(agent: OAuthUserAgent): AgentInstance {
+		return {
+			rpc: this.#createOAuthClient(agent),
+			getPds: () => agent.session.info.aud,
+			canUploadVideo: () => hasVideoScope(agent.session.token.scope),
+			canSendFeedFeedback: () => hasFeedFeedbackScope(agent.session.token.scope),
+		};
 	}
 
 	#createOAuthClient(agent: OAuthUserAgent): Client {
@@ -412,6 +435,19 @@ export class Multiagent {
 		return new Client({
 			handler: attachLabelerHeaders(handler, () => this.getLabelers(did)),
 		});
+	}
+
+	/**
+	 * Checks again whether the granted scopes include chat. What's stored may be wrong,
+	 * since earlier builds didn't recognize every way a server can grant it.
+	 */
+	#syncChatAccess(did: Did, session: OAuthSession) {
+		const account = this.accounts.find((acc) => acc.did === did);
+		const chat = hasChatScope(session.token.scope);
+
+		if (account?.kind === 'oauth' && account.chat !== chat) {
+			account.chat = chat;
+		}
 	}
 
 	#markReauth(did: Did) {
@@ -471,8 +507,15 @@ export class Multiagent {
 			handler: attachLabelerHeaders(auth, () => this.getLabelers(did)),
 		});
 
-		return {
+		const instance: AgentInstance = {
 			rpc: rpc,
+			getPds: () => auth.dispatchUrl,
+			canUploadVideo: () => true,
+			canSendFeedFeedback: () => true,
+		};
+
+		return {
+			instance: instance,
 			c: createRoot((dispose) => {
 				createEffect(() => {
 					const actual = !auth.destroyed ? auth.session : undefined;

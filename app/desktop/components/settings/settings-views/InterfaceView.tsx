@@ -81,8 +81,8 @@ const AppearanceView = () => {
 
 					<div class={ListBox}>
 						<CheckItem
-							title="Remind me to add image descriptions"
-							description="Enable reminder to add descriptions to images before any post can be sent"
+							title="Remind me to add image and video descriptions"
+							description="Enable reminder to add descriptions to images and videos before any post can be sent"
 							value={a11y.warnNoMediaAlt}
 							onChange={(next) => (a11y.warnNoMediaAlt = next)}
 						/>

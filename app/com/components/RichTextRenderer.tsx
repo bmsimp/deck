@@ -1,7 +1,7 @@
 import { type JSX } from 'solid-js';
 
 import { segmentRichText } from '~/api/richtext/segmentize';
-import type { Facet } from '~/api/richtext/types';
+import type { Facet, FacetFeature } from '~/api/richtext/types';
 
 import { LINK_EXTERNAL, LINK_PROFILE, LINK_TAG, type Linking, useLinking } from './Link';
 
@@ -27,29 +27,7 @@ const RichTextRenderer = (props: RichTextRendererProps) => {
 		for (let idx = 0, len = segments.length; idx < len; idx++) {
 			const { text, feature } = segments[idx];
 
-			let to: Linking | undefined;
-
-			if (feature) {
-				const type = feature.$type;
-
-				if (type === 'app.bsky.richtext.facet#link') {
-					to = {
-						type: LINK_EXTERNAL,
-						url: feature.uri,
-						text: text,
-					};
-				} else if (type === 'app.bsky.richtext.facet#mention') {
-					to = {
-						type: LINK_PROFILE,
-						actor: feature.did,
-					};
-				} else if (type === 'app.bsky.richtext.facet#tag') {
-					to = {
-						type: LINK_TAG,
-						tag: feature.tag,
-					};
-				}
-			}
+			const to = feature && getFacetLinking(feature, text);
 
 			if (to !== undefined) {
 				const link: JSX.Element = linking.render({
@@ -69,3 +47,15 @@ const RichTextRenderer = (props: RichTextRendererProps) => {
 };
 
 export default RichTextRenderer;
+
+/** Where a facet goes, `text` being the link's text as it's shown. */
+export const getFacetLinking = (feature: FacetFeature, text: string): Linking | undefined => {
+	switch (feature.$type) {
+		case 'app.bsky.richtext.facet#link':
+			return { type: LINK_EXTERNAL, url: feature.uri, text: text };
+		case 'app.bsky.richtext.facet#mention':
+			return { type: LINK_PROFILE, actor: feature.did };
+		case 'app.bsky.richtext.facet#tag':
+			return { type: LINK_TAG, tag: feature.tag };
+	}
+};

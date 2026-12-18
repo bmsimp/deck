@@ -1,15 +1,12 @@
-import TextareaAutoresize from 'solid-textarea-autosize';
-
 import { getUniqueId } from '~/utils/misc';
-
-import { Textarea } from '~/com/primitives/textarea';
 
 import Radio from '~/com/components/inputs/Radio';
 
-import SearchIcon from '~/com/icons/baseline-search';
-
 import type { SearchPaneConfig } from '../../../globals/panes';
 import { usePaneContext } from '../PaneContext';
+
+import SearchFilterSettings from './SearchFilterSettings';
+import SearchQueryInput from './SearchQueryInput';
 
 const SearchPaneSettings = () => {
 	const { pane } = usePaneContext<SearchPaneConfig>();
@@ -18,32 +15,7 @@ const SearchPaneSettings = () => {
 
 	return (
 		<div class="contents">
-			<div class="border-b border-divider p-4">
-				<div class="relative grow">
-					<div class="pointer-events-none absolute inset-y-0 ml-px grid place-items-center px-2">
-						<SearchIcon class="text-lg text-muted-fg" />
-					</div>
-					<TextareaAutoresize
-						class={/* @once */ Textarea({ class: 'pl-8' })}
-						value={pane.query}
-						placeholder="Search..."
-						minRows={1}
-						onKeyDown={(ev) => {
-							if (ev.key === 'Enter') {
-								const value = ev.currentTarget.value.trim();
-
-								if (value) {
-									pane.query = value;
-								} else {
-									ev.currentTarget.value = pane.query;
-								}
-
-								ev.preventDefault();
-							}
-						}}
-					/>
-				</div>
-			</div>
+			<SearchQueryInput value={pane.query} onChange={(next) => (pane.query = next)} />
 
 			<div class="flex flex-col border-b border-divider pb-5">
 				<p class="p-4 text-sm font-bold">Order by</p>
@@ -60,6 +32,8 @@ const SearchPaneSettings = () => {
 					</label>
 				</div>
 			</div>
+
+			<SearchFilterSettings />
 		</div>
 	);
 };

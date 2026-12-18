@@ -2,6 +2,8 @@ import { createContext, useContext } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 
+import type { MutedWord } from '~/api/preferences';
+
 // Root
 export const VIEW_ABOUT = 0;
 export const VIEW_ACCOUNTS = 1;
@@ -37,6 +39,13 @@ export const VIEW_IMPORT_SETTINGS = 19;
 export const VIEW_TAG_GROUPS = 20;
 export const VIEW_TAG_GROUP_FORM = 21;
 
+// Muted words
+export const VIEW_MUTED_WORDS = 22;
+export const VIEW_MUTED_WORD_FORM = 23;
+
+// Activity subscriptions
+export const VIEW_ACTIVITY_SUBSCRIPTIONS = 24;
+
 export type ViewType =
 	| typeof VIEW_ABOUT
 	// | typeof VIEW_ACCOUNT_BLOCKS
@@ -44,6 +53,7 @@ export type ViewType =
 	// | typeof VIEW_ACCOUNT_MODERATION_LISTS
 	// | typeof VIEW_ACCOUNT_MUTES
 	| typeof VIEW_ACCOUNTS
+	| typeof VIEW_ACTIVITY_SUBSCRIPTIONS
 	| typeof VIEW_ADDITIONAL_LANGUAGE
 	| typeof VIEW_CONTENT
 	| typeof VIEW_EXCLUDED_TRANSLATION
@@ -54,6 +64,8 @@ export type ViewType =
 	| typeof VIEW_LABELER_CONFIG
 	| typeof VIEW_LABELER_POPULAR
 	| typeof VIEW_MODERATION
+	| typeof VIEW_MUTED_WORD_FORM
+	| typeof VIEW_MUTED_WORDS
 	| typeof VIEW_IMPORT_EXPORT_SETTINGS
 	| typeof VIEW_IMPORT_SETTINGS
 	| typeof VIEW_TAG_GROUP_FORM
@@ -75,6 +87,8 @@ export type View =
 	// | { type: typeof VIEW_ACCOUNT_MODERATION_LISTS; did: Did }
 	| { type: typeof VIEW_ACCOUNT_CONFIG; did: Did }
 	// | { type: typeof VIEW_ACCOUNT_MUTES; did: Did }
+	// Activity subscriptions
+	| { type: typeof VIEW_ACTIVITY_SUBSCRIPTIONS; uid: Did }
 	// Content filters
 	| { type: typeof VIEW_HIDDEN_REPOSTERS }
 	| { type: typeof VIEW_LABELER_CONFIG; uid: Did; did: Did }
@@ -82,6 +96,9 @@ export type View =
 	| { type: typeof VIEW_TEMPORARY_MUTES }
 	// Keyword filter form
 	| { type: typeof VIEW_KEYWORD_FILTER_FORM; id: string | undefined }
+	// Muted words
+	| { type: typeof VIEW_MUTED_WORDS; uid: Did }
+	| { type: typeof VIEW_MUTED_WORD_FORM; uid: Did; word: MutedWord | undefined }
 	// Hashtag groups
 	| { type: typeof VIEW_TAG_GROUPS }
 	| { type: typeof VIEW_TAG_GROUP_FORM; name: string | undefined }

@@ -2,9 +2,11 @@ import { type JSX, createMemo, createSignal } from 'solid-js';
 
 import type { AppBskyFeedDefs, AppBskyFeedThreadgate } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
+import { useQueryClient } from '@mary/solid-query';
 
 import { ContextContentView, ContextProfileMedia, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
+import { updatePostBookmark } from '~/api/mutations/bookmark-post';
 import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
@@ -16,9 +18,11 @@ import { clsx } from '~/utils/misc';
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions, getTranslationPreferences } from '../../globals/shared';
 import AccountCheckIcon from '../../icons/baseline-account-check';
+import BookmarkIcon from '../../icons/baseline-bookmark';
 import FavoriteIcon from '../../icons/baseline-favorite';
 import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
+import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
@@ -30,6 +34,7 @@ import {
 	LINK_PROFILE,
 	Link,
 } from '../Link';
+import LiveRing from '../LiveRing';
 import RichTextRenderer from '../RichTextRenderer';
 import VerificationBadge from '../VerificationBadge';
 import Embed from '../embeds/Embed';
@@ -49,6 +54,7 @@ export interface PermalinkPostProps {
 }
 
 const PermalinkPost = (props: PermalinkPostProps) => {
+	const queryClient = useQueryClient();
 	const [showTl, setShowTl] = createSignal(false);
 
 	const post = props.post;
@@ -80,11 +86,12 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					class="pointer-events-none inline-flex min-w-0 max-w-full items-center gap-3"
 				>
 					<div class="relative">
-						<div class="pointer-events-auto z-2 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
+						<div class="pointer-events-auto relative z-2 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
 							<img
 								src={author.avatar.value || DefaultAvatar}
 								class={clsx(['h-full w-full', !!author.avatar.value && shouldBlurAvatar() && `blur`])}
 							/>
+							<LiveRing uid={uid} did={did} status={author.status.value} label />
 						</div>
 					</div>
 
@@ -147,7 +154,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 			<div class="mb-3 text-sm text-muted-fg">
 				<span>{formatAbsDateTime(record.value.createdAt)}</span>
-				<EditedMarker editedAt={post.editedAt.value} />
+				<EditedMarker editedAt={post.editedAt.value} post={post} />
 			</div>
 
 			<hr class="border-divider" />
@@ -209,6 +216,18 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 					<FavoriteIcon class="hidden group-[.is-active]:block" />
 				</button>
 
+				<button
+					title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
+					onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
+					class={clsx([
+						`group flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
+						viewer.bookmarked.value && `is-active text-accent`,
+					])}
+				>
+					<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
+					<BookmarkIcon class="hidden group-[.is-active]:block" />
+				</button>
+
 				<PostOverflowAction post={post} onTranslate={() => setShowTl(true)}>
 					<button class="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40">
 						<MoreHorizIcon />
@@ -219,7 +238,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 			{(() => {
 				const threadgate = unwrapThreadgateRecord(post.threadgate.value);
 				if (threadgate) {
-					const { follow, mention, lists } = threadgate;
+					const { follow, follower, mention, lists } = threadgate;
 
 					const nodes: JSX.Element[] = [];
 					const handle = `@${author.handle.value}`;
@@ -230,6 +249,10 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 						nodes.push(`${handle}'s follows can reply`);
 					} else if (mention) {
 						nodes.push(`Users mentioned can reply`);
+					}
+
+					if (follower) {
+						nodes.push(`${handle}'s followers can reply`);
 					}
 
 					if (lists && lists.length > 0) {
@@ -305,6 +328,7 @@ const unwrapThreadgateRecord = (threadgate?: AppBskyFeedDefs.ThreadgateView) => 
 
 	let mention = false;
 	let follow = false;
+	let follower = false;
 	let lists = threadgate.lists;
 
 	for (let idx = 0, len = rules.length; idx < len; idx++) {
@@ -313,6 +337,8 @@ const unwrapThreadgateRecord = (threadgate?: AppBskyFeedDefs.ThreadgateView) => 
 
 		if (type === 'app.bsky.feed.threadgate#followingRule') {
 			follow = true;
+		} else if (type === 'app.bsky.feed.threadgate#followerRule') {
+			follower = true;
 		} else if (type === 'app.bsky.feed.threadgate#mentionRule') {
 			mention = true;
 		}
@@ -321,6 +347,7 @@ const unwrapThreadgateRecord = (threadgate?: AppBskyFeedDefs.ThreadgateView) => 
 	return {
 		mention: mention,
 		follow: follow,
+		follower: follower,
 		lists: lists,
 	};
 };

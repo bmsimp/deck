@@ -26,6 +26,7 @@ import { createDebouncedValue } from '~/utils/hooks';
 import { isCtrlKeyPressed } from '~/utils/interaction';
 import { assert, clsx } from '~/utils/misc';
 
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 import CircularProgress from '../CircularProgress';
@@ -39,7 +40,8 @@ export interface RichtextComposerProps {
 	value: string;
 	rt: PreliminaryRichText;
 	onChange: (next: string) => void;
-	onImageDrop?: (blob: File[]) => void;
+	/** Receives the images and videos that were pasted or dropped */
+	onMediaDrop?: (files: File[]) => void;
 	onKeyDown?: (ev: KeyboardEvent) => void;
 	onSubmit?: () => void;
 
@@ -47,6 +49,8 @@ export interface RichtextComposerProps {
 	maxRows?: number;
 	placeholder?: string;
 }
+
+const MEDIA_TYPE_RE = /^(?:image|video)\//;
 
 const MENTION_AUTOCOMPLETE_RE = /(?<=^|\s)@([a-zA-Z0-9-.]+)$/;
 const TRIM_MENTION_RE = /[.]+$/;
@@ -136,7 +140,7 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 	const type = props.type;
 
 	const onChange = props.onChange;
-	const onImageDrop = props.onImageDrop;
+	const onMediaDrop = props.onMediaDrop;
 	const onKeyDown = props.onKeyDown;
 	const onSubmit = props.onSubmit;
 
@@ -330,25 +334,25 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 						return;
 					}
 
-					if (onImageDrop) {
+					if (onMediaDrop) {
 						const items = clipboard.items;
-						let images: File[] = [];
+						let media: File[] = [];
 
 						for (let idx = 0, len = items.length; idx < len; idx++) {
 							const item = items[idx];
 
-							if (item.kind === 'file' && item.type.startsWith('image/')) {
+							if (item.kind === 'file' && MEDIA_TYPE_RE.test(item.type)) {
 								const blob = item.getAsFile();
 
 								if (blob) {
-									images.push(blob);
+									media.push(blob);
 								}
 							}
 						}
 
-						if (images.length > 0) {
+						if (media.length > 0) {
 							ev.preventDefault();
-							onImageDrop(images);
+							onMediaDrop(media);
 
 							return;
 						}
@@ -369,7 +373,7 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 					}
 				}}
 				onDragEnter={
-					onImageDrop &&
+					onMediaDrop &&
 					((ev) => {
 						const dataTransfer = ev.dataTransfer;
 
@@ -380,36 +384,36 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 					})
 				}
 				onDragLeave={
-					onImageDrop &&
+					onMediaDrop &&
 					((ev) => {
 						ev.preventDefault();
 						setShowDrop(false);
 					})
 				}
 				onDragOver={
-					onImageDrop &&
+					onMediaDrop &&
 					((ev) => {
 						ev.preventDefault();
 					})
 				}
 				onDrop={
-					onImageDrop &&
+					onMediaDrop &&
 					((ev) => {
 						const dataTransfer = ev.dataTransfer;
 						if (dataTransfer && dataTransfer.types.includes('Files')) {
 							const files = dataTransfer.files;
 
-							let images: File[] = [];
+							let media: File[] = [];
 							for (let idx = 0, len = files.length; idx < len; idx++) {
 								const file = files[idx];
 
-								if (file.type.startsWith('image/')) {
-									images.push(file);
+								if (MEDIA_TYPE_RE.test(file.type)) {
+									media.push(file);
 								}
 							}
 
-							if (images.length > 0) {
-								onImageDrop(images);
+							if (media.length > 0) {
+								onMediaDrop(media);
 							}
 						}
 
@@ -485,7 +489,7 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 			/>
 
 			{(() => {
-				if (onImageDrop && showDrop()) {
+				if (onMediaDrop && showDrop()) {
 					return (
 						<div class="pointer-events-none absolute inset-0 mb-2 mr-4 rounded border-2 border-dashed border-accent"></div>
 					);
@@ -532,13 +536,19 @@ const RichtextComposer = (props: RichtextComposerProps) => {
 
 											node = (
 												<div class="contents">
-													<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+													<div class="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 														<ProfileAvatar
 															uid={props.uid!}
 															did={/* @once */ user.did}
 															src={/* @once */ user.avatar}
 															labels={/* @once */ user.labels}
 															class="h-full w-full"
+														/>
+														<LiveRing
+															uid={props.uid!}
+															did={/* @once */ user.did}
+															status={/* @once */ user.status}
+															label
 														/>
 													</div>
 

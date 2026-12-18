@@ -3,6 +3,7 @@ import type { Did } from '@atcute/lexicons';
 import type { QueryFunctionContext as QC } from '@mary/solid-query';
 
 import { multiagent } from '../globals/agent';
+import { moderateProfileList } from '../moderation/utils';
 import { mergeProfile } from '../stores/profiles';
 
 export const searchProfilesKey = (uid: Did, query: string, limit = 30) => {
@@ -28,6 +29,9 @@ export const searchProfiles = async (ctx: QC<ReturnType<typeof searchProfilesKey
 
 	return {
 		cursor: data.cursor,
-		profiles: profiles.map((profile) => mergeProfile(uid, profile)),
+		profiles: moderateProfileList(
+			profiles.map((profile) => mergeProfile(uid, profile)),
+			ctx.meta?.moderation,
+		),
 	};
 };

@@ -1,0 +1,7 @@
+import { createIcon } from './_icon';
+
+const TrendingUpIcon = createIcon([
+	['m16 6l2.29 2.29l-4.88 4.88l-4-4L2 16.59L3.41 18l6-6l4 4l6.3-6.29L22 12V6z'],
+]);
+
+export default TrendingUpIcon;

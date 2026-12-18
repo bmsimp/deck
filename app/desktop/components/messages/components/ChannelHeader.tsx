@@ -1,15 +1,17 @@
 import { IconButton } from '~/com/primitives/icon-button';
 
-import ProfileAvatar from '~/com/components/ProfileAvatar';
-
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
+import InfoOutlinedIcon from '~/com/icons/outline-info';
 import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 
 import { useChannel } from '../contexts/channel';
 import { useChatPane } from '../contexts/chat';
+import { ViewKind } from '../contexts/router';
+import { formatMemberCount, getChatName } from '../utils/chat';
 
 import ChannelOverflowAction from './ChannelOverflowAction';
+import ConvoAvatar from './ConvoAvatar';
 
 const ChannelHeader = () => {
 	const { router } = useChatPane();
@@ -25,34 +27,46 @@ const ChannelHeader = () => {
 				<ArrowLeftIcon />
 			</button>
 
-			{(() => {
-				// @todo: just pretend we only have 1:1 DMs for now
-				const recipient = convo.recipients.value[0];
+			<div class="flex min-w-0 grow items-center">
+				<ConvoAvatar convo={convo} class="-ml-2 mr-3 h-6 w-6" />
 
-				return (
-					<div class="flex min-w-0 grow items-center">
-						<ProfileAvatar
-							uid={recipient.uid}
-							did={recipient.did}
-							src={recipient.avatar.value}
-							labels={recipient.labels.value}
-							class="-ml-2 mr-3 h-6 w-6 shrink-0 rounded-full"
-						/>
-
-						<p class="overflow-hidden text-ellipsis whitespace-nowrap text-base font-bold leading-5">
-							{recipient.displayName.value || recipient.handle.value}
-						</p>
-
+				<div class="flex min-w-0 flex-col gap-0.5">
+					<p class="overflow-hidden text-ellipsis whitespace-nowrap text-base font-bold leading-5">
 						{(() => {
-							if (convo.muted.value) {
-								return <VolumeOffOutlinedIcon class="ml-1 shrink-0 text-sm text-muted-fg" />;
+							if (convo.isGroup) {
+								return convo.name;
 							}
+
+							const recipient = convo.recipients.value[0];
+							return recipient ? getChatName(recipient) : `Deleted account`;
 						})()}
-					</div>
-				);
-			})()}
+					</p>
+
+					{convo.isGroup && (
+						<p class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-fg">
+							{formatMemberCount(convo.memberCount)}
+						</p>
+					)}
+				</div>
+
+				{(() => {
+					if (convo.muted.value) {
+						return <VolumeOffOutlinedIcon class="ml-1 shrink-0 text-sm text-muted-fg" />;
+					}
+				})()}
+			</div>
 
 			<div class="flex min-w-0 shrink-0 gap-1 empty:hidden">
+				{convo.isGroup && (
+					<button
+						title="Group details"
+						onClick={() => router.to({ kind: ViewKind.GROUP_DETAILS, id: convo.id })}
+						class={/* @once */ IconButton()}
+					>
+						<InfoOutlinedIcon />
+					</button>
+				)}
+
 				<ChannelOverflowAction convo={convo} onDeleteConfirm={router.back}>
 					<button title="Actions" class={/* @once */ IconButton({ edge: 'right' })}>
 						<MoreHorizIcon />

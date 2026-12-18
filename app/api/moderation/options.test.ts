@@ -4,10 +4,12 @@ import type { Did } from '@atcute/lexicons';
 
 import { DEFAULT_MODERATION_LABELER } from '../globals/defaults';
 import { type RawPreference, parsePreferences } from '../preferences';
+import { mergePost } from '../stores/posts';
 
 import {
 	ContextContentList,
 	ContextContentMedia,
+	ContextContentView,
 	ContextProfileMedia,
 	type DeviceModerationOptions,
 	FlagsAdultOnly,
@@ -16,11 +18,13 @@ import {
 	type ModerationContext,
 	type ModerationOptions,
 	type ModerationService,
+	PreferenceWarn,
 	TargetContent,
 	TargetProfile,
 	decideLabelModeration,
 	getModerationUI,
 } from '.';
+import { moderatePost, moderatePostVersion } from './entities/post';
 import { decideQuote } from './entities/quote';
 import {
 	MAX_LABELERS,
@@ -276,6 +280,146 @@ describe('labels on an account', () => {
 
 		expect(getModerationUI(causes, ContextContentList).b).toEqual([]);
 		expect(getModerationUI(causes, ContextProfileMedia)).toMatchObject({ o: true, b: [{}] });
+	});
+});
+
+describe('muted words', () => {
+	const muted: RawPreference = {
+		$type: 'app.bsky.actor.defs#mutedWordsPref',
+		items: [{ value: 'spoilers', targets: ['tag', 'content'] }],
+	};
+
+	const author = { did: AUTHOR, handle: 'author.test' } as const;
+	const COVERED = [{ n: 'Muted word: spoilers' }];
+
+	const coversOf = (causes: ReturnType<typeof decideQuote>) => getModerationUI(causes, ContextContentList).b;
+
+	it('cover posts that are already on screen, for that account only', () => {
+		const moderate = (uid: Did, prefs: RawPreference[]) => {
+			const post = mergePost(uid, {
+				uri: `at://${AUTHOR}/app.bsky.feed.post/${uid}`,
+				cid: 'cid',
+				author,
+				record: { $type: 'app.bsky.feed.post', text: 'no spoilers', createdAt: '2026-12-16T10:00:00.000Z' },
+				indexedAt: '2026-12-16T10:00:00.000Z',
+			} as any);
+
+			return moderatePost(post, createOptions(uid, prefs));
+		};
+
+		expect(coversOf(moderate(ALICE, [muted]))).toMatchObject(COVERED);
+		expect(coversOf(moderate(BOB, []))).toEqual([]);
+		expect(coversOf(moderate(AUTHOR, [muted]))).toEqual([]);
+
+		// Someone who opens a post wants to read it, same as for keyword filters
+		expect(getModerationUI(moderate(ALICE, [muted]), ContextContentView).b).toEqual([]);
+	});
+
+	it('cover an earlier version of an edited post by its own text and alt text', () => {
+		const record = (text: string, alt = '') => ({
+			$type: 'app.bsky.feed.post',
+			text,
+			createdAt: '2026-12-16T10:00:00.000Z',
+			embed: {
+				$type: 'app.bsky.embed.images',
+				images: [
+					{ alt, image: { $type: 'blob', ref: { $link: 'bafkreib' }, mimeType: 'image/png', size: 1 } },
+				],
+			},
+		});
+
+		const post = mergePost(ALICE, {
+			uri: `at://${AUTHOR}/app.bsky.feed.post/edited`,
+			cid: 'cid',
+			author,
+			record: record('no more of that'),
+			indexedAt: '2026-12-16T10:00:00.000Z',
+			editedAt: '2026-12-16T10:02:00.000Z',
+		} as any);
+
+		const opts = createOptions(ALICE, [muted]);
+
+		expect(coversOf(moderatePost(post, opts))).toEqual([]);
+		expect(coversOf(moderatePostVersion(post, record('huge spoilers') as any, opts))).toMatchObject(COVERED);
+		expect(coversOf(moderatePostVersion(post, record('a picture', 'spoilers') as any, opts))).toMatchObject(
+			COVERED,
+		);
+		expect(coversOf(moderatePostVersion(post, record('no more of that') as any, opts))).toEqual([]);
+		// The current version wasn't touched
+		expect(post.record.value.text).toBe('no more of that');
+	});
+
+	it('cover quotes, going by everything that is in them', () => {
+		const opts = createOptions(ALICE, [muted]);
+		const quote = (value: object, embeds?: object[]): any => ({ author, value, embeds });
+
+		expect(coversOf(decideQuote(quote({ text: 'spoilers!' }), opts))).toMatchObject(COVERED);
+		expect(coversOf(decideQuote(quote({ text: '', tags: ['spoilers'] }), opts))).toMatchObject(COVERED);
+		expect(coversOf(decideQuote(quote({ text: 'nothing' }), opts))).toEqual([]);
+
+		const link = {
+			$type: 'app.bsky.embed.external#view',
+			external: { uri: 'https://example.com', title: 'Spoilers', description: '' },
+		};
+		expect(coversOf(decideQuote(quote({ text: '' }, [link]), opts))).toMatchObject(COVERED);
+
+		expect(coversOf(decideQuote(quote({ text: 'spoilers' }), createOptions(AUTHOR, [muted])))).toEqual([]);
+	});
+
+	it('go by whether the author is followed, also if the quote itself does not tell', () => {
+		const strangers = { ...muted, items: [{ ...(muted.items as any)[0], actorTarget: 'exclude-following' }] };
+		const opts = createOptions(ALICE, [strangers]);
+		const quote: any = { author, value: { text: 'spoilers' } };
+
+		expect(coversOf(decideQuote(quote, opts))).toMatchObject(COVERED);
+		expect(coversOf(decideQuote(quote, opts, true))).toEqual([]);
+
+		const viewer = { following: 'at://follow' };
+		expect(coversOf(decideQuote({ ...quote, author: { ...author, viewer } }, opts))).toEqual([]);
+	});
+
+	it('are not applied without preferences', () => {
+		expect(createOptions(ALICE, undefined).mutedWords).toEqual([]);
+	});
+});
+
+describe('keyword filters', () => {
+	const quote: any = { author: { did: AUTHOR, handle: 'author.test' }, value: { text: 'spoilers' } };
+	const followed = { ...quote, author: { ...quote.author, viewer: { following: 'at://follow' } } };
+
+	const COVERED = [{ n: 'Plot' }];
+
+	const coversOf = (noFollows: boolean, record: any, following?: boolean) => {
+		const opts = createOptions(ALICE, []);
+
+		opts.keywords = [
+			{
+				id: 'plot',
+				name: 'Plot',
+				pref: PreferenceWarn,
+				match: 'spoilers',
+				noFollows,
+				expires: undefined,
+				matchers: [],
+			},
+		];
+
+		return getModerationUI(decideQuote(record, opts, following), ContextContentList).b;
+	};
+
+	it('for people you do not follow leave out followed authors, if the quote itself does not tell', () => {
+		expect(coversOf(true, quote, true)).toEqual([]);
+		expect(coversOf(true, quote, false)).toMatchObject(COVERED);
+	});
+
+	it('go by what the quote itself tells otherwise', () => {
+		expect(coversOf(true, followed)).toEqual([]);
+		expect(coversOf(true, quote)).toMatchObject(COVERED);
+	});
+
+	it('for everyone cover followed authors too', () => {
+		expect(coversOf(false, quote, true)).toMatchObject(COVERED);
+		expect(coversOf(false, followed)).toMatchObject(COVERED);
 	});
 });
 

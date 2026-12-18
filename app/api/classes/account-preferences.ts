@@ -55,6 +55,8 @@ class Entry {
 	refreshing: Promise<void> | undefined;
 	/** Whether this tab has tried to read it yet. */
 	attempted = false;
+	/** Whether `cached` comes from this tab reading it, rather than from storage. */
+	read = false;
 
 	// Most reads find nothing new, don't make everything on screen update for those.
 	readonly view = signal<AccountPreferences | undefined>(undefined, EQUALS_DEQUAL);
@@ -81,6 +83,7 @@ class Entry {
 		this.pending = [];
 		this.refreshing = undefined;
 		this.attempted = false;
+		this.read = false;
 		this.setCached(undefined);
 	}
 
@@ -149,6 +152,16 @@ export class AccountPreferencesStore {
 			});
 
 		return (entry.refreshing = promise);
+	}
+
+	/**
+	 * Resolves once this tab has read the preferences, for when a copy from storage
+	 * won't do. Older versions leave out members that they didn't use yet.
+	 */
+	async ensureRead(did: Did): Promise<void> {
+		if (!this.#entry(did).read) {
+			await this.refresh(did);
+		}
 	}
 
 	/**
@@ -248,6 +261,7 @@ export class AccountPreferencesStore {
 		const entry = this.#entries.get(ev.key.slice(STORAGE_PREFIX.length) as Did);
 
 		if (entry) {
+			entry.read = false;
 			// Not the event's value: we may have stored something newer since.
 			entry.setCached(parseCached(this.#options.storage.getItem(ev.key)));
 		}
@@ -294,6 +308,7 @@ export class AccountPreferencesStore {
 			// Out of space. The server has the list and so do we, carry on.
 		}
 
+		entry.read = true;
 		entry.setCached(cached);
 	}
 
@@ -303,7 +318,7 @@ export class AccountPreferencesStore {
 	}
 }
 
-/** Queues within this tab only, for browsers without Web Locks. */
+/** Queues within this tab only. */
 export const createLocalRunner = (): ExclusiveRunner => {
 	const tails = new Map<string, Promise<unknown>>();
 

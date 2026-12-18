@@ -9,10 +9,13 @@ import {
 import { type ActorIdentifier, isActorIdentifier } from '@atcute/lexicons/syntax';
 import {
 	type AuthorizeTargetOptions,
+	type ClientAssertionFetcher,
 	OAuthResponseError,
 	configureOAuth,
 	createAuthorizationUrl,
 } from '@atcute/oauth-browser-client';
+
+import { CLIENT_ASSERTION_TYPE } from '../worker/oauth-client';
 
 // These come from `lib/oauth-client-metadata.ts`, the same source as the
 // generated `oauth-client-metadata.json`.
@@ -51,6 +54,41 @@ export const resolveActor = (actor: ActorIdentifier): Promise<ResolvedActor> => 
 	return identityResolver.resolve(actor);
 };
 
+/**
+ * Where the Worker signs client assertions, if this build is a confidential
+ * client (the live site). Empty for public clients.
+ */
+const CLIENT_ASSERTION_URL = import.meta.env.VITE_OAUTH_CLIENT_ASSERTION_URL;
+
+/**
+ * Asks the Worker to sign a client assertion for the authorization server
+ * `aud`, bound to the DPoP key of the request it goes with.
+ * @throws if the Worker doesn't sign one. A refresh that fails this way leaves
+ * the session as it was.
+ */
+const fetchClientAssertion: ClientAssertionFetcher = async ({ aud, createDpopProof }) => {
+	const response = await fetch(CLIENT_ASSERTION_URL, {
+		method: 'POST',
+		headers: {
+			'content-type': 'application/json',
+			dpop: await createDpopProof(CLIENT_ASSERTION_URL),
+		},
+		body: JSON.stringify({ aud }),
+	});
+
+	if (!response.ok) {
+		throw new Error(`Couldn't get a client assertion (HTTP ${response.status})`);
+	}
+
+	const { client_assertion, client_assertion_type } = await response.json();
+
+	if (typeof client_assertion !== 'string' || client_assertion_type !== CLIENT_ASSERTION_TYPE) {
+		throw new Error(`Couldn't get a client assertion (malformed response)`);
+	}
+
+	return { client_assertion, client_assertion_type };
+};
+
 let configured = false;
 
 /**
@@ -74,6 +112,7 @@ export const setupOAuth = (): void => {
 			redirect_uri: import.meta.env.VITE_OAUTH_REDIRECT_URI,
 		},
 		identityResolver: identityResolver,
+		fetchClientAssertion: CLIENT_ASSERTION_URL ? fetchClientAssertion : undefined,
 	});
 };
 
@@ -133,15 +172,78 @@ export const startOAuthLogin = async ({ target, prompt }: StartOAuthLoginOptions
 	return new Promise<never>(() => {});
 };
 
-/** Whether a granted scope string lets the account use Bluesky chat. */
+interface RpcScope {
+	methods: string[];
+	audience: string | null;
+}
+
+/**
+ * Parses a scope that allows calling methods of a service. Servers write one
+ * method as `rpc:<method>?aud=…` and several as `rpc?lxm=…&lxm=…&aud=…`.
+ */
+const parseRpcScope = (scope: string): RpcScope | undefined => {
+	const [name, query] = scope.split('?');
+	const params = new URLSearchParams(query);
+
+	if (name === 'rpc') {
+		return { methods: params.getAll('lxm'), audience: params.get('aud') };
+	}
+
+	if (name.startsWith('rpc:')) {
+		return { methods: [name.slice('rpc:'.length)], audience: params.get('aud') };
+	}
+};
+
+const CHAT_AUDIENCE = 'did:web:api.bsky.chat#bsky_chat';
+
+/** Whether a granted scope allows calling chat methods on Bluesky's chat service. */
+const grantsChat = (scope: string): boolean => {
+	const rpc = parseRpcScope(scope);
+
+	return (
+		rpc !== undefined &&
+		(rpc.audience === '*' || rpc.audience === CHAT_AUDIENCE) &&
+		rpc.methods.some((method) => method === '*' || method.startsWith('chat.bsky.'))
+	);
+};
+
+/**
+ * Whether a granted scope string lets the account use Bluesky chat. Servers
+ * replace the `include:` scope we request with the permissions in it.
+ */
 export const hasChatScope = (scope: string): boolean => {
 	return scope.split(' ').some((s) => {
-		return (
-			s === 'transition:chat.bsky' ||
-			s.startsWith('include:chat.bsky.') ||
-			s.startsWith('rpc:chat.bsky.') ||
-			s === 'rpc:*' ||
-			s.startsWith('rpc:*?')
-		);
+		return s === 'transition:chat.bsky' || s.startsWith('include:chat.bsky.') || grantsChat(s);
+	});
+};
+
+const VIDEO_UPLOAD_METHODS = ['app.bsky.video.getUploadLimits', 'com.atproto.repo.uploadBlob'];
+
+/** Whether a granted scope allows service auth tokens for `method`, for any service. */
+const grantsServiceAuth = (scope: string, method: string): boolean => {
+	const rpc = parseRpcScope(scope);
+	return rpc !== undefined && rpc.audience === '*' && rpc.methods.includes(method);
+};
+
+/**
+ * Whether a granted scope string lets the account upload videos. Accounts that
+ * signed in before those scopes were requested have to sign in again for it.
+ */
+export const hasVideoScope = (scope: string): boolean => {
+	const scopes = scope.split(' ');
+
+	return (
+		scopes.includes('transition:generic') ||
+		VIDEO_UPLOAD_METHODS.every((method) => scopes.some((s) => grantsServiceAuth(s, method)))
+	);
+};
+
+/**
+ * Whether a granted scope string lets the account send feedback to feeds.
+ * Accounts that signed in before it was requested have to sign in again for it.
+ */
+export const hasFeedFeedbackScope = (scope: string): boolean => {
+	return scope.split(' ').some((s) => {
+		return s === 'transition:generic' || grantsServiceAuth(s, 'app.bsky.feed.sendInteractions');
 	});
 };

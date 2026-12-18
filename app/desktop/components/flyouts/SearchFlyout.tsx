@@ -6,19 +6,17 @@ import { createQuery } from '@mary/solid-query';
 import { searchProfilesTypeahead, searchProfilesTypeaheadKey } from '~/api/queries/search-profiles-typeahead';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
+import { type QuerySuggestionItem, getQuerySuggestions } from '~/desktop/lib/search-suggestions';
+
 import { createDebouncedValue, createDerivedSignal } from '~/utils/hooks';
 import { model } from '~/utils/input';
 import { clsx } from '~/utils/misc';
 
 import CircularProgress from '~/com/components/CircularProgress';
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 import VerificationBadge from '~/com/components/VerificationBadge';
 import SearchInput from '~/com/components/inputs/SearchInput';
-
-export interface SearchPostsSuggestionItem {
-	type: 'search';
-	query: string;
-}
 
 export interface ProfileSuggestionItem {
 	type: 'profile';
@@ -26,7 +24,7 @@ export interface ProfileSuggestionItem {
 	profile: SignalizedProfile;
 }
 
-export type SuggestionItem = SearchPostsSuggestionItem | ProfileSuggestionItem;
+export type SuggestionItem = QuerySuggestionItem | ProfileSuggestionItem;
 
 export interface SearchFlyoutProps {
 	uid: Did;
@@ -69,20 +67,10 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 	}, []);
 
 	const suggestions = createMemo((): SuggestionItem[] => {
-		const $search = search().trim();
-		const $profileSuggestions = reconciledProfileSuggestions();
+		const items: SuggestionItem[] = getQuerySuggestions(search());
 
-		let items: SuggestionItem[] = [];
-
-		if ($search) {
-			items.push({
-				type: 'search',
-				query: $search,
-			});
-
-			if ($profileSuggestions) {
-				items = items.concat($profileSuggestions);
-			}
+		if (items.length > 0) {
+			return items.concat(reconciledProfileSuggestions());
 		}
 
 		return items;
@@ -130,10 +118,12 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 					const type = item.type;
 					let node: JSX.Element;
 
-					if (type === 'search') {
+					if (type === 'search' || type === 'user-search' || type === 'starter-pack-search') {
 						node = (
 							<p class="overflow-hidden text-ellipsis whitespace-nowrap px-4 py-3">
-								Search posts matching <strong>{/* @once */ item.query}</strong>
+								Search {type === 'search' ? `posts` : type === 'user-search' ? `users` : `starter packs`}{' '}
+								matching{' '}
+								<strong>{/* @once */ item.query}</strong>
 							</p>
 						);
 					} else if (type === 'profile') {
@@ -141,7 +131,7 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 
 						node = (
 							<div class="flex items-center gap-4 px-4 py-2">
-								<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+								<div class="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 									<ProfileAvatar
 										uid={profile.uid}
 										did={profile.did}
@@ -149,6 +139,7 @@ const SearchFlyout = (props: SearchFlyoutProps) => {
 										labels={profile.labels.value}
 										class="h-full w-full"
 									/>
+									<LiveRing uid={profile.uid} did={profile.did} status={profile.status.value} label />
 								</div>
 
 								<div class="flex min-w-0 grow flex-col text-sm">

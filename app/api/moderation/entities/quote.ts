@@ -9,10 +9,16 @@ import {
 	decideMutedKeywordModeration,
 } from '..';
 import { unwrapPostEmbedText } from '../../utils/post';
+import { decideMutedWordModeration } from '../muted-words';
 
 import { decideBasicProfile } from './basic-profile';
 
-export const decideQuote = (quote: AppBskyEmbedRecord.ViewRecord, opts: ModerationOptions) => {
+/** @param following Whether the viewer follows the author, for quotes that don't tell. */
+export const decideQuote = (
+	quote: AppBskyEmbedRecord.ViewRecord,
+	opts: ModerationOptions,
+	following = !!quote.author.viewer?.following,
+) => {
 	const accu: ModerationCause[] = decideBasicProfile(quote.author, opts);
 
 	const author = quote.author;
@@ -21,7 +27,8 @@ export const decideQuote = (quote: AppBskyEmbedRecord.ViewRecord, opts: Moderati
 	const text = record.text + unwrapPostEmbedText(quote.embeds?.[0]);
 
 	decideLabelModeration(accu, TargetContent, quote.labels, author.did, opts);
-	decideMutedKeywordModeration(accu, text, !!author.viewer?.following, PreferenceWarn, opts);
+	decideMutedKeywordModeration(accu, text, following, PreferenceWarn, opts);
+	decideMutedWordModeration(accu, author.did, { record, embed: quote.embeds?.[0], following }, opts);
 
 	return accu;
 };

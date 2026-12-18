@@ -11,26 +11,48 @@ import {
 	untrack,
 } from 'solid-js';
 
-import type { ChatBskyConvoDefs } from '@atcute/bluesky';
-import { type Client, ok } from '@atcute/client';
+import type { ChatBskyActorDefs, ChatBskyConvoDefs } from '@atcute/bluesky';
+import { type Client, ClientResponseError, ok } from '@atcute/client';
 import type { Did } from '@atcute/lexicons';
 import * as TID from '@atcute/tid';
 
 import { type PreliminaryRichText, finalizeRt, getRtText } from '~/api/richtext/composer';
+import { getCachedConvo, mergeConvoMember } from '~/api/stores/convo';
+import type { SignalizedProfile } from '~/api/stores/profiles';
 
 import { makeAbortable } from '~/utils/hooks';
-import { assert, mapDefined } from '~/utils/misc';
+import { assert } from '~/utils/misc';
 
 import type { ChatFirehose, ConvoEvent } from './firehose';
+import { createReactions } from './reactions';
 
 type MessageView = ChatBskyConvoDefs.MessageView;
+type SystemMessageView = ChatBskyConvoDefs.SystemMessageView;
 
 export interface ChannelMessage extends ChatBskyConvoDefs.MessageView {
 	$failure?: {
+		/** The message it replies to doesn't exist anymore, retrying sends it without the reply */
+		isReplyTargetGone: boolean;
 		retry(): void;
 		remove(): void;
 	};
 }
+
+/** A message someone sent, or a note about something that happened in the group */
+export type ChannelEvent = ChannelMessage | SystemMessageView;
+
+export const isSystemMessage = (item: ChannelEvent): item is SystemMessageView => {
+	return item.$type === 'chat.bsky.convo.defs#systemMessageView';
+};
+
+type ShownType = 'chat.bsky.convo.defs#messageView' | 'chat.bsky.convo.defs#systemMessageView';
+
+const isShown = <T extends { $type: string }>(item: T): item is Extract<T, { $type: ShownType }> => {
+	return (
+		item.$type === 'chat.bsky.convo.defs#messageView' ||
+		item.$type === 'chat.bsky.convo.defs#systemMessageView'
+	);
+};
 
 export interface ChannelOptions {
 	channelId: string;
@@ -44,6 +66,8 @@ export type Channel = ReturnType<typeof createChannel>;
 
 export interface RawMessage {
 	richtext: PreliminaryRichText;
+	/** Message that this one replies to */
+	replyTo?: MessageView;
 }
 
 const MAX_MESSAGE_HISTORY = 150;
@@ -56,9 +80,24 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 		const [abortable] = makeAbortable();
 
 		const sentMessages = new Map<string, ChannelMessage>();
+		const reactions = createReactions({ channelId, did, rpc });
 
 		/** Loaded messages */
-		const [messages, setMessages] = createSignal<ChannelMessage[]>([]);
+		const [messages, setMessages] = createSignal<ChannelEvent[]>([]);
+
+		/** Messages deleted since this was opened, replies to them still carry what they said */
+		const [deletedIds, setDeletedIds] = createSignal<ReadonlySet<string>>(new Set());
+
+		/** People who wrote these messages, or are mentioned by system messages */
+		const [people, setPeople] = createSignal<ReadonlyMap<Did, SignalizedProfile>>(new Map());
+
+		const addPeople = (profiles: ChatBskyActorDefs.ProfileViewBasic[] | undefined) => {
+			if (profiles?.length) {
+				setPeople((people) => {
+					return new Map([...people, ...profiles.map((p) => [p.did, mergeConvoMember(did, p)] as const)]);
+				});
+			}
+		};
 
 		/** Oldest revision currently stored, `null` if we've reached the end */
 		const [oldestRev, setOldestRev] = createSignal<string | null>();
@@ -71,20 +110,33 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 		/** Array of registered views */
 		const atBottoms: Accessor<boolean>[] = [];
 
+		/** Newest revision in the initial history, events up to it are already part of that */
+		let loadedRev: string | undefined;
+
 		/** Firehose events we haven't processed because we're currently fetching */
 		let pendingEvents: ConvoEvent[] | undefined;
 
-		const processFirehoseEvents = (messages: MessageView[], events: ConvoEvent[]) => {
+		const processFirehoseEvents = (messages: ChannelEvent[], events: ConvoEvent[]) => {
 			let addition = false;
+
+			// The history can already have what an event is about to add, if it was
+			// fetched after that happened.
+			const isLoaded = (id: string) => messages.some((m) => m.id === id);
 
 			for (let idx = 0, len = events.length; idx < len; idx++) {
 				const event = events[idx];
 				const type = event.$type;
 
+				if (loadedRev !== undefined && event.rev <= loadedRev) {
+					continue;
+				}
+
 				if (type === 'chat.bsky.convo.defs#logCreateMessage') {
 					const message = event.message;
 
-					if (message.$type === 'chat.bsky.convo.defs#messageView') {
+					addPeople(event.relatedProfiles);
+
+					if (message.$type === 'chat.bsky.convo.defs#messageView' && !isLoaded(message.id)) {
 						// Check if this is a message we sent from here.
 						const placebo = message.sender.did === did ? sentMessages.get(message.id) : undefined;
 
@@ -103,6 +155,8 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 					const message = event.message;
 					const id = message.id;
 
+					setDeletedIds((ids) => new Set(ids).add(id));
+
 					for (let j = 0, jl = messages.length; j < jl; j++) {
 						const x = messages[j];
 
@@ -110,6 +164,43 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 							messages = messages.toSpliced(j, 1);
 							break;
 						}
+					}
+				} else if (
+					type === 'chat.bsky.convo.defs#logAddReaction' ||
+					type === 'chat.bsky.convo.defs#logRemoveReaction'
+				) {
+					const updated = event.message;
+					const message = messages.find((m) => m.id === updated.id);
+
+					addPeople(event.relatedProfiles);
+
+					if (message && !isSystemMessage(message) && updated.$type === 'chat.bsky.convo.defs#messageView') {
+						reactions.receive(message, updated.reactions ?? []);
+					}
+				} else if (
+					type === 'chat.bsky.convo.defs#logAddMember' ||
+					type === 'chat.bsky.convo.defs#logRemoveMember' ||
+					type === 'chat.bsky.convo.defs#logMemberJoin' ||
+					type === 'chat.bsky.convo.defs#logMemberLeave' ||
+					type === 'chat.bsky.convo.defs#logLockConvo' ||
+					type === 'chat.bsky.convo.defs#logLockConvoPermanently' ||
+					type === 'chat.bsky.convo.defs#logUnlockConvo' ||
+					type === 'chat.bsky.convo.defs#logEditGroup' ||
+					type === 'chat.bsky.convo.defs#logCreateJoinLink' ||
+					type === 'chat.bsky.convo.defs#logEditJoinLink' ||
+					type === 'chat.bsky.convo.defs#logEnableJoinLink' ||
+					type === 'chat.bsky.convo.defs#logDisableJoinLink'
+				) {
+					if ('relatedProfiles' in event) {
+						addPeople(event.relatedProfiles);
+					}
+
+					if (!isLoaded(event.message.id)) {
+						addition = true;
+						messages = messages.concat({
+							...event.message,
+							$type: 'chat.bsky.convo.defs#systemMessageView',
+						});
 					}
 				}
 			}
@@ -158,24 +249,10 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 					// If we get `undefined` here, we're at the end.
 					setOldestRev(data.cursor ?? null);
 
-					// If we've not received any events from firehose, set it as is
-					if (events.length === 0) {
-						setMessages(messages.filter((m) => m.$type === 'chat.bsky.convo.defs#messageView'));
-					} else {
-						// Only include messages older than what we have from the firehose
+					addPeople(data.relatedProfiles);
 
-						const oldestFromFirehose = events[0].rev;
-						const narrowedHistory = mapDefined(messages, (m) => {
-							if (oldestFromFirehose > m.rev && m.$type === 'chat.bsky.convo.defs#messageView') {
-								return m;
-							}
-						});
-
-						// Process firehose events to completion
-						const processed = processFirehoseEvents(narrowedHistory, events);
-
-						setMessages(processed);
-					}
+					loadedRev = messages.at(-1)?.rev;
+					setMessages(processFirehoseEvents(messages.filter(isShown), events));
 
 					// Reset fetching state
 					setFetching();
@@ -231,7 +308,7 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 				);
 
 				const messages = data.messages.reverse();
-				const filtered = messages.filter((m) => m.$type === 'chat.bsky.convo.defs#messageView');
+				const filtered = messages.filter(isShown);
 
 				// Stop deferring firehose events
 				const events = pendingEvents!;
@@ -240,6 +317,8 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 				batch(() => {
 					// If we get `undefined` here, we're at the end.
 					setOldestRev(data.cursor ?? null);
+
+					addPeople(data.relatedProfiles);
 
 					// Concatenate to existing message history, and process deferred events
 					setMessages((existing) => processFirehoseEvents([...filtered, ...existing], events));
@@ -278,6 +357,7 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 				sender: { did },
 				sentAt: new Date().toISOString(),
 				text: getRtText(raw.richtext),
+				replyTo: raw.replyTo && { ...raw.replyTo, $type: 'chat.bsky.convo.defs#messageView' },
 			};
 
 			// Don't do placeholders if we're still retrieving the initial history
@@ -296,6 +376,7 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 							message: {
 								text: rt.text,
 								facets: rt.facets,
+								replyTo: raw.replyTo && { messageId: raw.replyTo.id },
 							},
 						},
 					}),
@@ -306,21 +387,29 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 					sentMessages.set(data.id, placebo);
 				}
 
+				// Sending a message to a request accepts it
+				if (getCachedConvo(did, channelId)?.status.peek() === 'request') {
+					firehose.emitter.emit('accepted', channelId);
+				}
+
 				// Request a poll immediately
 				firehose.poll();
 			} catch (err) {
+				const isReplyTargetGone = err instanceof ClientResponseError && err.error === 'ReplyTargetNotFound';
+
 				// If it fails, replace with another fake message that has a retry method
 				const replaced: ChannelMessage = {
 					...placebo,
 					id: TID.now(),
 					$failure: {
+						isReplyTargetGone,
 						remove() {
 							setMessages(($messages) => $messages.toSpliced($messages.lastIndexOf(replaced), 1));
 						},
 						retry() {
 							batch(() => {
 								replaced.$failure!.remove();
-								sendMessage(raw);
+								sendMessage(isReplyTargetGone ? { ...raw, replyTo: undefined } : raw);
 							});
 						},
 					},
@@ -348,8 +437,18 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 			firehose.poll();
 		};
 
+		const toggleReaction = async (message: MessageView, value: string) => {
+			await reactions.toggle(message, value);
+			firehose.poll();
+		};
+
 		return {
 			messages,
+			/** Finds someone who wrote or is mentioned in these messages */
+			getProfile: (did: Did) => people().get(did),
+			getReactions: reactions.get,
+			getReactionError: reactions.getError,
+			isDeleted: (messageId: string) => deletedIds().has(messageId),
 
 			oldestRev,
 			fetching,
@@ -358,6 +457,7 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 			doLoadUpwards,
 			sendMessage,
 			deleteMessage,
+			toggleReaction,
 
 			destroy,
 			mount({ unread, atBottom }: { unread: Accessor<string | undefined>; atBottom: Accessor<boolean> }) {
@@ -405,12 +505,14 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 
 						for (let idx = 0, len = group.length; idx < len; idx++) {
 							const msg = group[idx];
+							const head = idx === 0;
 							const tail = idx !== len - 1;
 
-							const key = `${msg.id}:${+tail}`;
+							const key = `${msg.id}:${+head}:${+tail}`;
 							const entry = (entryCache.get(key) as MessageEntry | undefined) ?? {
 								type: EntryType.MESSAGE,
 								message: msg,
+								head: head,
 								tail: tail,
 							};
 
@@ -427,6 +529,17 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 							type: EntryType.DIVIDER,
 							date,
 							unread,
+						};
+
+						newEntryCache.set(key, entry);
+						entrants.push(entry);
+					};
+
+					const pushSystem = (message: SystemMessageView) => {
+						const key = `system:${message.id}`;
+						const entry = (entryCache.get(key) as SystemEntry | undefined) ?? {
+							type: EntryType.SYSTEM,
+							message,
 						};
 
 						newEntryCache.set(key, entry);
@@ -451,6 +564,21 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 							pushDivider(item.sentAt, true);
 						}
 
+						const prev = idx !== 0 ? arr[idx - 1] : undefined;
+
+						if (isSystemMessage(item)) {
+							if (group) {
+								flushGroup();
+							}
+
+							if (prev && !isSameDate(new Date(prev.sentAt), new Date(item.sentAt))) {
+								pushDivider(item.sentAt);
+							}
+
+							pushSystem(item);
+							continue;
+						}
+
 						if (item.$failure !== undefined) {
 							if (group) {
 								flushGroup();
@@ -463,6 +591,15 @@ export const createChannel = ({ channelId, did, firehose, rpc, fetchLimit = 50 }
 
 						// First message in group
 						if (!group) {
+							// Groups check this themselves, system messages aren't in one
+							if (
+								prev &&
+								isSystemMessage(prev) &&
+								!isSameDate(new Date(prev.sentAt), new Date(item.sentAt))
+							) {
+								pushDivider(item.sentAt);
+							}
+
 							group = [item];
 							continue;
 						}
@@ -532,7 +669,15 @@ const isSameDate = (a: Date, b: Date) => {
 export interface MessageEntry {
 	type: EntryType.MESSAGE;
 	message: MessageView;
+	/** First of a run of messages from the same sender */
+	head: boolean;
+	/** More messages of the same run follow */
 	tail: boolean;
+}
+
+export interface SystemEntry {
+	type: EntryType.SYSTEM;
+	message: SystemMessageView;
 }
 
 export interface UnsentMessageEntry {}
@@ -543,12 +688,13 @@ export interface DividerEntry {
 	unread: boolean;
 }
 
-export type Entry = MessageEntry | DividerEntry;
+export type Entry = MessageEntry | SystemEntry | DividerEntry;
 
 export const enum EntryType {
 	MESSAGE,
 	UNSENT_MESSAGE,
 	DIVIDER,
+	SYSTEM,
 }
 
 export const enum FetchState {

@@ -24,12 +24,14 @@ import Checkbox from '~/com/components/inputs/Checkbox';
 import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 import BlockIcon from '~/com/icons/baseline-block';
 import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
+import NotificationsOutlinedIcon from '~/com/icons/outline-notifications';
 import PeopleOutlinedIcon from '~/com/icons/outline-people';
 import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
 
-import { VIEW_ACCOUNT_CONFIG, type ViewParams, useViewRouter } from '../_router';
+import { VIEW_ACCOUNT_CONFIG, VIEW_ACTIVITY_SUBSCRIPTIONS, type ViewParams, useViewRouter } from '../_router';
 
 import AccountModerationSettings from './AccountModerationSettings';
+import AccountPostingSettings from './AccountPostingSettings';
 
 const NO_UNAUTHENTICATED_LABEL = '!no-unauthenticated';
 
@@ -119,6 +121,23 @@ const AccountModerationView = () => {
 					return (
 						<div class="flex grow flex-col gap-6 overflow-y-auto p-4">
 							<AccountModerationSettings uid={did} />
+
+							<AccountPostingSettings uid={did} />
+
+							<div class={ListGroup}>
+								<p class={ListGroupHeader}>Notifications</p>
+
+								<div class={ListBox}>
+									<button
+										onClick={() => router.to({ type: VIEW_ACTIVITY_SUBSCRIPTIONS, uid: did })}
+										class={ListBoxItemInteractive}
+									>
+										<NotificationsOutlinedIcon class={ListBoxItemIcon} />
+										<span class="grow font-medium">Activity subscriptions</span>
+										<ChevronRightIcon class={ListBoxItemChevron} />
+									</button>
+								</div>
+							</div>
 
 							<div class={ListGroup}>
 								<p class={ListGroupHeader}>Moderation tools</p>

@@ -4,6 +4,7 @@ import type { Did } from '@atcute/lexicons';
 import { EQUALS_DEQUAL } from '~/utils/dequal';
 import { type Signal, signal } from '~/utils/signals';
 
+import { mergeHiddenReplies } from './hidden-replies';
 import { type SignalizedProfile, mergeProfile } from './profiles';
 
 type Post = AppBskyFeedDefs.PostView;
@@ -29,6 +30,8 @@ export class SignalizedPost {
 	readonly author: SignalizedProfile;
 	readonly record: Signal<PostRecord>;
 	readonly editedAt: Signal<Post['editedAt']>;
+	/** When the post was first indexed, which an edit doesn't change */
+	readonly indexedAt: Post['indexedAt'];
 	readonly embed: Signal<Post['embed']>;
 	readonly replyCount: Signal<NonNullable<Post['replyCount']>>;
 	readonly repostCount: Signal<NonNullable<Post['repostCount']>>;
@@ -40,9 +43,12 @@ export class SignalizedPost {
 	readonly viewer: {
 		readonly like: Signal<PostViewer['like']>;
 		readonly repost: Signal<PostViewer['repost']>;
+		readonly bookmarked: Signal<PostViewer['bookmarked']>;
 		readonly replyDisabled: Signal<PostViewer['replyDisabled']>;
 		readonly threadMuted: Signal<PostViewer['threadMuted']>;
 		readonly pinned: Signal<PostViewer['pinned']>;
+		/** Never set for the post's author, who can always quote it */
+		readonly embeddingDisabled: Signal<PostViewer['embeddingDisabled']>;
 	};
 
 	$truncated?: boolean;
@@ -56,6 +62,7 @@ export class SignalizedPost {
 		this.author = mergeProfile(uid, post.author, key);
 		this.record = signal(post.record as PostRecord, EQUALS_DEQUAL);
 		this.editedAt = signal(post.editedAt);
+		this.indexedAt = post.indexedAt;
 		this.embed = signal(post.embed, EQUALS_DEQUAL);
 		this.replyCount = signal(post.replyCount ?? 0);
 		this.repostCount = signal(post.repostCount ?? 0);
@@ -67,9 +74,11 @@ export class SignalizedPost {
 		this.viewer = {
 			like: signal(post.viewer?.like),
 			repost: signal(post.viewer?.repost),
+			bookmarked: signal(post.viewer?.bookmarked),
 			replyDisabled: signal(post.viewer?.replyDisabled),
 			threadMuted: signal(post.viewer?.threadMuted),
 			pinned: signal(post.viewer?.pinned),
+			embeddingDisabled: signal(post.viewer?.embeddingDisabled),
 		};
 	}
 }
@@ -130,9 +139,15 @@ export const mergePost = (uid: Did, post: Post, key?: number) => {
 		val.threadgate.value = post.threadgate;
 		val.viewer.like.value = post.viewer?.like;
 		val.viewer.repost.value = post.viewer?.repost;
+		val.viewer.bookmarked.value = post.viewer?.bookmarked;
 		val.viewer.replyDisabled.value = post.viewer?.replyDisabled;
 		val.viewer.threadMuted.value = post.viewer?.threadMuted;
 		val.viewer.pinned.value = post.viewer?.pinned;
+		val.viewer.embeddingDisabled.value = post.viewer?.embeddingDisabled;
+	}
+
+	if (!(post.record as PostRecord).reply) {
+		mergeHiddenReplies(post.uri, post.threadgate);
 	}
 
 	return val;

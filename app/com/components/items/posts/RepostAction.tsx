@@ -43,6 +43,7 @@ const RepostAction = (props: RepostActionProps) => {
 							</button>
 
 							<button
+								disabled={post.viewer.embeddingDisabled.value}
 								onClick={() => {
 									close();
 									linking.navigate({ type: LINK_QUOTE, actor: post.author.did, rkey: getRecordId(post.uri) });
@@ -50,7 +51,9 @@ const RepostAction = (props: RepostActionProps) => {
 								class={/* @once */ MenuItem()}
 							>
 								<FormatQuoteIcon class={/* @once */ MenuItemIcon()} />
-								<span>Quote this post</span>
+								<span>
+									{!post.viewer.embeddingDisabled.value ? `Quote this post` : `Author doesn't allow quotes`}
+								</span>
 							</button>
 						</div>
 					)}

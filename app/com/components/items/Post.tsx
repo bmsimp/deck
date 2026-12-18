@@ -1,6 +1,7 @@
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
+import { useQueryClient } from '@mary/solid-query';
 
 import type { SignalizedTimelineItem } from '~/api/models/timeline';
 import {
@@ -10,6 +11,8 @@ import {
 	getModerationUI,
 } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
+import { updatePostBookmark } from '~/api/mutations/bookmark-post';
+import { type FeedFeedbackTarget, getFeedFeedbackStatus } from '~/api/mutations/feed-feedback';
 import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId } from '~/api/utils/misc';
@@ -23,13 +26,16 @@ import PushPinIcon from '~/com/icons/baseline-push-pin';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
+import BookmarkIcon from '../../icons/baseline-bookmark';
 import FavoriteIcon from '../../icons/baseline-favorite';
 import MoreHorizIcon from '../../icons/baseline-more-horiz';
 import RepeatIcon from '../../icons/baseline-repeat';
+import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
 import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
 import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking, useLinking } from '../Link';
+import LiveRing from '../LiveRing';
 import RichTextRenderer from '../RichTextRenderer';
 import TimeAgo from '../TimeAgo';
 import VerificationBadge from '../VerificationBadge';
@@ -54,11 +60,14 @@ export interface PostProps {
 	highlight?: boolean;
 	/** Expected to be static */
 	timelineDid?: Did;
+	/** Where to send feedback about the post, if it's shown by a feed that accepts it */
+	feedback?: FeedFeedbackTarget;
 }
 
 const isMobile = import.meta.env.VITE_MODE === 'mobile';
 
 const Post = (props: PostProps) => {
+	const queryClient = useQueryClient();
 	const linking = useLinking();
 
 	const post = props.post;
@@ -187,11 +196,12 @@ const Post = (props: PostProps) => {
 
 			<div class="flex gap-3">
 				<div class="relative flex shrink-0 flex-col items-center">
-					<Link to={authorPermalink} class="h-9 w-9 overflow-hidden rounded-full hover:opacity-80">
+					<Link to={authorPermalink} class="relative h-9 w-9 overflow-hidden rounded-full hover:opacity-80">
 						<img
 							src={author.avatar.value || DefaultAvatar}
 							class={clsx([`h-full w-full`, !!author.avatar.value && shouldBlurAvatar() && `blur`])}
 						/>
+						<LiveRing uid={uid} did={did} status={author.status.value} label />
 					</Link>
 
 					{(() => {
@@ -251,7 +261,7 @@ const Post = (props: PostProps) => {
 								)}
 							</TimeAgo>
 
-							<EditedMarker editedAt={post.editedAt.value} />
+							<EditedMarker editedAt={post.editedAt.value} post={post} />
 						</div>
 					</div>
 
@@ -308,7 +318,7 @@ const Post = (props: PostProps) => {
 													>
 														<ChatBubbleOutlinedIcon />
 													</div>
-													<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
+													<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 														{formatCompact(post.replyCount.value)}
 													</span>
 												</button>
@@ -328,7 +338,7 @@ const Post = (props: PostProps) => {
 													<RepeatIcon />
 												</div>
 
-												<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
+												<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 													{formatCompact(post.repostCount.value + post.quoteCount.value)}
 												</span>
 											</button>
@@ -347,14 +357,28 @@ const Post = (props: PostProps) => {
 												<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
 												<FavoriteIcon class="hidden group-[.is-active]:block" />
 											</div>
-											<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-de">
+											<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 												{formatCompact(post.likeCount.value)}
 											</span>
 										</button>
 									</div>
 
 									<div class="shrink-0">
-										<PostOverflowAction post={post}>
+										<button
+											title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
+											onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
+											class={clsx([
+												`group -my-1.5 -ml-2 mr-2 flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-secondary/40`,
+												viewer.bookmarked.value && `is-active text-accent`,
+											])}
+										>
+											<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
+											<BookmarkIcon class="hidden group-[.is-active]:block" />
+										</button>
+									</div>
+
+									<div class="shrink-0">
+										<PostOverflowAction post={post} feedback={props.feedback}>
 											<button class="-mx-2 -my-1.5 flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-secondary/40">
 												<MoreHorizIcon />
 											</button>
@@ -362,6 +386,16 @@ const Post = (props: PostProps) => {
 									</div>
 								</div>
 							);
+						}
+					})()}
+
+					{(() => {
+						const status = props.feedback && getFeedFeedbackStatus(props.feedback);
+
+						if (status === 'more') {
+							return <p class="mt-3 text-de text-muted-fg">Asked the feed to show more like this</p>;
+						} else if (status === 'failed') {
+							return <p class="mt-3 text-de text-red-500">Couldn't send your feedback to the feed</p>;
 						}
 					})()}
 				</div>

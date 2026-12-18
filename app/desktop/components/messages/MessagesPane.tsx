@@ -18,6 +18,8 @@ import { getPrivilegedAccounts, multiagent } from '~/api/globals/agent';
 import { makeAbortable } from '~/utils/hooks';
 
 import { type Channel, createChannel } from '~/desktop/lib/messages/channel';
+import { createChannelListing } from '~/desktop/lib/messages/channel-listing';
+import { createConvoRefresher } from '~/desktop/lib/messages/convo-refresher';
 import { createChatFirehose } from '~/desktop/lib/messages/firehose';
 import { createLRU } from '~/desktop/lib/messages/lru';
 
@@ -64,11 +66,16 @@ const MessagesPane = (props: MessagesPaneProps) => {
 			},
 		});
 
+		const refresher = createConvoRefresher({ did, rpc: proxied, firehose });
+		const listingOptions = { did, rpc: proxied, firehose, refresher };
+		const inbox = createChannelListing({ ...listingOptions, source: 'inbox' });
+		const requests = createChannelListing({ ...listingOptions, source: 'requests' });
+
 		if (!signal.aborted) {
 			firehose.init();
 		}
 
-		return { did: did, rpc: proxied, firehose, channels };
+		return { did: did, rpc: proxied, firehose, refresher, channels, inbox, requests };
 	});
 
 	const router: ChatRouterState = {
@@ -144,6 +151,9 @@ const MessagesPane = (props: MessagesPaneProps) => {
 					makeEventListener(document, 'blur', ctx.firehose.background);
 
 					onCleanup(() => {
+						ctx.inbox.destroy();
+						ctx.requests.destroy();
+						partialState.refresher.destroy();
 						ctx.firehose.destroy();
 						ctx.channels.clear();
 

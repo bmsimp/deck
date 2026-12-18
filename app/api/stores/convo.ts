@@ -4,10 +4,12 @@ import type { $type, Did } from '@atcute/lexicons';
 import { EQUALS_DEQUAL } from '~/utils/dequal';
 import { type Signal, signal } from '~/utils/signals';
 
-import { type SignalizedProfile, mergeProfile } from './profiles';
+import { type SignalizedProfile, getCachedProfile, mergeProfile } from './profiles';
 
 type Convo = ChatBskyConvoDefs.ConvoView;
-type ConvoProfile = $type.omit<ChatBskyActorDefs.ProfileViewBasic>;
+type ConvoMember = ChatBskyActorDefs.ProfileViewBasic;
+type ConvoProfile = $type.omit<ConvoMember>;
+type GroupConvo = ChatBskyConvoDefs.GroupConvo;
 
 export const convos: Record<string, WeakRef<SignalizedConvo>> = {};
 
@@ -26,7 +28,16 @@ export class SignalizedConvo {
 	id: string;
 	rev: string;
 	self: SignalizedProfile;
+	/** Everyone but the viewer. Groups only list some of their members, see `memberCount`. */
 	recipients: Signal<SignalizedProfile[]>;
+	/** Who owns the group, if they're still in it */
+	owner: Signal<SignalizedProfile | undefined>;
+	kind: Signal<Convo['kind']>;
+	/**
+	 * Whether the viewer has accepted this conversation, or it's still a request.
+	 * Not known once they've left it.
+	 */
+	status: Signal<Convo['status']>;
 	muted: Signal<boolean>;
 	unread: Signal<boolean>;
 	lastMessage: Signal<Convo['lastMessage']>;
@@ -40,12 +51,45 @@ export class SignalizedConvo {
 
 		this.id = convo.id;
 		this.rev = convo.rev;
-		this.self = mergeProfile(uid, self, key);
+		this.self = mergeConvoMember(uid, self, key);
 		this.recipients = signal(mapMembers(uid, convo.members, key), EQUALS_DEQUAL);
+		this.owner = signal(findOwner(uid, convo.members, key));
+		this.kind = signal(convo.kind, EQUALS_DEQUAL);
+		this.status = signal(convo.status);
 		this.muted = signal(convo.muted);
 		this.unread = signal(convo.unreadCount > 0);
 		this.lastMessage = signal(convo.lastMessage);
 		this.disabled = signal(!!self.chatDisabled);
+	}
+
+	markAccepted(rev = this.rev) {
+		this.rev = maxRev(this.rev, rev);
+		this.status.value = 'accepted';
+	}
+
+	get group(): GroupConvo | undefined {
+		const kind = this.kind.value;
+		return kind?.$type === 'chat.bsky.convo.defs#groupConvo' ? kind : undefined;
+	}
+
+	get isGroup(): boolean {
+		return this.group !== undefined;
+	}
+
+	get isRequest(): boolean {
+		return this.status.value === 'request';
+	}
+
+	get name(): string | undefined {
+		return this.group?.name;
+	}
+
+	get memberCount(): number {
+		return this.group?.memberCount ?? this.recipients.value.length + 1;
+	}
+
+	get lockStatus(): GroupConvo['lockStatus'] {
+		return this.group?.lockStatus ?? 'unlocked';
 	}
 }
 
@@ -75,10 +119,17 @@ export const mergeConvo = (uid: Did, convo: Convo, key?: number) => {
 		const self = convo.members.find((m) => m.did === uid) as ConvoProfile;
 
 		val._key = key;
-		mergeProfile(uid, self, key);
+		mergeConvoMember(uid, self, key);
 
-		val.rev = convo.rev;
+		// A response from before the viewer accepted can still come in after it
+		if (val.status.peek() !== 'accepted' || convo.status !== 'request' || convo.rev > val.rev) {
+			val.status.value = convo.status;
+		}
+
+		val.rev = maxRev(val.rev, convo.rev);
 		val.recipients.value = mapMembers(uid, convo.members, key);
+		val.owner.value = findOwner(uid, convo.members, key);
+		val.kind.value = convo.kind;
 		val.muted.value = convo.muted;
 		val.unread.value = convo.unreadCount > 0;
 		val.lastMessage.value = convo.lastMessage;
@@ -88,10 +139,23 @@ export const mergeConvo = (uid: Did, convo: Convo, key?: number) => {
 	return val;
 };
 
-const mapMembers = (
-	uid: Did,
-	members: ChatBskyActorDefs.ProfileViewBasic[],
-	key?: number,
-): SignalizedProfile[] => {
-	return members.filter((m) => m.did !== uid).map((m) => mergeProfile(uid, m as ConvoProfile, key));
+export const mergeConvoMember = (uid: Did, member: ConvoMember, key?: number): SignalizedProfile => {
+	// Chats never include the status, so keep what other views said about it
+	const status = getCachedProfile(uid, member.did)?.status.peek();
+
+	return mergeProfile(uid, { ...(member as ConvoProfile), status }, key);
+};
+
+const maxRev = (a: string, b: string) => (a > b ? a : b);
+
+const mapMembers = (uid: Did, members: ConvoMember[], key?: number): SignalizedProfile[] => {
+	return members.filter((m) => m.did !== uid).map((m) => mergeConvoMember(uid, m, key));
+};
+
+const findOwner = (uid: Did, members: ConvoMember[], key?: number): SignalizedProfile | undefined => {
+	const owner = members.find((m) => {
+		return m.kind?.$type === 'chat.bsky.actor.defs#groupConvoMember' && m.kind.role === 'owner';
+	});
+
+	return owner && mergeConvoMember(uid, owner, key);
 };

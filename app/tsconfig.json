@@ -25,6 +25,6 @@
 			"~/*": ["./*"],
 		},
 	},
-	"include": ["api", "com", "desktop", "mobile", "utils", "env.d.ts"],
+	"include": ["api", "com", "desktop", "mobile", "utils", "worker", "env.d.ts"],
 	"references": [{ "path": "./tsconfig.node.json" }],
 }

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { PaneSize } from '~/desktop/globals/panes';
+import { type PaneConfig, PaneSize, SpecificPaneSize } from '~/desktop/globals/panes';
 import type { PreferencesSchema } from '~/desktop/globals/settings';
 
 // Both load things from the browser on import, which the backup doesn't need here.
@@ -82,6 +82,134 @@ describe('hashtag groups in a settings backup', () => {
 		expect(() => importFile({ ...exportFile(), composer: { tagGroups: groups } })).toThrow(
 			'.composer.tagGroups',
 		);
+	});
+});
+
+describe('columns in a settings backup', () => {
+	it('include Bookmarks', () => {
+		const bookmarks = {
+			type: 'bookmarks' as const,
+			id: '3mabcdefghijk',
+			title: null,
+			size: SpecificPaneSize.INHERIT,
+			uid: 'did:plc:alice' as const,
+		};
+		const decks = [{ id: '3mabcdefghijm', name: 'Personal', emoji: '⭐', panes: [bookmarks] }];
+
+		const file = JSON.parse(JSON.stringify(backup.toBackup({ ...preferences, decks })));
+
+		expect(importFile(file).decks).toEqual(decks);
+	});
+
+	const base = {
+		id: '3mabcdefghijk',
+		title: null,
+		size: SpecificPaneSize.INHERIT,
+		uid: 'did:plc:alice' as const,
+	};
+	const exportPane = (pane: object) => {
+		const decks = [{ id: '3mabcdefghijm', name: 'Personal', emoji: '⭐', panes: [pane as PaneConfig] }];
+		return JSON.parse(JSON.stringify(backup.toBackup({ ...preferences, decks })));
+	};
+
+	it('include Trending topics', () => {
+		const pane = { ...base, type: 'trends' };
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
+	it('include user searches', () => {
+		const pane = { ...base, type: 'user-search', query: 'cat people' };
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
+	it('include starter pack searches', () => {
+		const pane = { ...base, type: 'starter-pack-search', query: 'cat people' };
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
+	it('include the filters of a post search', () => {
+		const pane = {
+			...base,
+			type: 'search',
+			query: 'cats',
+			sort: 'top',
+			filters: {
+				authors: ['alice.test', 'did:plc:bob'],
+				mentions: ['carol.test'],
+				domains: ['example.com'],
+				since: '2026-01-01',
+				until: '2026-02-01',
+				languages: ['en'],
+				hasMedia: true,
+				hasVideo: true,
+				following: true,
+			},
+		};
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
+	it('can be a post search from before it had filters', () => {
+		const pane = { ...base, type: 'search', query: 'cats', sort: 'top' };
+		const file = exportPane(pane);
+
+		expect(file.decks[0].panes[0]).not.toHaveProperty('filters');
+		expect(importFile(file).decks[0].panes).toEqual([pane]);
+	});
+
+	it.each([
+		{
+			type: 'home',
+			showReplies: true,
+			showReposts: true,
+			showQuotes: true,
+			postTypes: ['photo', 'quote'],
+			grid: true,
+		},
+		{
+			type: 'feed',
+			feed: { uri: 'at://did:plc:alice/app.bsky.feed.generator/cats', name: 'Cats' },
+			showReplies: 'follows',
+			showReposts: true,
+			showQuotes: false,
+			infoVisible: false,
+			postTypes: ['video'],
+		},
+		{
+			type: 'list',
+			list: { uri: 'at://did:plc:alice/app.bsky.graph.list/friends', name: 'Friends' },
+			showReplies: 'follows',
+			showQuotes: true,
+			infoVisible: true,
+			grid: true,
+		},
+		{ type: 'search', query: 'cats', sort: 'top', grid: true },
+		{ type: 'bookmarks', grid: true },
+	])('keep the post type filter and grid view of a $type column', (extra) => {
+		const pane = { ...base, ...extra };
+
+		expect(importFile(exportPane(pane)).decks[0].panes).toEqual([pane]);
+	});
+
+	it('leave the new column settings out while they are off', () => {
+		const pane = { ...base, type: 'bookmarks' };
+		const file = exportPane(pane);
+
+		expect(file.decks[0].panes[0]).not.toHaveProperty('grid');
+		expect(importFile(file).decks[0].panes).toEqual([pane]);
+	});
+
+	it.each([
+		['an author who is not a handle or DID', { authors: ['alice'] }],
+		['a date that is not a day', { since: 'yesterday' }],
+		['a date that does not exist', { until: '2026-02-31' }],
+	])('are refused when a post search has %s', (_, filters) => {
+		const pane = { ...base, type: 'search', query: 'cats', sort: 'top', filters };
+
+		expect(() => importFile(exportPane(pane))).toThrow('filters');
 	});
 });
 

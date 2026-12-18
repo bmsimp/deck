@@ -4,6 +4,7 @@ import {
 	VIEW_ABOUT,
 	VIEW_ACCOUNTS,
 	VIEW_ACCOUNT_CONFIG,
+	VIEW_ACTIVITY_SUBSCRIPTIONS,
 	VIEW_ADDITIONAL_LANGUAGE,
 	VIEW_CONTENT,
 	VIEW_EXCLUDED_TRANSLATION,
@@ -16,6 +17,8 @@ import {
 	VIEW_LABELER_CONFIG,
 	VIEW_LABELER_POPULAR,
 	VIEW_MODERATION,
+	VIEW_MUTED_WORDS,
+	VIEW_MUTED_WORD_FORM,
 	VIEW_TAG_GROUPS,
 	VIEW_TAG_GROUP_FORM,
 	VIEW_TEMPORARY_MUTES,
@@ -33,12 +36,17 @@ const ImportExportSettingsView = lazy(() => import('./ImportExportSettingsView')
 
 const AccountConfigView = lazy(() => import('./account/AccountConfigView'));
 
+const ActivitySubscriptionsView = lazy(() => import('./activity-subscriptions/ActivitySubscriptionsView'));
+
 const HiddenRepostersView = lazy(() => import('./content-filters/HiddenRepostersView'));
 const LabelerConfigView = lazy(() => import('./content-filters/LabelerConfigView'));
 const LabelerPopularView = lazy(() => import('./content-filters/LabelerPopularView'));
 const TemporaryMutesView = lazy(() => import('./content-filters/TemporaryMutesView'));
 
 const KeywordFilterFormView = lazy(() => import('./keyword-filters/KeywordFilterFormView'));
+
+const MutedWordFormView = lazy(() => import('./muted-words/MutedWordFormView'));
+const MutedWordsView = lazy(() => import('./muted-words/MutedWordsView'));
 
 const AdditionalLanguageView = lazy(() => import('./languages/AdditionalLanguageView'));
 const ExcludedTranslationView = lazy(() => import('./languages/ExcludedTranslationView'));
@@ -60,12 +68,17 @@ const views: Record<ViewType, Component> = {
 
 	[VIEW_ACCOUNT_CONFIG]: AccountConfigView,
 
+	[VIEW_ACTIVITY_SUBSCRIPTIONS]: ActivitySubscriptionsView,
+
 	[VIEW_HIDDEN_REPOSTERS]: HiddenRepostersView,
 	[VIEW_LABELER_CONFIG]: LabelerConfigView,
 	[VIEW_LABELER_POPULAR]: LabelerPopularView,
 	[VIEW_TEMPORARY_MUTES]: TemporaryMutesView,
 
 	[VIEW_KEYWORD_FILTER_FORM]: KeywordFilterFormView,
+
+	[VIEW_MUTED_WORDS]: MutedWordsView,
+	[VIEW_MUTED_WORD_FORM]: MutedWordFormView,
 
 	[VIEW_ADDITIONAL_LANGUAGE]: AdditionalLanguageView,
 	[VIEW_EXCLUDED_TRANSLATION]: ExcludedTranslationView,

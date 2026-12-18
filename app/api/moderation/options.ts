@@ -108,6 +108,7 @@ export const createModerationOptions = (
 		uid: uid,
 		adultContentEnabled: prefs?.adultContentEnabled ?? false,
 		labels: labels,
+		mutedWords: prefs?.mutedWords ?? [],
 		services: getAccountLabelers(prefs).map((did) => ({
 			...(getLabeler(did) ?? createUnknownLabeler(did)),
 			prefs: toPreferenceMapping(prefs?.labelerLabels[did]),

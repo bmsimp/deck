@@ -4,18 +4,21 @@ import type { SignalizedConvo } from '~/api/stores/convo';
 
 import { isElementClicked } from '~/utils/interaction';
 
+import { formatJoinRequestCount } from '~/desktop/lib/messages/join-links';
+import { getSystemMessageText } from '~/desktop/lib/messages/system-message';
+
 import { IconButton } from '~/com/primitives/icon-button';
 import { Interactive } from '~/com/primitives/interactive';
 
-import ProfileAvatar from '~/com/components/ProfileAvatar';
 import TimeAgo from '~/com/components/TimeAgo';
 
 import MoreHorizIcon from '~/com/icons/baseline-more-horiz';
 
 import { useChatPane } from '../contexts/chat';
-import { isChatDeletedAccount } from '../utils/chat';
+import { findMember, getChatName, isChatDeletedAccount } from '../utils/chat';
 
 import ChannelOverflowAction from './ChannelOverflowAction';
+import ConvoAvatar from './ConvoAvatar';
 
 export interface ChannelItemProps {
 	/** Expected to be static */
@@ -47,112 +50,135 @@ const ChannelItem = (props: ChannelItemProps) => {
 
 	return (
 		<button class={itemClass} onClick={onClick && handleClick}>
-			{(() => {
-				// @todo: just pretend we only have 1:1 DMs for now
-				const recipient = item.recipients.value[0];
+			<ConvoAvatar convo={item} class="mt-px h-10 w-10" />
 
-				return (
-					<>
-						<ProfileAvatar
-							uid={recipient.uid}
-							did={recipient.did}
-							src={recipient.avatar.value}
-							labels={recipient.labels.value}
-							class="mt-px h-10 w-10 shrink-0 rounded-full"
-						/>
+			<div class="min-w-0 grow">
+				<div class="mb-0.5 flex items-center justify-between gap-3">
+					<div class="flex grow items-center overflow-hidden text-sm text-muted-fg">
+						{(() => {
+							if (item.isGroup) {
+								return (
+									<>
+										<bdi class="overflow-hidden text-ellipsis whitespace-nowrap font-bold text-primary">
+											{item.name}
+										</bdi>
 
-						<div class="min-w-0 grow">
-							<div class="mb-0.5 flex items-center justify-between gap-3">
-								<div class="flex grow items-center overflow-hidden text-sm text-muted-fg">
-									{(() => {
-										if (isDeleted()) {
+										{(() => {
+											const count = formatJoinRequestCount(item);
+
 											return (
-												<span class="overflow-hidden text-ellipsis whitespace-nowrap font-bold text-primary">
-													Deleted account
-												</span>
-											);
-										}
-
-										return (
-											<span class="flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
-												{recipient.displayName.value && (
-													<bdi class="overflow-hidden text-ellipsis">
-														<span class="font-bold text-primary">{recipient.displayName.value}</span>
-													</bdi>
-												)}
-
-												<span class="block overflow-hidden text-ellipsis whitespace-nowrap">
-													@{recipient.handle.value}
-												</span>
-											</span>
-										);
-									})()}
-
-									{item.lastMessage.value && (
-										<>
-											<span class="px-1">·</span>
-											<TimeAgo value={item.lastMessage.value.sentAt}>
-												{(relative, absolute) => (
-													<span title={absolute()} class="whitespace-nowrap">
-														{relative()}
+												count && (
+													<span
+														title="People waiting to join"
+														class="ml-1.5 shrink-0 rounded-full bg-accent px-1.5 text-de font-bold text-white"
+													>
+														{count}
 													</span>
-												)}
-											</TimeAgo>
-										</>
+												)
+											);
+										})()}
+									</>
+								);
+							}
+
+							const recipient = item.recipients.value[0];
+
+							if (isDeleted() || !recipient) {
+								return (
+									<span class="overflow-hidden text-ellipsis whitespace-nowrap font-bold text-primary">
+										Deleted account
+									</span>
+								);
+							}
+
+							return (
+								<span class="flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
+									{recipient.displayName.value && (
+										<bdi class="overflow-hidden text-ellipsis">
+											<span class="font-bold text-primary">{recipient.displayName.value}</span>
+										</bdi>
 									)}
-								</div>
 
-								{item.unread.value && (
-									<div
-										class={
-											`h-1.5 w-1.5 shrink-0 rounded-full` +
-											(!item.muted.value ? ` bg-accent` : ` bg-secondary`)
-										}
-									></div>
-								)}
+									<span class="block overflow-hidden text-ellipsis whitespace-nowrap">
+										@{recipient.handle.value}
+									</span>
+								</span>
+							);
+						})()}
 
-								<ChannelOverflowAction convo={item}>
-									<button class={/* @once */ IconButton({ class: '-m-1.5 -mx-2', color: 'muted' })}>
-										<MoreHorizIcon />
-									</button>
-								</ChannelOverflowAction>
-							</div>
+						{item.lastMessage.value && (
+							<>
+								<span class="px-1">·</span>
+								<TimeAgo value={item.lastMessage.value.sentAt}>
+									{(relative, absolute) => (
+										<span title={absolute()} class="whitespace-nowrap">
+											{relative()}
+										</span>
+									)}
+								</TimeAgo>
+							</>
+						)}
+					</div>
 
-							<div
-								class={
-									`line-clamp-1 whitespace-pre-wrap break-words text-sm empty:hidden` +
-									(item.unread.value
-										? // prettier-ignore
-											` font-bold` + (item.muted.value ? ` text-muted-fg` : ``)
-										: ` text-muted-fg`)
+					{item.unread.value && (
+						<div
+							class={
+								`h-1.5 w-1.5 shrink-0 rounded-full` + (!item.muted.value ? ` bg-accent` : ` bg-secondary`)
+							}
+						></div>
+					)}
+
+					<ChannelOverflowAction convo={item}>
+						<button class={/* @once */ IconButton({ class: '-m-1.5 -mx-2', color: 'muted' })}>
+							<MoreHorizIcon />
+						</button>
+					</ChannelOverflowAction>
+				</div>
+
+				<div
+					class={
+						`line-clamp-1 whitespace-pre-wrap break-words text-sm empty:hidden` +
+						(item.unread.value
+							? // prettier-ignore
+								` font-bold` + (item.muted.value ? ` text-muted-fg` : ``)
+							: ` text-muted-fg`)
+					}
+				>
+					{(() => {
+						const message = item.lastMessage.value;
+
+						if (message) {
+							if (message.$type === 'chat.bsky.convo.defs#messageView') {
+								const text = message.text || (message.embed ? `Sent an attachment` : ``);
+
+								if (message.sender.did === did) {
+									return `You: ${text}`;
 								}
-							>
-								{(() => {
-									const message = item.lastMessage.value;
 
-									if (message) {
-										if (message.$type === 'chat.bsky.convo.defs#messageView') {
-											if (message.sender.did === did) {
-												return `You: ${message.text}`;
-											}
+								const sender = item.isGroup && findMember(item, message.sender.did);
+								return sender ? `${getChatName(sender)}: ${text}` : text;
+							} else if (message.$type === 'chat.bsky.convo.defs#systemMessageView') {
+								return (
+									<i>
+										{getSystemMessageText(message.data, did, (did) => {
+											const member = findMember(item, did);
+											return member && getChatName(member);
+										})}
+									</i>
+								);
+							} else if (message.$type === 'chat.bsky.convo.defs#deletedMessageView') {
+								return <i>Message deleted</i>;
+							}
+						}
 
-											return message.text;
-										} else if (message.$type === 'chat.bsky.convo.defs#deletedMessageView') {
-											return <i>Message deleted</i>;
-										}
-									}
+						if (isDeleted()) {
+							return <i>Conversation deleted</i>;
+						}
 
-									if (isDeleted()) {
-										return <i>Conversation deleted</i>;
-									}
-
-									return <i>No messages yet</i>;
-								})()}
-							</div>
-						</div>
-					</>
-				);
-			})()}
+						return <i>No messages yet</i>;
+					})()}
+				</div>
+			</div>
 		</button>
 	);
 };

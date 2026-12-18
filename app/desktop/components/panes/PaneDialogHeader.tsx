@@ -11,11 +11,14 @@ export interface PaneDialogHeaderProps {
 	title: string;
 	subtitle?: string;
 	disabled?: boolean;
+	/** Called instead of closing the dialog, to ask first */
+	onClose?: () => void;
 	children?: JSX.Element;
 }
 
 const PaneDialogHeader = (props: PaneDialogHeaderProps) => {
 	const modal = usePaneModalState();
+	const close = () => (props.onClose ? props.onClose() : modal.close());
 
 	return (
 		<div class="flex h-13 min-w-0 shrink-0 items-center gap-2 border-b border-divider px-4">
@@ -26,7 +29,7 @@ const PaneDialogHeader = (props: PaneDialogHeaderProps) => {
 							type="button"
 							title="Return to previous dialog"
 							disabled={props.disabled}
-							onClick={modal.close}
+							onClick={close}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
 							<ArrowLeftIcon />
@@ -38,7 +41,7 @@ const PaneDialogHeader = (props: PaneDialogHeaderProps) => {
 							type="button"
 							title="Close dialog"
 							disabled={props.disabled}
-							onClick={modal.close}
+							onClick={close}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
 							<CloseIcon />

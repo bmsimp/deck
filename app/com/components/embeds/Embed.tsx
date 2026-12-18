@@ -5,8 +5,11 @@ import type { Did } from '@atcute/lexicons';
 
 import { ContextContentMedia, type ModerationCause, getModerationUI } from '~/api/moderation';
 import type { SignalizedPost } from '~/api/stores/posts';
+import { getStarterPackUrl } from '~/api/utils/links';
 import { getRecordId } from '~/api/utils/misc';
 
+import { Interactive } from '../../primitives/interactive';
+import { LINK_STARTER_PACK, Link } from '../Link';
 import ContentWarning from '../moderation/ContentWarning';
 
 import EmbedFeed from './EmbedFeed';
@@ -26,6 +29,8 @@ export interface EmbedProps {
 	/** Whether it should show a large UI for certain embeds */
 	large?: boolean;
 }
+
+const starterPackInteractive = Interactive({ variant: 'muted', class: `w-full rounded-md` });
 
 const Embed = (props: EmbedProps) => {
 	const post = props.post;
@@ -98,6 +103,9 @@ const renderRecord = (
 	if (type === 'app.bsky.embed.record#viewNotFound') {
 		return <EmbedRecordNotFound type={/* @once */ getCollectionMapping(view.uri)} />;
 	}
+	if (type === 'app.bsky.embed.record#viewDetached') {
+		return renderUnsupported(`Removed by author`);
+	}
 	if (type === 'app.bsky.embed.record#viewBlocked') {
 		return <EmbedRecordBlocked record={view} />;
 	}
@@ -116,15 +124,19 @@ const renderRecord = (
 		const record = view.record as AppBskyGraphStarterpack.Main;
 
 		return (
-			<EmbedLink
-				link={{
-					title: record.name,
-					description: `Starter pack by @${view.creator.handle}`,
-					uri: `https://bsky.app/starter-pack/${view.creator.did}/${starterPackId}`,
-					thumb: `https://ogcard.cdn.bsky.app/start/${view.creator.did}/${starterPackId}`,
-				}}
-				interactive
-			/>
+			<Link
+				to={{ type: LINK_STARTER_PACK, actor: view.creator.did, rkey: starterPackId }}
+				class={starterPackInteractive}
+			>
+				<EmbedLink
+					link={{
+						title: record.name,
+						description: `Starter pack by @${view.creator.handle}`,
+						uri: getStarterPackUrl(view.uri),
+						thumb: `https://ogcard.cdn.bsky.app/start/${view.creator.did}/${starterPackId}`,
+					}}
+				/>
+			</Link>
 		);
 	}
 

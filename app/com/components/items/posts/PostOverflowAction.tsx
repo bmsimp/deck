@@ -1,26 +1,41 @@
-import { type JSX, createMemo, lazy } from 'solid-js';
+import { type JSX, Show, createMemo, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 import { type QueryClient, useQueryClient } from '@mary/solid-query';
 
 import { multiagent } from '~/api/globals/agent.ts';
 import { isProfileTempMuted } from '~/api/moderation';
+import {
+	type FeedFeedbackKind,
+	type FeedFeedbackTarget,
+	sendFeedFeedback,
+} from '~/api/mutations/feed-feedback';
+import { createEditTimeLeft } from '~/api/mutations/edit-post';
+import { getProfileMute } from '~/api/mutations/mute-profile';
 import { isThreadMuted, updateThreadMute } from '~/api/mutations/mute-thread';
 import { updatePostPin } from '~/api/mutations/pin-post';
 import { getProfileKey } from '~/api/queries/get-profile';
 import type { getTimelineKey } from '~/api/queries/get-timeline';
 import { serializeRichText } from '~/api/richtext/utils';
+import { isReplyHidden } from '~/api/stores/hidden-replies';
 import type { SignalizedPost } from '~/api/stores/posts';
-import { getRecordId } from '~/api/utils/misc';
+import { getRecordId, getRepoId } from '~/api/utils/misc';
+import { formatEditTimeLeft } from '~/api/utils/post-edit';
+import { getQuotedPost } from '~/api/utils/quote';
 
 import { openModal } from '../../../globals/modals';
 import { getModerationOptions } from '../../../globals/shared';
 import ContentCopyIcon from '../../../icons/baseline-content-copy';
+import FormatQuoteIcon from '../../../icons/baseline-format-quote';
 import LaunchIcon from '../../../icons/baseline-launch';
 import LinkIcon from '../../../icons/baseline-link';
+import LockIcon from '../../../icons/baseline-lock';
 import PushPinIcon from '../../../icons/baseline-push-pin';
+import ThumbDownIcon from '../../../icons/baseline-thumb-down';
+import ThumbUpIcon from '../../../icons/baseline-thumb-up';
 import TranslateIcon from '../../../icons/baseline-translate';
 import DeleteOutlinedIcon from '../../../icons/outline-delete';
+import EditOutlinedIcon from '../../../icons/outline-edit';
 import ReportProblemOutlinedIcon from '../../../icons/outline-report-problem';
 import VisibilityOutlinedIcon from '../../../icons/outline-visibility';
 import VisibilityOffOutlinedIcon from '../../../icons/outline-visibility-off';
@@ -30,12 +45,19 @@ import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout } from '../../Flyout';
 
 const DeletePostConfirmDialog = lazy(() => import('../../dialogs/DeletePostConfirmDialog'));
+const EditPostDialog = lazy(() => import('../../dialogs/EditPostDialog'));
+const DetachQuoteDialog = lazy(() => import('../../dialogs/DetachQuoteDialog'));
+const FeedFeedbackReauthDialog = lazy(() => import('../../dialogs/FeedFeedbackReauthDialog'));
+const HideReplyDialog = lazy(() => import('../../dialogs/HideReplyDialog'));
+const InteractionSettingsDialog = lazy(() => import('../../dialogs/InteractionSettingsDialog'));
 const MuteConfirmDialog = lazy(() => import('../../dialogs/MuteConfirmDialog'));
 const ReportDialog = lazy(() => import('../../dialogs/ReportDialog'));
 const SilenceConfirmDialog = lazy(() => import('../../dialogs/SilenceConfirmDialog'));
 
 export interface PostOverflowActionProps {
 	post: SignalizedPost;
+	/** Where to send feedback about the post, if it's shown by a feed that accepts it */
+	feedback?: FeedFeedbackTarget;
 	onTranslate?: () => void;
 	children: JSX.Element;
 }
@@ -58,6 +80,31 @@ const refreshPinnedPost = async (queryClient: QueryClient, did: Did) => {
 	]);
 };
 
+const sendFeedback = async (target: FeedFeedbackTarget, kind: FeedFeedbackKind) => {
+	const result = await sendFeedFeedback(target, kind);
+
+	if (result === 'not-permitted') {
+		openModal(() => <FeedFeedbackReauthDialog uid={target.uid} />);
+	}
+};
+
+/** Shown while the post can still be edited, with the time that's left. */
+const EditPostItem = (props: { post: SignalizedPost; onClick: () => void }) => {
+	const post = props.post;
+
+	const timeLeft = createEditTimeLeft(post);
+
+	return (
+		<Show when={timeLeft() > 0}>
+			<button onClick={props.onClick} class={/* @once */ MenuItem()}>
+				<EditOutlinedIcon class={/* @once */ MenuItemIcon()} />
+				<span class="grow">Edit post</span>
+				<span class="text-de text-muted-fg">{formatEditTimeLeft(timeLeft())} left</span>
+			</button>
+		</Show>
+	);
+};
+
 const PostOverflowAction = (props: PostOverflowActionProps) => {
 	const queryClient = useQueryClient();
 	const onTranslate = props.onTranslate;
@@ -73,9 +120,21 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 
 		const tempMuted = createMemo(() => isProfileTempMuted(getModerationOptions(author.uid), author.did));
 		const muted = () => author.viewer.muted.value;
+		const muteScoped = () => !muted() && getProfileMute(author) !== 'none';
 
 		const threadMuted = createMemo(() => isThreadMuted(post));
 		const pinned = () => post.viewer.pinned.value ?? false;
+
+		/** The thread that it's a reply to, if that's ours and the reply isn't */
+		const ownThreadUri = createMemo(() => {
+			const root = post.record.value.reply?.root.uri;
+			return root && !isSameAuthor && getRepoId(root) === post.uid ? root : undefined;
+		});
+
+		const ownQuotedPost = createMemo(() => {
+			const quoted = getQuotedPost(post.embed.value);
+			return quoted && getRepoId(quoted.uri) === post.uid ? quoted : undefined;
+		});
 
 		const getPostUrl = () => {
 			return `https://bsky.app/profile/${author.did}/post/${getRecordId(post.uri)}`;
@@ -129,6 +188,40 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 							</button>
 						)}
 
+						{(() => {
+							const feedback = props.feedback;
+
+							if (feedback) {
+								return (
+									<>
+										<hr class="mx-2 my-1 border-divider" />
+
+										<button
+											onClick={() => {
+												close();
+												sendFeedback(feedback, 'more');
+											}}
+											class={/* @once */ MenuItem()}
+										>
+											<ThumbUpIcon class={/* @once */ MenuItemIcon()} />
+											<span>Show more like this</span>
+										</button>
+
+										<button
+											onClick={() => {
+												close();
+												sendFeedback(feedback, 'less');
+											}}
+											class={/* @once */ MenuItem()}
+										>
+											<ThumbDownIcon class={/* @once */ MenuItemIcon()} />
+											<span>Show less like this</span>
+										</button>
+									</>
+								);
+							}
+						})()}
+
 						<hr class="mx-2 my-1 border-divider" />
 
 						{(() => {
@@ -165,7 +258,7 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 									const Icon = !muted() ? VolumeOffOutlinedIcon : VolumeUpOutlinedIcon;
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
-								<span>{!muted() ? `Mute user` : `Unmute user`}</span>
+								<span>{muted() ? `Unmute user` : muteScoped() ? `Change mute` : `Mute user`}</span>
 							</button>
 						)}
 
@@ -193,6 +286,70 @@ const PostOverflowAction = (props: PostOverflowActionProps) => {
 							>
 								<PushPinIcon class={/* @once */ MenuItemIcon()} />
 								<span>{!pinned() ? `Pin to profile` : `Unpin from profile`}</span>
+							</button>
+						)}
+
+						{(() => {
+							const threadUri = ownThreadUri();
+
+							if (threadUri) {
+								const hidden = isReplyHidden(threadUri, post.uri);
+								const Icon = !hidden ? VisibilityOffOutlinedIcon : VisibilityOutlinedIcon;
+
+								return (
+									<button
+										onClick={() => {
+											close();
+											openModal(() => <HideReplyDialog post={post} hide={!hidden} />);
+										}}
+										class={/* @once */ MenuItem()}
+									>
+										<Icon class={/* @once */ MenuItemIcon()} />
+										<span>{!hidden ? `Hide reply for everyone` : `Show reply for everyone`}</span>
+									</button>
+								);
+							}
+						})()}
+
+						{(() => {
+							const quoted = ownQuotedPost();
+
+							if (quoted) {
+								return (
+									<button
+										onClick={() => {
+											close();
+											openModal(() => <DetachQuoteDialog post={post} detach={!quoted.detached} />);
+										}}
+										class={/* @once */ MenuItem()}
+									>
+										<FormatQuoteIcon class={/* @once */ MenuItemIcon()} />
+										<span>{!quoted.detached ? `Detach quote` : `Reattach quote`}</span>
+									</button>
+								);
+							}
+						})()}
+
+						{isSameAuthor && (
+							<EditPostItem
+								post={post}
+								onClick={() => {
+									close();
+									openModal(() => <EditPostDialog post={post} />);
+								}}
+							/>
+						)}
+
+						{isSameAuthor && (
+							<button
+								onClick={() => {
+									close();
+									openModal(() => <InteractionSettingsDialog post={post} />);
+								}}
+								class={/* @once */ MenuItem()}
+							>
+								<LockIcon class={/* @once */ MenuItemIcon()} />
+								<span>Edit interaction settings</span>
 							</button>
 						)}
 

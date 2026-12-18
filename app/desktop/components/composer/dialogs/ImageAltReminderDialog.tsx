@@ -16,13 +16,13 @@ const ImageAltReminderDialog = (props: ImageAltReminderDialogProps) => {
 		<DialogOverlay>
 			<div class={/* @once */ DialogRoot({ size: 'sm' })}>
 				<div class={/* @once */ DialogHeader()}>
-					<h1 class={/* @once */ DialogTitle()}>Don't forget to make your image accessible</h1>
+					<h1 class={/* @once */ DialogTitle()}>Don't forget to make your post accessible</h1>
 				</div>
 
 				<div class={/* @once */ DialogBody({ padded: true, class: 'flex flex-col gap-2' })}>
 					<p class="text-sm">
-						Providing descriptions to your images makes Bluesky accessible to people with disabilities, and
-						everyone who wants more context.
+						Providing descriptions to your images and videos makes Bluesky accessible to people with
+						disabilities, and everyone who wants more context.
 					</p>
 
 					<p class="text-sm">You can turn off this reminder in Accessibility settings.</p>

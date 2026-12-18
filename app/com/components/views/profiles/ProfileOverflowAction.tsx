@@ -2,12 +2,14 @@ import { type JSX, createMemo, lazy } from 'solid-js';
 
 import { multiagent } from '~/api/globals/agent';
 import { isProfileTempMuted } from '~/api/moderation';
+import { getProfileMute } from '~/api/mutations/mute-profile';
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
 import { openModal } from '../../../globals/modals';
 import { getModerationOptions } from '../../../globals/shared';
 import BlockIcon from '../../../icons/baseline-block';
 import LaunchIcon from '../../../icons/baseline-launch';
+import PeopleIcon from '../../../icons/baseline-people';
 import PlaylistAddIcon from '../../../icons/baseline-playlist-add';
 import PoundIcon from '../../../icons/baseline-pound';
 import RepeatIcon from '../../../icons/baseline-repeat';
@@ -20,7 +22,7 @@ import VolumeOffOutlinedIcon from '../../../icons/outline-volume-off';
 import VolumeUpOutlinedIcon from '../../../icons/outline-volume-up';
 import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout } from '../../Flyout';
-import { LINK_PROFILE_FEEDS, LINK_PROFILE_LISTS, useLinking } from '../../Link';
+import { LINK_PROFILE_FEEDS, LINK_PROFILE_LISTS, LINK_PROFILE_STARTER_PACKS, useLinking } from '../../Link';
 
 const AddProfileInListDialog = lazy(() => import('../../dialogs/lists/AddProfileInListDialog'));
 const BlockConfirmDialog = lazy(() => import('../../dialogs/BlockConfirmDialog'));
@@ -47,6 +49,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 
 		const isTempMuted = () => isProfileTempMuted(getModerationOptions(profile.uid), did);
 		const isMuted = () => profile.viewer.muted.value;
+		const isMuteScoped = () => !isMuted() && getProfileMute(profile) !== 'none';
 		const isBlocked = () => profile.viewer.blocking.value;
 
 		const isRepostHidden = createMemo(() => {
@@ -98,6 +101,19 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 							</button>
 						)}
 
+						{associated.value.starterPacks > 0 && (
+							<button
+								onClick={() => {
+									close();
+									linking.navigate({ type: LINK_PROFILE_STARTER_PACKS, actor: did });
+								}}
+								class={/* @once */ MenuItem()}
+							>
+								<PeopleIcon class={/* @once */ MenuItemIcon()} />
+								<span>View starter packs</span>
+							</button>
+						)}
+
 						<hr class="mx-2 my-1 border-divider" />
 
 						<button
@@ -132,7 +148,9 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 									const Icon = !isRepostHidden() ? RepeatOffIcon : RepeatIcon;
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
-								<span>{isRepostHidden() ? `Turn on reposts` : `Turn off reposts`}</span>
+								<span>
+									{isRepostHidden() ? `Show reposts in all accounts` : `Hide reposts in all accounts`}
+								</span>
 							</button>
 						)}
 
@@ -171,7 +189,7 @@ const ProfileOverflowAction = (props: ProfileOverflowActionProps) => {
 									return <Icon class={/* @once */ MenuItemIcon()} />;
 								})()}
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">
-									{isMuted() ? `Unmute user` : `Mute user`}
+									{isMuted() ? `Unmute user` : isMuteScoped() ? `Change mute` : `Mute user`}
 								</span>
 							</button>
 						)}

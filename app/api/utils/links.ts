@@ -1,3 +1,5 @@
+import { getRecordId, getRepoId } from './misc';
+
 export const BSKY_PROFILE_URL_RE = /\/profile\/([^\/]+)$/;
 export const BSKY_POST_URL_RE = /\/profile\/([^\/]+)\/post\/([^\/]+)$/;
 export const BSKY_FEED_URL_RE = /\/profile\/([^\/]+)\/feed\/([^\/]+)$/;
@@ -38,4 +40,9 @@ export const extractAppLink = (url: string): ExtractedAppLink | null => {
 	}
 
 	return null;
+};
+
+/** Link to a starter pack in the Bluesky app */
+export const getStarterPackUrl = (uri: string) => {
+	return `https://bsky.app/starter-pack/${getRepoId(uri)}/${getRecordId(uri)}` as const;
 };

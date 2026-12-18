@@ -1,6 +1,11 @@
 import { type JSX, createMemo, lazy } from 'solid-js';
 
-import type { AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyFeedDefs } from '@atcute/bluesky';
+import type {
+	AppBskyEmbedExternal,
+	AppBskyEmbedImages,
+	AppBskyEmbedVideo,
+	AppBskyFeedDefs,
+} from '@atcute/bluesky';
 
 import { CauseLabel, ContextContentList, ContextContentMedia, getModerationUI } from '~/api/moderation';
 import { moderatePost } from '~/api/moderation/entities/post';
@@ -13,6 +18,8 @@ import { getModerationOptions } from '~/com/globals/shared';
 import { isElementAltClicked, isElementClicked } from '~/utils/interaction';
 import { formatCompact } from '~/utils/intl/number';
 import { clsx } from '~/utils/misc';
+
+import { SnippetType, detectSnippet } from '~/com/lib/snippet';
 
 import { LINK_POST, useLinking } from '~/com/components/Link';
 import { asGalleryView, galleryToImages } from '~/com/components/embeds/gallery';
@@ -40,8 +47,9 @@ const GalleryItem = (props: GalleryItemProps) => {
 
 		const image = getPostImage(embed);
 		const video = getPostVideo(embed);
+		const gif = !image && !video ? getPostGif(embed) : undefined;
 
-		if ((!image && !video) || (image && video)) {
+		if ((!image && !video && !gif) || (image && video)) {
 			return null;
 		}
 
@@ -55,7 +63,8 @@ const GalleryItem = (props: GalleryItemProps) => {
 		});
 		const shouldBlur = () => blurs().length > 0;
 
-		const thumb = image ? image.images[0].thumb : video!.thumbnail;
+		// A GIF's own address is an image too, for when it has no thumbnail
+		const thumb = image ? image.images[0].thumb : video ? video.thumbnail : (gif!.thumb ?? gif!.uri);
 		const multiple = image ? image.images.length > 1 : false;
 
 		const handleClick = (ev: MouseEvent | KeyboardEvent) => {
@@ -102,6 +111,7 @@ const GalleryItem = (props: GalleryItemProps) => {
 				<div class="absolute left-0 right-0 top-0 m-2 flex items-center justify-end gap-2 text-lg">
 					{shouldBlur() && <VisibilityIcon class="drop-shadow" />}
 					{video && <VideocamIcon class="drop-shadow" />}
+					{gif && <span class="text-xs font-bold drop-shadow">GIF</span>}
 					{multiple && <CheckboxMultipleBlankIcon class="drop-shadow" />}
 				</div>
 			</div>
@@ -137,6 +147,20 @@ const getPostVideo = (embed: AppBskyFeedDefs.PostView['embed']): AppBskyEmbedVid
 
 		if (embed.$type === 'app.bsky.embed.recordWithMedia#view') {
 			return getPostVideo(embed.media);
+		}
+	}
+};
+
+const getPostGif = (
+	embed: AppBskyFeedDefs.PostView['embed'],
+): AppBskyEmbedExternal.ViewExternal | undefined => {
+	if (embed) {
+		if (embed.$type === 'app.bsky.embed.external#view') {
+			return detectSnippet(embed.external).t === SnippetType.BLUESKY_GIF ? embed.external : undefined;
+		}
+
+		if (embed.$type === 'app.bsky.embed.recordWithMedia#view') {
+			return getPostGif(embed.media);
 		}
 	}
 };

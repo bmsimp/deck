@@ -20,7 +20,7 @@ import AddIcon from '~/com/icons/baseline-add';
 
 import DefaultListAvatar from '~/com/assets/default-list-avatar.svg?url';
 
-import { type CustomListPaneConfig, PANE_TYPE_LIST } from '../../../globals/panes';
+import { createListPane } from '../../../lib/settings/pane-presets';
 
 import type { PaneCreatorProps } from './types';
 
@@ -151,13 +151,7 @@ const CustomListPaneCreator = (props: PaneCreatorProps) => {
 						<VirtualContainer estimateHeight={88}>
 							<button
 								onClick={() => {
-									props.onAdd<CustomListPaneConfig>({
-										type: PANE_TYPE_LIST,
-										list: { uri: list.uri, name: list.name },
-										showReplies: true,
-										showQuotes: true,
-										infoVisible: true,
-									});
+									props.onAdd(createListPane(list));
 								}}
 								class={listItem}
 							>

@@ -1,12 +1,11 @@
 import { For, Match, Switch, createEffect, createSignal, untrack } from 'solid-js';
 
-import type { ChatBskyConvoDefs } from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 
 import { scrollObserver } from '~/utils/intersection-observer';
 import { ifIntersect } from '~/utils/refs';
 
-import { EntryType } from '~/desktop/lib/messages/channel';
+import { type ChannelEvent, EntryType, isSystemMessage } from '~/desktop/lib/messages/channel';
 
 import CircularProgress from '~/com/components/CircularProgress';
 
@@ -15,6 +14,7 @@ import { useChatPane } from '../contexts/chat';
 
 import MessageDivider from './MessageDivider';
 import MessageItem from './MessageItem';
+import SystemMessage from './SystemMessage';
 
 function debug(msg: string) {
 	if (import.meta.env.DEV) {
@@ -90,7 +90,7 @@ const ChannelMessages = (props: ChannelMessagesProps) => {
 		});
 	});
 
-	createEffect((prev: ChatBskyConvoDefs.MessageView | undefined) => {
+	createEffect((prev: ChannelEvent | undefined) => {
 		const messages = channel.messages();
 		const last = messages[messages.length - 1];
 
@@ -104,7 +104,7 @@ const ChannelMessages = (props: ChannelMessagesProps) => {
 			// New message!
 			latestId = last.id;
 
-			const ours = last.sender.did === did;
+			const ours = !isSystemMessage(last) && last.sender.did === did;
 
 			if (initialMount) {
 				// This is the initial mount, only mark as read when it's certain
@@ -137,7 +137,7 @@ const ChannelMessages = (props: ChannelMessagesProps) => {
 		return last;
 	});
 
-	createEffect((prev: ChatBskyConvoDefs.MessageView | undefined) => {
+	createEffect((prev: ChannelEvent | undefined) => {
 		const messages = channel.messages();
 		const first = messages[0];
 
@@ -190,8 +190,17 @@ const ChannelMessages = (props: ChannelMessagesProps) => {
 
 						if (type === EntryType.MESSAGE) {
 							return (
-								<MessageItem convo={convo} item={/* @once */ entry.message} tail={/* @once */ entry.tail} />
+								<MessageItem
+									convo={convo}
+									item={/* @once */ entry.message}
+									head={/* @once */ entry.head}
+									tail={/* @once */ entry.tail}
+								/>
 							);
+						}
+
+						if (type === EntryType.SYSTEM) {
+							return <SystemMessage item={/* @once */ entry.message} />;
 						}
 
 						if (type === EntryType.DIVIDER) {

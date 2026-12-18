@@ -1,16 +1,25 @@
-// Cloudflare Worker that serves the built app as static assets (no Worker
-// script). Deployed by Workers Builds; see docs/handoff/cloudflare-worker.md.
+// Cloudflare Worker that serves the built app as static assets, with a small
+// script for two OAuth paths. Deployed by Workers Builds; see
+// docs/handoff/cloudflare-worker.md.
 // Schema: https://developers.cloudflare.com/workers/wrangler/configuration/
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	// Must match the Worker name in the Cloudflare dashboard, or Workers Builds fails.
 	"name": "deck",
+	// Makes the live site a confidential OAuth client (docs/adr/0003-confidential-oauth-client.md).
+	"main": "./worker/index.ts",
 	"compatibility_date": "2026-12-15",
 	"assets": {
 		"directory": "./desktop/dist",
 		// The app routes with history.pushState, so unknown paths get index.html (200).
 		"not_found_handling": "single-page-application",
+		// The script runs for these paths only, the ones in `worker/oauth-client.ts`.
+		// Every other request is served from the static files, as before.
+		"run_worker_first": ["/oauth/jwks.json", "/oauth/client-assertion"],
 	},
+	// The OAuth signing key, an ES256 private JWK. A deploy fails without it, and
+	// the old version stays live. See docs/handoff/cloudflare-worker.md.
+	"secrets": { "required": ["OAUTH_PRIVATE_KEY"] },
 	// Created (with DNS record and certificate) by `wrangler deploy`.
 	"routes": [{ "pattern": "deck.rhinoautomator.com", "custom_domain": true }],
 	// Production traffic only on the custom domain. Previews (non-production
@@ -20,8 +29,10 @@
 	"workers_dev": false,
 	"preview_urls": true,
 	// Settings for `wrangler preview`. Required by Worker Previews, and empty
-	// because the app has no bindings or vars; previews don't inherit top-level
-	// settings, but assets are part of the uploaded build.
+	// because previews have no bindings or vars, and no signing key: they are
+	// public OAuth clients, or can't sign in at all. Previews don't inherit
+	// top-level settings (including `secrets`), but assets are part of the
+	// uploaded build.
 	// https://developers.cloudflare.com/workers/previews/configuration/
 	"previews": {},
 }

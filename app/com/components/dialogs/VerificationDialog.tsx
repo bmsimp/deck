@@ -11,6 +11,7 @@ import {
 
 import { formatAbsDate } from '~/utils/intl/time';
 
+import LiveRing from '~/com/components/LiveRing';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
 
 import { closeModal } from '../../globals/modals';
@@ -94,7 +95,7 @@ const VerificationIssuer = (props: VerificationIssuerProps) => {
 
 	return (
 		<div class="flex items-center gap-3 px-4 py-2">
-			<div class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+			<div class="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 				<ProfileAvatar
 					uid={props.uid}
 					did={props.verification.issuer}
@@ -102,6 +103,7 @@ const VerificationIssuer = (props: VerificationIssuerProps) => {
 					labels={query.data?.labels.value}
 					class="h-full w-full object-cover"
 				/>
+				<LiveRing uid={props.uid} did={props.verification.issuer} status={query.data?.status.value} label />
 			</div>
 
 			<div class="min-w-0 grow text-sm">

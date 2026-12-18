@@ -12,7 +12,7 @@ type ProfileViewer = AppBskyActorDefs.ViewerState;
 type ProfileAssociated = Required<
 	Pick<
 		$type.omit<AppBskyActorDefs.ProfileAssociated>,
-		'feedgens' | 'labeler' | 'lists' | 'chat' | 'starterPacks'
+		'feedgens' | 'labeler' | 'lists' | 'chat' | 'starterPacks' | 'activitySubscription'
 	>
 >;
 
@@ -45,12 +45,17 @@ export class SignalizedProfile {
 	readonly associated: Signal<ProfileAssociated>;
 	readonly labels: Signal<NonNullable<ProfileDetailed['labels']>>;
 	readonly verification: Signal<ProfileDetailed['verification']>;
+	readonly status: Signal<ProfileDetailed['status']>;
 	readonly links: Signal<NonNullable<ProfileDetailed['links']>>;
 
 	readonly viewer: {
 		readonly muted: Signal<ProfileViewer['muted']>;
 		// @todo: perhaps change this to reference SignalizedList?
 		readonly mutedByList: Signal<ProfileViewer['mutedByList']>;
+		/** Only someone's reposts are muted. False while `muted` is true */
+		readonly mutedOnlyReposts: Signal<ProfileViewer['mutedOnlyReposts']>;
+		/** Only someone's quote posts are muted. False while `muted` is true */
+		readonly mutedOnlyQuoteposts: Signal<ProfileViewer['mutedOnlyQuoteposts']>;
 		readonly blockedBy: Signal<ProfileViewer['blockedBy']>;
 		readonly blocking: Signal<ProfileViewer['blocking']>;
 		// @todo: perhaps change this to reference SignalizedList?
@@ -58,6 +63,8 @@ export class SignalizedProfile {
 		readonly following: Signal<ProfileViewer['following']>;
 		readonly followedBy: Signal<ProfileViewer['followedBy']>;
 		readonly knownFollowers: Signal<KnownFollowers | null | undefined>;
+		/** Only known once a detailed view or the list of subscriptions has been loaded */
+		readonly activitySubscription: Signal<ProfileViewer['activitySubscription']>;
 	};
 
 	constructor(uid: Did, profile: Profile | ProfileBasic | ProfileDetailed, key?: number) {
@@ -80,11 +87,14 @@ export class SignalizedProfile {
 		this.associated = signal(getAssociated(profile.associated), EQUALS_DEQUAL);
 		this.labels = signal(profile.labels || [], EQUALS_DEQUAL);
 		this.verification = signal(profile.verification, EQUALS_DEQUAL);
+		this.status = signal(profile.status, EQUALS_DEQUAL);
 		this.links = signal((isDetailed && profile.links) || [], EQUALS_DEQUAL);
 
 		this.viewer = {
 			muted: signal(profile.viewer?.muted),
 			mutedByList: signal(profile.viewer?.mutedByList),
+			mutedOnlyReposts: signal(profile.viewer?.mutedOnlyReposts),
+			mutedOnlyQuoteposts: signal(profile.viewer?.mutedOnlyQuoteposts),
 			blockedBy: signal(profile.viewer?.blockedBy),
 			blocking: signal(profile.viewer?.blocking),
 			blockingByList: signal(profile.viewer?.blockingByList),
@@ -94,6 +104,7 @@ export class SignalizedProfile {
 				isDetailed ? profile.viewer?.knownFollowers || null : undefined,
 				EQUALS_DEQUAL,
 			),
+			activitySubscription: signal(profile.viewer?.activitySubscription, EQUALS_DEQUAL),
 		};
 	}
 }
@@ -129,14 +140,22 @@ export const mergeProfile = (uid: Did, profile: Profile | ProfileBasic | Profile
 		val.avatar.value = profile.avatar;
 		val.labels.value = profile.labels || [];
 		val.verification.value = profile.verification;
+		val.status.value = profile.status;
 
 		val.viewer.muted.value = profile.viewer?.muted;
 		val.viewer.mutedByList.value = profile.viewer?.mutedByList;
+		val.viewer.mutedOnlyReposts.value = profile.viewer?.mutedOnlyReposts;
+		val.viewer.mutedOnlyQuoteposts.value = profile.viewer?.mutedOnlyQuoteposts;
 		val.viewer.blockedBy.value = profile.viewer?.blockedBy;
 		val.viewer.blocking.value = profile.viewer?.blocking;
 		val.viewer.blockingByList.value = profile.viewer?.blockingByList;
 		val.viewer.following.value = profile.viewer?.following;
 		val.viewer.followedBy.value = profile.viewer?.followedBy;
+
+		// Other views leave it out, even when there is a subscription
+		if ('postsCount' in profile || profile.viewer?.activitySubscription) {
+			val.viewer.activitySubscription.value = profile.viewer?.activitySubscription;
+		}
 
 		if ('description' in profile) {
 			val.description.value = profile.description;
@@ -162,6 +181,10 @@ const DEFAULT_CHAT_ASSOCIATION: AppBskyActorDefs.ProfileAssociatedChat = {
 	allowIncoming: 'following',
 };
 
+const DEFAULT_ACTIVITY_SUBSCRIPTION_ASSOCIATION: AppBskyActorDefs.ProfileAssociatedActivitySubscription = {
+	allowSubscriptions: 'followers',
+};
+
 const getAssociated = (o: AppBskyActorDefs.ProfileAssociated | undefined): ProfileAssociated => {
 	const {
 		feedgens = 0,
@@ -169,9 +192,10 @@ const getAssociated = (o: AppBskyActorDefs.ProfileAssociated | undefined): Profi
 		lists = 0,
 		chat = DEFAULT_CHAT_ASSOCIATION,
 		starterPacks = 0,
+		activitySubscription = DEFAULT_ACTIVITY_SUBSCRIPTION_ASSOCIATION,
 	} = o || {};
 
-	return { feedgens, labeler, lists, chat, starterPacks };
+	return { feedgens, labeler, lists, chat, starterPacks, activitySubscription };
 };
 
 const mergeAssociatedBasic = (

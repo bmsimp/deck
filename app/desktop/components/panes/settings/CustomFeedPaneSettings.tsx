@@ -18,11 +18,23 @@ const CustomFeedPaneSettings = () => {
 					<span>Show replies</span>
 					<Checkbox
 						ref={modelChecked(
-							() => pane.showReplies,
+							() => pane.showReplies !== false,
 							(next) => (pane.showReplies = next),
 						)}
 					/>
 				</label>
+
+				<fieldset disabled={pane.showReplies === false} class="disabled:opacity-50">
+					<label class="flex items-center justify-between gap-2">
+						<span>Show followed replies only</span>
+						<Checkbox
+							ref={modelChecked(
+								() => pane.showReplies === 'follows',
+								(next) => (pane.showReplies = next ? 'follows' : true),
+							)}
+						/>
+					</label>
+				</fieldset>
 
 				<label class="flex items-center justify-between gap-2">
 					<span>Show quotes</span>

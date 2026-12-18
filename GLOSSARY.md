@@ -14,6 +14,41 @@ _Avoid_: Server settings, synced settings, global preferences
 The settings kept only in this browser and shared by every signed-in account.
 _Avoid_: Local preferences, global settings
 
+### Columns
+
+**Post type filter**:
+A column's choice to show only posts with photos, videos, links or quotes. It belongs to one column.
+_Avoid_: Content filter, media filter
+
+**Grid view**:
+A column shown as thumbnails of its photos and videos instead of full posts.
+_Avoid_: Gallery mode (a gallery is a post with many images)
+
+### People
+
+**Starter pack**:
+A named set of people, with up to three feeds, that its creator shares so others can follow them all at once.
+_Avoid_: Starter list, follow pack
+
+### Feeds
+
+**Saved feed**:
+A feed, list or the Following timeline that one account keeps in its Bluesky preferences. It isn't a column until it's added to a deck.
+
+**Pinned feed**:
+A saved feed that the account shows as a tab in the official app.
+_Avoid_: Favorite feed
+
+### Posts
+
+**Edit history**:
+The versions of a post that Bluesky accepted, from the original to the current one.
+_Avoid_: Version history, revisions
+
+**Edit window**:
+The five minutes after a post is published during which Bluesky accepts one edit to it.
+_Avoid_: Grace period
+
 ### Composing
 
 **Hidden tag**:
@@ -22,6 +57,24 @@ A hashtag attached to a post without appearing in its text. A post can have up t
 **Hashtag group**:
 A named set of hidden tags that can be added to a post at once. It is a device setting.
 _Avoid_: Tag preset, tag list
+
+**Interaction settings**:
+Who can reply to a thread, and whether its posts can be quoted. Each account has its own defaults for new posts, which are an account preference.
+_Avoid_: Reply gate, threadgate, postgate (except for the records themselves)
+
+**Hidden reply**:
+A reply that the thread's author has collapsed for everyone. Anyone can still open it.
+
+**Detached quote**:
+A quote post that the quoted author has removed their post from.
+
+**Synced draft**:
+A draft stored on Bluesky for one account, available in the other apps that account uses.
+_Avoid_: Server draft, cloud draft
+
+**Device draft**:
+A draft kept only in this browser.
+_Avoid_: Local draft
 
 ### Moderation
 
@@ -46,3 +99,7 @@ _Avoid_: Temporary mute
 
 **Hidden reposter**:
 Someone whose reposts, but not their own posts, are hidden in every account's timelines. It is a device setting.
+
+**Scoped mute**:
+A mute that hides only someone's reposts, only their quote posts, or both, for one account. Bluesky stores it, so it also applies in other Bluesky apps.
+_Avoid_: Partial mute, hidden reposter

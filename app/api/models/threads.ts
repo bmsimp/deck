@@ -114,6 +114,14 @@ export interface OverflowThreadItem extends BaseThreadItem {
 
 export type ThreadItem = PostThreadItem | BlockedThreadItem | OverflowThreadItem;
 
+/** Takes the place of a reply that the thread's author has hidden, and of everything below it. */
+export interface HiddenThreadItem extends BaseThreadItem {
+	type: 'hidden';
+	item: SignalizedPost;
+}
+
+export type DisplayedThreadItem = ThreadItem | HiddenThreadItem;
+
 export interface AncestorOverflowItem {
 	$type: 'overflow';
 	uri: string;
@@ -240,6 +248,33 @@ export const createThreadData = (uid: Did, data: Thread, maxDepth: number, maxHe
 		maxHeight: maxHeight,
 		maxDepth: maxDepth,
 	};
+};
+
+/** Items have to be in the order that {@link createThreadData} puts them in. */
+export const collapseHiddenReplies = (
+	items: ThreadItem[],
+	isCollapsed: (post: SignalizedPost) => boolean,
+): DisplayedThreadItem[] => {
+	const result: DisplayedThreadItem[] = [];
+
+	/** Depth of the reply that we're leaving out the children of */
+	let collapsedDepth = Infinity;
+
+	for (const x of items) {
+		if (x.depth > collapsedDepth) {
+			continue;
+		}
+
+		if (x.type === 'post' && isCollapsed(x.item)) {
+			collapsedDepth = x.depth;
+			result.push({ type: 'hidden', item: x.item, parentUri: x.parentUri, depth: x.depth, lines: x.lines });
+		} else {
+			collapsedDepth = Infinity;
+			result.push(x);
+		}
+	}
+
+	return result;
 };
 
 const push = <T>(target: T[], source: T[]) => {

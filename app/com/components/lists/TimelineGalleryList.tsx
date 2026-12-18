@@ -16,12 +16,15 @@ import { getQueryErrorInfo, resetInfiniteData } from '~/api/utils/query';
 import { getTimelineQueryMeta } from '../../globals/shared';
 import { loadMoreBtn, loadNewBtn } from '../../primitives/interactive';
 import CircularProgress from '../CircularProgress';
+import LimitedPageLoader from '../LimitedPageLoader';
 import GalleryItem from '../items/GalleryItem';
 import GenericErrorView from '../views/GenericErrorView';
 
 export interface TimelineGalleryListProps {
 	uid: Did;
 	params: TimelineParams;
+	/** Load more while scrolling, a few pages at a time, instead of with a button */
+	loadOnScroll?: boolean;
 }
 
 const TimelineGalleryList = (props: TimelineGalleryListProps) => {
@@ -30,6 +33,8 @@ const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 	const timeline = createInfiniteQuery(() => ({
 		queryKey: getTimelineKey(props.uid, props.params),
 		queryFn: getTimeline,
+		// Columns keep what they've loaded until they're refreshed, as they do as a list
+		staleTime: props.loadOnScroll ? Infinity : undefined,
 		getNextPageParam: (last) => last.cursor,
 		initialPageParam: undefined,
 		meta: {
@@ -95,7 +100,7 @@ const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 						}}
 						class={loadNewBtn}
 					>
-						Show new posts
+						{props.loadOnScroll ? 'Show new items' : 'Show new posts'}
 					</button>
 				</Match>
 			</Switch>
@@ -113,6 +118,17 @@ const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 			</div>
 
 			<Switch>
+				<Match when={props.loadOnScroll && timeline.isRefetching}>{null}</Match>
+
+				<Match when={props.loadOnScroll && !timeline.error && (timeline.hasNextPage || timeline.isLoading)}>
+					<LimitedPageLoader
+						pages={timeline.data?.pages.length ?? 0}
+						hasNextPage={timeline.hasNextPage}
+						isFetching={timeline.isFetchingNextPage || timeline.isLoading}
+						onLoad={() => timeline.fetchNextPage()}
+					/>
+				</Match>
+
 				<Match when={timeline.isFetchingNextPage || timeline.isLoading}>
 					<div class="grid h-13 shrink-0 place-items-center">
 						<CircularProgress />

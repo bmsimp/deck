@@ -10,6 +10,7 @@ import { clsx } from '~/utils/misc';
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
+import LiveRing from '../LiveRing';
 import ProfileFollowButton from '../ProfileFollowButton';
 import VerificationBadge from '../VerificationBadge';
 
@@ -57,7 +58,7 @@ export const ProfileItem = (props: ProfileItemProps) => {
 	return (
 		<button disabled={props.disabled} onClick={onClick && handleClick} class={profileItem}>
 			<div class="relative shrink-0">
-				<div class="h-10 w-10 overflow-hidden rounded-full">
+				<div class="relative h-10 w-10 overflow-hidden rounded-full">
 					<img
 						src={profile().avatar.value || DefaultAvatar}
 						class={clsx([
@@ -65,6 +66,7 @@ export const ProfileItem = (props: ProfileItemProps) => {
 							profile().avatar.value && shouldBlurAvatar() && `blur`,
 						])}
 					/>
+					<LiveRing uid={profile().uid} did={profile().did} status={profile().status.value} label />
 				</div>
 			</div>
 

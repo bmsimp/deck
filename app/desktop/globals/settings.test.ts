@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { PaneConfig } from './panes';
+
 const PREF_KEY = 'rantai_prefs';
 
 let stored: Record<string, string>;
@@ -140,5 +142,28 @@ describe('preferences', () => {
 		};
 
 		expect(await loadPreferences(saved)).toEqual(saved);
+	});
+});
+
+describe('addPane', () => {
+	const addTo = async (pane: object) => {
+		vi.resetModules();
+		const { addPane } = await import('./settings');
+		const deck = { id: '3lbqo3zjxck2a', name: 'Main', emoji: '🦋', panes: [] };
+
+		addPane(deck, pane as any);
+		return deck.panes[0] as PaneConfig;
+	};
+
+	it('saves the title that a new column comes with', async () => {
+		const pane = await addTo({ type: 'notifications', uid: 'did:plc:alice', title: 'Mentions', mask: 3 });
+
+		expect(pane).toMatchObject({ title: 'Mentions', mask: 3 });
+	});
+
+	it('leaves other new columns with their normal title', async () => {
+		const pane = await addTo({ type: 'bookmarks', uid: 'did:plc:alice' });
+
+		expect(pane.title).toBe(null);
 	});
 });
