@@ -10,7 +10,7 @@ import { mergePost } from '~/api/stores/posts';
 
 import { LinkingContext } from '~/com/components/Link';
 import Embed from '~/com/components/embeds/Embed';
-import { RECORD_VARIANTS, recordVariant, setRecordVariant } from '~/com/components/embeds/prototype/record-variant';
+import { NESTED_MODES, RECORD_VARIANTS, nestedMode, recordVariant, setNestedMode, setRecordVariant } from '~/com/components/embeds/prototype/record-variant';
 
 const API = 'https://public.api.bsky.app/xrpc';
 
@@ -219,6 +219,13 @@ const RecordSwitcher = () => {
 				</b>
 				<button onClick={() => go(1)} title="Next (Alt+→)">
 					▶
+				</button>
+				<button
+					class="rounded-full border border-black px-2 py-0.5"
+					title="Where the 'Quoting @handle' line shows"
+					onClick={() => setNestedMode(NESTED_MODES[(NESTED_MODES.indexOf(nestedMode()) + 1) % NESTED_MODES.length])}
+				>
+					nested: {nestedMode()}
 				</button>
 				<button class="rounded-full bg-black px-2 py-0.5 text-white" onClick={() => setSheet(!sheet())}>
 					{sheet() ? 'Back to deck' : 'Specimens'}

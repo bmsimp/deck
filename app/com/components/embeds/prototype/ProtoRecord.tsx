@@ -38,7 +38,7 @@ import ContentWarning from '../../moderation/ContentWarning';
 import { asGalleryView, galleryToImages } from '../gallery';
 
 import { ProtoImages, ProtoLink, ProtoVideo, type ProtoMode } from './ProtoMedia';
-import { recordVariant } from './record-variant';
+import { nestedMode, recordVariant } from './record-variant';
 
 import './proto-records.css';
 
@@ -59,8 +59,10 @@ export const ProtoRecord = (props: { uid: Did; view: View }) => {
 	}) as unknown as JSX.Element;
 };
 
-const renderRecord = (uid: Did, view: View, mode: Mode): JSX.Element => {
+const renderRecord = (uid: Did, view: View, layout: Mode): JSX.Element => {
 	const type = view.$type;
+	// Decided: placeholders use C's specific wording and icons in every width (in D)
+	const mode: Mode = recordVariant() === 'D' ? 'compact' : layout;
 
 	if (type === 'app.bsky.embed.record#viewNotFound') {
 		const kind = kindOf(view.uri);
@@ -98,13 +100,13 @@ const renderRecord = (uid: Did, view: View, mode: Mode): JSX.Element => {
 		);
 	}
 	if (type === 'app.bsky.embed.record#viewRecord') {
-		return <Quote uid={uid} record={view} mode={mode} />;
+		return <Quote uid={uid} record={view} mode={layout} />;
 	}
 	if (type === 'app.bsky.feed.defs#generatorView') {
 		return (
 			<Link to={{ type: LINK_FEED, actor: view.creator.did, rkey: getRecordId(view.uri) }} class="pr-link">
 				<RowCard
-					mode={mode}
+					mode={layout}
 					avatar={view.avatar || DefaultFeedAvatar}
 					title={view.displayName}
 					byline={`Feed by @${view.creator.handle}`}
@@ -117,16 +119,16 @@ const renderRecord = (uid: Did, view: View, mode: Mode): JSX.Element => {
 		return (
 			<Link to={{ type: LINK_LIST, actor: view.creator.did, rkey: getRecordId(view.uri) }} class="pr-link">
 				<RowCard
-					mode={mode}
+					mode={layout}
 					avatar={view.avatar || DefaultListAvatar}
 					title={view.name}
-					byline={mode === 'bsky' ? `${purpose} by @${view.creator.handle}` : `${renderListPurpose(view.purpose)} by @${view.creator.handle}`}
+					byline={layout === 'bsky' ? `${purpose} by @${view.creator.handle}` : `${renderListPurpose(view.purpose)} by @${view.creator.handle}`}
 				/>
 			</Link>
 		);
 	}
 	if (type === 'app.bsky.graph.defs#starterPackViewBasic') {
-		return <StarterPack view={view} mode={mode} />;
+		return <StarterPack view={view} mode={layout} />;
 	}
 
 	return <Placeholder mode={mode} icon="info" label="Unsupported record" />;
@@ -301,7 +303,8 @@ const Quote = (props: { uid: Did; record: AppBskyEmbedRecord.ViewRecord; mode: M
 
 	const nestedLine = () => {
 		const n = media.nested;
-		if (!n) return null;
+		const m = nestedMode();
+		if (!n || m === 'never' || (m === 'narrow' && props.mode === 'bsky')) return null;
 		const who = n.$type === 'app.bsky.embed.record#viewRecord' ? `@${n.author.handle}` : 'a post';
 		return (
 			<p class="pr-q-nested">
@@ -328,6 +331,7 @@ const Quote = (props: { uid: Did; record: AppBskyEmbedRecord.ViewRecord; mode: M
 								</div>
 							</ContentWarning>
 						)}
+						{nestedLine as unknown as JSX.Element}
 					</div>
 				</Link>
 			</ContentWarning>
@@ -383,7 +387,7 @@ const Quote = (props: { uid: Did; record: AppBskyEmbedRecord.ViewRecord; mode: M
 							<ProtoLink link={media.link} mode="compact" />
 						</div>
 					)}
-					{nestedLine()}
+					{nestedLine as unknown as JSX.Element}
 				</div>
 			</Link>
 		</ContentWarning>
