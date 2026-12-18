@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import type { Did } from '@atcute/lexicons';
 
@@ -48,8 +48,16 @@ let sent: SentRequest[];
 /** Requests to the Worker for an assertion. */
 let assertionRequests: number;
 let workerEnv: { OAUTH_PRIVATE_KEY?: string };
+/** The browser's redirect to the authorization page. */
+let assign: Mock<(url: URL) => void>;
 
 const sentTo = (endpoint: string) => sent.filter((req) => req.url === `${ISSUER}/oauth/${endpoint}`);
+
+/**
+ * Waits until the sign-in redirects, so it doesn't outlive the test. The redirect comes after the
+ * request for an assertion and a 200 ms pause, hence more time than the default second.
+ */
+const waitForRedirect = () => vi.waitFor(() => expect(assign).toHaveBeenCalledOnce(), { timeout: 3000 });
 
 const serverMetadata = {
 	issuer: ISSUER,
@@ -121,7 +129,8 @@ const handle = async (request: Request): Promise<Response> => {
 const stubBrowser = () => {
 	const stored: Record<string, string> = {};
 
-	vi.stubGlobal('window', { addEventListener: () => {}, location: { assign: () => {} } });
+	assign = vi.fn();
+	vi.stubGlobal('window', { addEventListener: () => {}, location: { assign } });
 	vi.stubGlobal('addEventListener', () => {});
 	vi.stubGlobal('localStorage', {
 		getItem: (key: string) => stored[key] ?? null,
@@ -222,7 +231,8 @@ describe('signing in', () => {
 		const { startOAuthLogin } = await loadApp(true);
 
 		void startOAuthLogin({ target: { type: 'pds', serviceUrl: PDS } });
-		await vi.waitFor(() => expect(sentTo('par')).toHaveLength(1));
+		await waitForRedirect();
+		expect(sentTo('par')).toHaveLength(1);
 
 		const [par] = sentTo('par');
 		expect(par.body.get('client_id')).toBe(CLIENT_ID);
@@ -242,7 +252,8 @@ describe('signing in', () => {
 		const { startOAuthLogin } = await loadApp(false);
 
 		void startOAuthLogin({ target: { type: 'pds', serviceUrl: PDS } });
-		await vi.waitFor(() => expect(sentTo('par')).toHaveLength(1));
+		await waitForRedirect();
+		expect(sentTo('par')).toHaveLength(1);
 
 		expect(sentTo('par')[0].body.has('client_assertion')).toBe(false);
 		expect(assertionRequests).toBe(0);
