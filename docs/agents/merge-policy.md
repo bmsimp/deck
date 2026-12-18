@@ -45,4 +45,4 @@ Leave the PR open for Brian if it touches any of these:
 
 An agent may merge one of these only when Brian asks for that specific PR to be merged.
 
-Branch protection requires `ci` on both branches. It can't tell an agent from Brian, because both use the same GitHub account, so the rest of this policy rests on agents following it.
+Branch protection requires `ci` on both branches. `trunk` also requires `trunk-source`, which fails any PR whose source branch isn't `dev` or `hotfix/*`. It can't tell an agent from Brian, because both use the same GitHub account, so the rest of this policy rests on agents following it.

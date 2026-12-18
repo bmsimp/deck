@@ -1,0 +1,40 @@
+name: Trunk source
+
+# Only releases (from `dev`) and hotfixes (from `hotfix/*`) may merge into
+# `trunk`, which deploys the live site. See docs/agents/release.md.
+#
+# This is its own workflow, not a step in CI, so it can rerun on `edited`
+# (a PR retargeted to `trunk`) without rerunning the whole build.
+
+on:
+  pull_request:
+    branches: [trunk]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  trunk-source:
+    # Branch protection on `trunk` requires this check by name; keep it stable.
+    name: trunk-source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the PR's source branch
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "::error::PRs into trunk must come from a branch in $REPO, not $HEAD_REPO."
+            exit 1
+          fi
+          case "$HEAD_REF" in
+            dev|hotfix/*)
+              echo "OK: $HEAD_REF may merge into trunk."
+              ;;
+            *)
+              echo "::error::trunk only takes releases from 'dev' and hotfixes from 'hotfix/*', not '$HEAD_REF'. Target dev instead, or see docs/agents/release.md."
+              exit 1
+              ;;
+          esac
