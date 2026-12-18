@@ -1,3 +1,4 @@
+import PlusIcon from 'lucide-solid/icons/plus';
 import { For, Match, Switch, createSignal, lazy } from 'solid-js';
 
 import type { AppBskyGraphDefs } from '@atcute/bluesky';
@@ -15,8 +16,6 @@ import { Interactive, loadMoreBtn } from '~/com/primitives/interactive';
 import CircularProgress from '~/com/components/CircularProgress';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
 import FilterBar from '~/com/components/inputs/FilterBar';
-
-import AddIcon from '~/com/icons/baseline-add';
 
 import DefaultListAvatar from '~/com/assets/default-list-avatar.svg?url';
 
@@ -139,7 +138,7 @@ const CustomListPaneCreator = (props: PaneCreatorProps) => {
 									})
 								}
 							>
-								<AddIcon class="text-lg" />
+								<PlusIcon class="text-lg" />
 								<span>Create user list</span>
 							</button>
 						);

@@ -1,3 +1,4 @@
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
 import { createMemo } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -6,8 +7,6 @@ import { createQuery } from '@mary/solid-query';
 import { getInitialPostThread, getPostThread, getPostThreadKey } from '~/api/queries/get-post-thread';
 
 import { IconButton } from '~/com/primitives/icon-button';
-
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
 
 import { SpecificPaneSize } from '../../../globals/panes';
 import { addPane, preferences } from '../../../globals/settings';
@@ -66,7 +65,7 @@ const ThreadPaneDialog = (props: ThreadPaneDialogProps) => {
 						}}
 						class={/* @once */ IconButton({ edge: 'right' })}
 					>
-						<TableColumnRightAddIcon />
+						<Columns2PlusRightIcon />
 					</button>
 				)}
 			</PaneDialogHeader>

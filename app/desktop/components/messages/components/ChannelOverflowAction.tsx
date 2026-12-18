@@ -1,3 +1,7 @@
+import BanIcon from 'lucide-solid/icons/ban';
+import DoorOpenIcon from 'lucide-solid/icons/door-open';
+import Volume2Icon from 'lucide-solid/icons/volume-2';
+import VolumeXIcon from 'lucide-solid/icons/volume-x';
 import { type JSX, Show, lazy } from 'solid-js';
 
 import { ok } from '@atcute/client';
@@ -11,11 +15,6 @@ import { leaveConvo } from '~/desktop/lib/messages/requests';
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout } from '~/com/components/Flyout';
-
-import BlockIcon from '~/com/icons/baseline-block';
-import DoorOpenOutlinedIcon from '~/com/icons/outline-door-open';
-import VolumeOffOutlinedIcon from '~/com/icons/outline-volume-off';
-import VolumeUpOutlinedIcon from '~/com/icons/outline-volume-up';
 
 import { useChatPane } from '../contexts/chat';
 
@@ -72,7 +71,7 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 						class={/* @once */ MenuItem()}
 					>
 						{(() => {
-							const Icon = !isMuted() ? VolumeOffOutlinedIcon : VolumeUpOutlinedIcon;
+							const Icon = !isMuted() ? VolumeXIcon : Volume2Icon;
 							return <Icon class={/* @once */ MenuItemIcon()} />;
 						})()}
 						<span>{!isMuted() ? `Mute conversation` : `Unmute conversation`}</span>
@@ -99,7 +98,7 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 									}}
 									class={/* @once */ MenuItem()}
 								>
-									<BlockIcon class={/* @once */ MenuItemIcon()} />
+									<BanIcon class={/* @once */ MenuItemIcon()} />
 									<span class="overflow-hidden text-ellipsis whitespace-nowrap">
 										{isBlocked() ? `Unblock user` : `Block user`}
 									</span>
@@ -136,7 +135,7 @@ const ChannelOverflowAction = (props: ChannelOverflowAction) => {
 						}}
 						class={/* @once */ MenuItem()}
 					>
-						<DoorOpenOutlinedIcon class={/* @once */ MenuItemIcon()} />
+						<DoorOpenIcon class={/* @once */ MenuItemIcon()} />
 						<span>{convo.isGroup ? `Leave this group` : `Leave this conversation`}</span>
 					</button>
 				</div>

@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { batch, createEffect, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
@@ -20,7 +21,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import DefaultLabelerAvatar from '../../assets/default-labeler-avatar.svg?url';
 import { closeModal, useModalState } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
-import ArrowLeftIcon from '../../icons/baseline-arrow-left';
 import { Button } from '../../primitives/button';
 import { DialogActions, DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../primitives/dialog';
 import { ListBox, ListBoxItem, ListGroup, ListGroupHeader } from '../../primitives/list-box';

@@ -1,4 +1,6 @@
 import { autoUpdate, offset } from '@floating-ui/dom';
+import HashIcon from 'lucide-solid/icons/hash';
+import XIcon from 'lucide-solid/icons/x';
 import { useFloating } from 'solid-floating-ui';
 import { For, type JSX, createSignal, onCleanup } from 'solid-js';
 
@@ -9,9 +11,6 @@ import { isValidTag } from '~/desktop/lib/settings/tag-groups';
 import { Interactive } from '~/com/primitives/interactive';
 
 import { offsetlessMiddlewares } from '~/com/components/Flyout';
-
-import CloseIcon from '~/com/icons/baseline-close';
-import PoundIcon from '~/com/icons/baseline-pound';
 
 export interface TagsInputProps {
 	tags: string[];
@@ -132,8 +131,8 @@ const TagsInput = (props: TagsInputProps) => {
 							onKeyDown={handleKeydown}
 							class={tagBtn}
 						>
-							<PoundIcon class="group-hover:hidden group-focus-visible:hidden" />
-							<CloseIcon class="hidden group-hover:block group-focus-visible:block" />
+							<HashIcon class="group-hover:hidden group-focus-visible:hidden" />
+							<XIcon class="hidden group-hover:block group-focus-visible:block" />
 
 							<span tabIndex={-1} class="overflow-hidden text-ellipsis whitespace-nowrap">
 								{tag}

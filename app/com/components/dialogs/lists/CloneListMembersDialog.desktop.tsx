@@ -1,3 +1,6 @@
+import CheckIcon from 'lucide-solid/icons/check';
+import PlusIcon from 'lucide-solid/icons/plus';
+import XIcon from 'lucide-solid/icons/x';
 import { createEffect, createSignal, lazy } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 
@@ -17,9 +20,6 @@ import { chunked, clsx, mapDefined } from '~/utils/misc';
 
 import DefaultListAvatar from '../../../assets/default-list-avatar.svg?url';
 import { closeModal, openModal, useModalState } from '../../../globals/modals';
-import AddIcon from '../../../icons/baseline-add';
-import CheckIcon from '../../../icons/baseline-check';
-import CloseIcon from '../../../icons/baseline-close';
 import { Button } from '../../../primitives/button';
 import { DialogActions, DialogBody, DialogHeader, DialogRoot, DialogTitle } from '../../../primitives/dialog';
 import { IconButton } from '../../../primitives/icon-button';
@@ -271,7 +271,7 @@ const CloneListMembersDialog = (props: CloneListMembersDialogProps) => {
 							onClick={closeModal}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
-							<CloseIcon />
+							<XIcon />
 						</button>
 
 						<div class="flex min-w-0 grow flex-col gap-0.5">
@@ -327,7 +327,7 @@ const CloneListMembersDialog = (props: CloneListMembersDialogProps) => {
 							}}
 							class={listItem}
 						>
-							<AddIcon class="text-lg" />
+							<PlusIcon class="text-lg" />
 							<span class="text-sm">Create new list</span>
 						</button>
 

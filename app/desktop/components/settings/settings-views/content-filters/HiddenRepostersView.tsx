@@ -1,3 +1,6 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import EyeIcon from 'lucide-solid/icons/eye';
+import EyeOffIcon from 'lucide-solid/icons/eye-off';
 import { For, Suspense, SuspenseList, createMemo, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -18,10 +21,6 @@ import { loadMoreBtn } from '~/com/primitives/interactive';
 import CircularProgress from '~/com/components/CircularProgress';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
 import ProfileItem, { type ProfileItemAccessory } from '~/com/components/items/ProfileItem';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import VisibilityIcon from '~/com/icons/baseline-visibility';
-import VisibilityOffIcon from '~/com/icons/baseline-visibility-off';
 
 import { useViewRouter } from '../_router';
 
@@ -135,7 +134,7 @@ const TemporaryMutesView = () => {
 											}
 										>
 											{(() => {
-												const Icon = !hidden.value ? VisibilityIcon : VisibilityOffIcon;
+												const Icon = !hidden.value ? EyeIcon : EyeOffIcon;
 												return <Icon />;
 											})()}
 										</button>

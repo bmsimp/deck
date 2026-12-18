@@ -1,9 +1,8 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import XIcon from 'lucide-solid/icons/x';
 import type { JSX } from 'solid-js';
 
 import { IconButton } from '~/com/primitives/icon-button';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import CloseIcon from '~/com/icons/baseline-close';
 
 import { usePaneModalState } from './PaneContext';
 
@@ -44,7 +43,7 @@ const PaneDialogHeader = (props: PaneDialogHeaderProps) => {
 							onClick={close}
 							class={/* @once */ IconButton({ edge: 'left' })}
 						>
-							<CloseIcon />
+							<XIcon />
 						</button>
 					);
 				}

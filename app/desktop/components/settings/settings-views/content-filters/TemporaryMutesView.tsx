@@ -1,3 +1,6 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import Volume2Icon from 'lucide-solid/icons/volume-2';
+import VolumeXIcon from 'lucide-solid/icons/volume-x';
 import { For, Suspense, SuspenseList, createMemo, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -22,10 +25,6 @@ import CircularProgress from '~/com/components/CircularProgress';
 import { VirtualContainer } from '~/com/components/VirtualContainer';
 import SilenceConfirmDialog from '~/com/components/dialogs/SilenceConfirmDialog';
 import ProfileItem, { type ProfileItemAccessory } from '~/com/components/items/ProfileItem';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import VolumeOffIcon from '~/com/icons/baseline-volume-off';
-import VolumeUpIcon from '~/com/icons/baseline-volume-up';
 
 import { useViewRouter } from '../_router';
 
@@ -146,7 +145,7 @@ const TemporaryMutesView = () => {
 											}
 										>
 											{(() => {
-												const Icon = !muted.value ? VolumeUpIcon : VolumeOffIcon;
+												const Icon = !muted.value ? Volume2Icon : VolumeXIcon;
 												return <Icon />;
 											})()}
 										</button>

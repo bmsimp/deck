@@ -1,3 +1,6 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import PlusIcon from 'lucide-solid/icons/plus';
 import { For, Show } from 'solid-js';
 
 import { getAccountHandle } from '~/api/globals/agent';
@@ -14,10 +17,6 @@ import {
 	ListGroup,
 	ListGroupBlurb,
 } from '~/com/primitives/list-box';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import ChevronRightIcon from '~/com/icons/baseline-chevron-right';
 
 import { VIEW_MUTED_WORDS, VIEW_MUTED_WORD_FORM, type ViewParams, useViewRouter } from '../_router';
 import { PreferencesStatus, createPreferencesEditor } from '../account/_preferences';
@@ -52,7 +51,7 @@ const MutedWordsView = () => {
 					onClick={() => router.to({ type: VIEW_MUTED_WORD_FORM, uid: uid, word: undefined })}
 					class={/* @once */ IconButton({ edge: 'right' })}
 				>
-					<AddIcon />
+					<PlusIcon />
 				</button>
 			</div>
 

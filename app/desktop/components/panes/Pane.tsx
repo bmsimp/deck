@@ -1,3 +1,4 @@
+import GripVerticalIcon from 'lucide-solid/icons/grip-vertical';
 import { type JSX, onCleanup } from 'solid-js';
 
 import { multiagent, renderAccountHandle } from '~/api/globals/agent';
@@ -5,8 +6,6 @@ import { multiagent, renderAccountHandle } from '~/api/globals/agent';
 import { clsx } from '~/utils/misc';
 
 import { IconButton } from '~/com/primitives/icon-button';
-
-import DragIndicatorIcon from '~/com/icons/baseline-drag-indicator';
 
 import { onFocusPane } from '../../globals/events';
 import { getPaneSizeWidth } from '../../globals/panes';
@@ -54,7 +53,7 @@ const Pane = (props: PaneProps) => {
 					title="Click and drag to reorder this column"
 					class={/* @once */ IconButton({ edge: 'left', color: 'muted', class: 'cursor-grab' })}
 				>
-					<DragIndicatorIcon />
+					<GripVerticalIcon />
 				</button>
 
 				<div class="flex min-w-0 grow flex-col gap-0.5">

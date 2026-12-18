@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { Show, createSignal, onCleanup } from 'solid-js';
 
 import { getAccountHandle } from '~/api/globals/agent';
@@ -26,8 +27,6 @@ import { ListBox, ListBoxItemInteractive, ListGroup, ListGroupHeader } from '~/c
 import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 
 import DateTimeDialog from '~/desktop/components/dialogs/DateTimeDialog';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import { SelectionItem } from '../_components';
 import { VIEW_MUTED_WORD_FORM, type ViewParams, useViewRouter } from '../_router';

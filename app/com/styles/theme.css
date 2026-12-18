@@ -192,4 +192,20 @@
 	::selection {
 		@apply bg-accent-dark text-white;
 	}
+
+	/*
+	 * Icons are Lucide, plus two from Tabler, decided in bmsimp/deck#134.
+	 * Licences in ../assets/icons-LICENSE.txt. They size with the text, and a
+	 * class on the icon still wins (`:where` adds no specificity).
+	 */
+	:where(svg.lucide, svg.tabler-icon) {
+		width: 1em;
+		height: 1em;
+	}
+
+	/* The one stroke width for every icon, never set per icon */
+	svg.lucide,
+	svg.tabler-icon {
+		stroke-width: 2;
+	}
 }

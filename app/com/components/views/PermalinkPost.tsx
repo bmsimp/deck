@@ -1,3 +1,9 @@
+import BookmarkIcon from 'lucide-solid/icons/bookmark';
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import HeartIcon from 'lucide-solid/icons/heart';
+import MessageSquareIcon from 'lucide-solid/icons/message-square';
+import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import UserCheckIcon from 'lucide-solid/icons/user-check';
 import { type JSX, createMemo, createSignal } from 'solid-js';
 
 import type { AppBskyFeedDefs, AppBskyFeedThreadgate } from '@atcute/bluesky';
@@ -17,14 +23,6 @@ import { clsx } from '~/utils/misc';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions, getTranslationPreferences } from '../../globals/shared';
-import AccountCheckIcon from '../../icons/baseline-account-check';
-import BookmarkIcon from '../../icons/baseline-bookmark';
-import FavoriteIcon from '../../icons/baseline-favorite';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
-import RepeatIcon from '../../icons/baseline-repeat';
-import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
-import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
-import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
 import {
 	LINK_LIST,
@@ -189,7 +187,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 								])
 							}
 						>
-							<ChatBubbleOutlinedIcon />
+							<MessageSquareIcon />
 						</button>
 					)}
 				</ReplyAction>
@@ -201,7 +199,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 							viewer.repost.value && `text-positive`,
 						])}
 					>
-						<RepeatIcon />
+						<Repeat2Icon />
 					</button>
 				</RepostAction>
 
@@ -212,8 +210,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 						viewer.like.value && `is-active text-like`,
 					])}
 				>
-					<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
-					<FavoriteIcon class="hidden group-[.is-active]:block" />
+					<HeartIcon class="group-[.is-active]:fill-current" />
 				</button>
 
 				<button
@@ -224,13 +221,12 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 						viewer.bookmarked.value && `is-active text-link`,
 					])}
 				>
-					<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
-					<BookmarkIcon class="hidden group-[.is-active]:block" />
+					<BookmarkIcon class="group-[.is-active]:fill-current" />
 				</button>
 
 				<PostOverflowAction post={post} onTranslate={() => setShowTl(true)}>
 					<button class="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40">
-						<MoreHorizIcon />
+						<EllipsisIcon />
 					</button>
 				</PostOverflowAction>
 			</div>
@@ -285,7 +281,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					return (
 						<div class="mb-4 flex min-w-0 gap-4 rounded bg-accent/20 px-4 py-3">
-							<AccountCheckIcon class="mt-2 shrink-0 text-2xl" />
+							<UserCheckIcon class="mt-2 shrink-0 text-2xl" />
 
 							<div class="text-sm">
 								<p class="font-bold">Who can reply?</p>

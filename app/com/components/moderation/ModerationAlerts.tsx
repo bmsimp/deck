@@ -1,3 +1,5 @@
+import InfoIcon from 'lucide-solid/icons/info';
+import TriangleExclamationPointIcon from 'lucide-solid/icons/triangle-exclamation-point';
 import { type JSX, lazy } from 'solid-js';
 
 import {
@@ -10,9 +12,6 @@ import {
 } from '~/api/moderation';
 
 import { openModal } from '~/com/globals/modals';
-
-import InfoOutlinedIcon from '../../icons/outline-info';
-import ReportProblemOutlinedIcon from '../../icons/outline-report-problem';
 
 const LabelDetailsDialog = lazy(() => import('../dialogs/LabelDetailsDialog'));
 
@@ -43,7 +42,7 @@ const ModerationAlerts = (props: ModerationAlertsProps) => {
 									class="flex items-center gap-2 rounded-md bg-secondary/30 px-2 text-de leading-6 text-primary/85 hover:bg-secondary/40 hover:text-primary"
 								>
 									{(() => {
-										const Icon = cause.d.s === SeverityAlert ? ReportProblemOutlinedIcon : InfoOutlinedIcon;
+										const Icon = cause.d.s === SeverityAlert ? TriangleExclamationPointIcon : InfoIcon;
 										return <Icon />;
 									})()}
 									<span>

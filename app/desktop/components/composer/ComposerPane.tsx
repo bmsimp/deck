@@ -1,4 +1,16 @@
 import { makeEventListener } from '@solid-primitives/event-listener';
+import { IconGif } from '@tabler/icons-solidjs';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import CheckIcon from 'lucide-solid/icons/check';
+import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
+import FaceSlightlySmilingIcon from 'lucide-solid/icons/face-slightly-smiling';
+import GlobeIcon from 'lucide-solid/icons/globe';
+import ImageIcon from 'lucide-solid/icons/image';
+import LinkIcon from 'lucide-solid/icons/link';
+import PlusIcon from 'lucide-solid/icons/plus';
+import ShieldIcon from 'lucide-solid/icons/shield';
+import VideoIcon from 'lucide-solid/icons/video';
+import XIcon from 'lucide-solid/icons/x';
 import {
 	For,
 	type JSX,
@@ -79,19 +91,6 @@ import EmojiFlyout from '~/com/components/emojis/EmojiFlyout';
 import GifFlyout from '~/com/components/gifs/GifFlyout';
 import ContentWarning from '~/com/components/moderation/ContentWarning';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ArrowDropDownIcon from '~/com/icons/baseline-arrow-drop-down';
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import CheckIcon from '~/com/icons/baseline-check';
-import CloseIcon from '~/com/icons/baseline-close';
-import LanguageIcon from '~/com/icons/baseline-language';
-import LinkIcon from '~/com/icons/baseline-link';
-import EmojiEmotionsOutlinedIcon from '~/com/icons/outline-emoji-emotions.tsx';
-import GifBoxOutlinedIcon from '~/com/icons/outline-gif-box.tsx';
-import ImageOutlinedIcon from '~/com/icons/outline-image.tsx';
-import ShieldOutlinedIcon from '~/com/icons/outline-shield';
-import VideocamOutlinedIcon from '~/com/icons/outline-videocam.tsx';
 
 import DefaultUserAvatar from '~/com/assets/default-user-avatar.svg?url';
 
@@ -928,7 +927,7 @@ const ComposerPane = () => {
 								}}
 								class={/* @once */ IconButton({ edge: 'right', class: '-my-1.5 text-primary/85' })}
 							>
-								<CloseIcon />
+								<XIcon />
 							</button>
 						</div>
 
@@ -1260,7 +1259,7 @@ const ComposerPane = () => {
 												/* @once */ IconButton({ color: 'muted', class: 'absolute -top-0.5 right-2 z-10' })
 											}
 										>
-											<CloseIcon />
+											<XIcon />
 										</button>
 									)}
 
@@ -1289,7 +1288,7 @@ const ComposerPane = () => {
 															}}
 															class={removeImageBtn}
 														>
-															<CloseIcon class="drop-shadow" />
+															<XIcon class="drop-shadow" />
 														</button>
 
 														<button
@@ -1346,7 +1345,7 @@ const ComposerPane = () => {
 													}}
 													class={`${removeEmbedBtn} m-px`}
 												>
-													<CloseIcon />
+													<XIcon />
 												</button>
 
 												<EmbedExternal url={url()} />
@@ -1374,7 +1373,7 @@ const ComposerPane = () => {
 													}}
 													class={`${removeEmbedBtn} m-px`}
 												>
-													<CloseIcon />
+													<XIcon />
 												</button>
 
 												<button
@@ -1434,7 +1433,7 @@ const ComposerPane = () => {
 													}}
 													class={`${removeEmbedBtn} m-px`}
 												>
-													<CloseIcon />
+													<XIcon />
 												</button>
 											</div>
 										)}
@@ -1451,7 +1450,7 @@ const ComposerPane = () => {
 													}}
 													class={`${removeEmbedBtn} m-px`}
 												>
-													<CloseIcon />
+													<XIcon />
 												</button>
 
 												<EmbedRecord uid={state.author!} uri={uri()} />
@@ -1541,7 +1540,7 @@ const ComposerPane = () => {
 												onClick={() => fileInputRef.click()}
 												class={toolbarIcon}
 											>
-												<ImageOutlinedIcon />
+												<ImageIcon />
 											</button>
 										)}
 
@@ -1551,7 +1550,7 @@ const ComposerPane = () => {
 											onClick={() => videoInputRef.click()}
 											class={toolbarIcon}
 										>
-											<VideocamOutlinedIcon />
+											<VideoIcon />
 										</button>
 
 										{isGifSearchAvailable && (
@@ -1569,7 +1568,7 @@ const ComposerPane = () => {
 													disabled={hasImages() || hasVideo() || mediaProcessing() > 0}
 													class={toolbarIcon}
 												>
-													<GifBoxOutlinedIcon />
+													<IconGif />
 												</button>
 											</GifFlyout>
 										)}
@@ -1592,7 +1591,7 @@ const ComposerPane = () => {
 											}}
 										>
 											<button title="Insert emojis..." class={toolbarIcon}>
-												<EmojiEmotionsOutlinedIcon />
+												<FaceSlightlySmilingIcon />
 											</button>
 										</EmojiFlyout>
 
@@ -1610,7 +1609,7 @@ const ComposerPane = () => {
 										{(hasImages() || hasVideo() || draft.labels.length > 0) && (
 											<ContentWarningAction labels={draft.labels}>
 												<button title="Add content warning..." class={toolbarIcon}>
-													<ShieldOutlinedIcon class={clsx([draft.labels.length > 0 && `text-link`])} />
+													<ShieldIcon class={clsx([draft.labels.length > 0 && `text-link`])} />
 												</button>
 											</ContentWarningAction>
 										)}
@@ -1652,11 +1651,11 @@ const ComposerPane = () => {
 																			: languageNames.of(languages[0])
 																	}
 																</span>
-																<ArrowDropDownIcon class="-mr-1.5 shrink-0 text-lg" />
+																<ChevronDownIcon class="-mr-1.5 shrink-0 text-lg" />
 															</span>
 														);
 													} else {
-														return <LanguageIcon aria-label="Add post language..." class="mx-px text-lg" />;
+														return <GlobeIcon aria-label="Add post language..." class="mx-px text-lg" />;
 													}
 												})()}
 											</button>
@@ -1698,7 +1697,7 @@ const ComposerPane = () => {
 							{/* Add some affordances to people attempting to click the plus button */}
 							<div class="absolute left-4 grid h-9 w-9 place-items-center">
 								{/* Icon shouldn't be affected by hover:text-white */}
-								<AddIcon class="text-xl text-muted-fg" />
+								<PlusIcon class="text-xl text-muted-fg" />
 							</div>
 							<span class="text-de">Add to thread</span>
 						</button>

@@ -1,3 +1,4 @@
+import CheckIcon from 'lucide-solid/icons/check';
 import { type JSX, batch } from 'solid-js';
 
 import { systemLanguages } from '~/api/globals/platform';
@@ -12,8 +13,6 @@ import { clsx } from '~/utils/misc';
 import { MenuItem, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout, offsetlessMiddlewares } from '~/com/components/Flyout';
-
-import CheckIcon from '~/com/icons/baseline-check';
 
 import CustomPostLanguageDialog from '../dialogs/CustomPostLanguageDialog';
 

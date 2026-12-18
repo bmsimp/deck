@@ -1,3 +1,5 @@
+import BadgeCheckIcon from 'lucide-solid/icons/badge-check';
+import CircleCheckIcon from 'lucide-solid/icons/circle-check';
 import { type JSX, lazy } from 'solid-js';
 
 import type { AppBskyActorDefs } from '@atcute/bluesky';
@@ -9,8 +11,6 @@ import { VERIFICATION_BADGE_LABELS, getVerificationBadge } from '~/api/utils/ver
 import { clsx } from '~/utils/misc';
 
 import { openModal } from '../globals/modals';
-import CheckCircleIcon from '../icons/baseline-check-circle';
-import VerifiedIcon from '../icons/baseline-verified';
 
 const VerificationDialog = lazy(() => import('./dialogs/VerificationDialog'));
 
@@ -33,7 +33,7 @@ const VerificationBadge = (props: VerificationBadgeProps) => {
 			return;
 		}
 
-		const Icon = kind === 'verifier' ? VerifiedIcon : CheckCircleIcon;
+		const Icon = kind === 'verifier' ? BadgeCheckIcon : CircleCheckIcon;
 		const title = VERIFICATION_BADGE_LABELS[kind];
 		const className = clsx([`shrink-0 text-link`, props.class]);
 

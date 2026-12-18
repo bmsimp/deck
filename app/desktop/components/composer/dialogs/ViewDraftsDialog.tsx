@@ -1,3 +1,4 @@
+import XIcon from 'lucide-solid/icons/x';
 import { Show, createEffect, createMemo, createResource } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -15,8 +16,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 import CircularProgress from '~/com/components/CircularProgress';
 import List from '~/com/components/List';
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
-
-import CloseIcon from '~/com/icons/baseline-close';
 
 import { useComposer } from '../ComposerContext';
 import { useDraftContext } from '../utils/draft-context';
@@ -165,7 +164,7 @@ const ViewDraftsDialog = () => {
 						onClick={closeModal}
 						class={/* @once */ IconButton({ edge: 'left' })}
 					>
-						<CloseIcon />
+						<XIcon />
 					</button>
 
 					<h1 class={/* @once */ DialogTitle()}>Drafts</h1>

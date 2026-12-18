@@ -24,7 +24,6 @@
 		"^~/com/components/",
 		"^~/desktop/components/",
 		"^~/desktop/views/",
-		"^~/com/icons/",
 		"^~/com/assets/",
 		"^~/com/styles/",
 		"^~/desktop/styles",

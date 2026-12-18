@@ -1,3 +1,15 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import AtSignIcon from 'lucide-solid/icons/at-sign';
+import BellIcon from 'lucide-solid/icons/bell';
+import BookmarkIcon from 'lucide-solid/icons/bookmark';
+import HashIcon from 'lucide-solid/icons/hash';
+import HouseIcon from 'lucide-solid/icons/house';
+import ListIcon from 'lucide-solid/icons/list';
+import PinIcon from 'lucide-solid/icons/pin';
+import SearchIcon from 'lucide-solid/icons/search';
+import TrendingUpIcon from 'lucide-solid/icons/trending-up';
+import UserIcon from 'lucide-solid/icons/user';
+import XIcon from 'lucide-solid/icons/x';
 import { type Component, Match, Show, Switch, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -14,19 +26,6 @@ import { Interactive } from '~/com/primitives/interactive';
 
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
 import SelectInput from '~/com/components/inputs/SelectInput';
-
-import AlternateEmailIcon from '~/com/icons/baseline-alternate-email';
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import CloseIcon from '~/com/icons/baseline-close';
-import PoundIcon from '~/com/icons/baseline-pound';
-import PushPinIcon from '~/com/icons/baseline-push-pin';
-import SearchIcon from '~/com/icons/baseline-search';
-import TrendingUpIcon from '~/com/icons/baseline-trending-up';
-import BookmarkOutlinedIcon from '~/com/icons/outline-bookmark';
-import HomeOutlinedIcon from '~/com/icons/outline-home';
-import ListBoxOutlinedIcon from '~/com/icons/outline-list-box';
-import NotificationsOutlinedIcon from '~/com/icons/outline-notifications';
-import PersonOutlinedIcon from '~/com/icons/outline-person';
 
 import {
 	type BookmarksPaneConfig,
@@ -137,7 +136,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 									onClick={closeModal}
 									class={/* @once */ IconButton({ edge: 'left' })}
 								>
-									<CloseIcon />
+									<XIcon />
 								</button>
 							);
 						} else {
@@ -188,27 +187,27 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 
 							<div class="flex flex-col">
 								<button onClick={() => add(createHomePane())} class={columnItem}>
-									<HomeOutlinedIcon class="text-xl" />
+									<HouseIcon class="text-xl" />
 									<span>Home timeline</span>
 								</button>
 
 								<button onClick={() => setCreator(listCreator)} class={columnItem}>
-									<ListBoxOutlinedIcon class="text-xl" />
+									<ListIcon class="text-xl" />
 									<span>User lists</span>
 								</button>
 
 								<button onClick={() => setCreator(feedCreator)} class={columnItem}>
-									<PoundIcon class="text-xl" />
+									<HashIcon class="text-xl" />
 									<span>Feeds</span>
 								</button>
 
 								<button onClick={() => setCreator(savedFeedsCreator)} class={columnItem}>
-									<PushPinIcon class="text-xl" />
+									<PinIcon class="text-xl" />
 									<span>Pinned and saved feeds</span>
 								</button>
 
 								<button onClick={() => setCreator(profileCreator)} class={columnItem}>
-									<PersonOutlinedIcon class="text-xl" />
+									<UserIcon class="text-xl" />
 									<span>Profiles</span>
 								</button>
 
@@ -216,12 +215,12 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 									onClick={() => add<NotificationsPaneConfig>({ type: PANE_TYPE_NOTIFICATIONS, mask: 0 })}
 									class={columnItem}
 								>
-									<NotificationsOutlinedIcon class="text-xl" />
+									<BellIcon class="text-xl" />
 									<span>Notifications</span>
 								</button>
 
 								<button onClick={() => add<NotificationsPaneConfig>(createMentionsPane())} class={columnItem}>
-									<AlternateEmailIcon class="text-xl" />
+									<AtSignIcon class="text-xl" />
 									<span>Mentions</span>
 								</button>
 
@@ -239,7 +238,7 @@ const AddPaneDialog = (props: AddPaneDialogProps) => {
 									onClick={() => add<BookmarksPaneConfig>({ type: PANE_TYPE_BOOKMARKS })}
 									class={columnItem}
 								>
-									<BookmarkOutlinedIcon class="text-xl" />
+									<BookmarkIcon class="text-xl" />
 									<span>Bookmarks</span>
 								</button>
 							</div>

@@ -1,10 +1,10 @@
 import { type Middleware } from '@floating-ui/dom';
 import { getSide } from '@floating-ui/utils';
+import ImagePlusIcon from 'lucide-solid/icons/image-plus';
 import { type JSX, createSignal } from 'solid-js';
 
 import { compressProfileImage } from '~/utils/image';
 
-import AddPhotoAlternateOutlinedIcon from '../../icons/outline-add-photo-alternate';
 import { MenuItem, MenuRoot } from '../../primitives/menu';
 import CircularProgress from '../CircularProgress';
 import { Flyout, offsetlessMiddlewares } from '../Flyout';
@@ -96,7 +96,7 @@ const AddPhotoButton = (props: AddPhotoButtonProps) => {
 						onClick={!shouldDisplayFlyout ? handleButtonClick : undefined}
 						class="grid h-9 w-9 place-items-center rounded-full text-lg hover:bg-gray-400/30"
 					>
-						<AddPhotoAlternateOutlinedIcon class="drop-shadow" />
+						<ImagePlusIcon class="drop-shadow" />
 					</button>
 				</fieldset>
 			);

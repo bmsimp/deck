@@ -1,3 +1,6 @@
+import PlusIcon from 'lucide-solid/icons/plus';
+import TrashIcon from 'lucide-solid/icons/trash';
+import XIcon from 'lucide-solid/icons/x';
 import { For, type JSX, batch, createMemo, createSignal } from 'solid-js';
 
 import { closeModal } from '~/com/globals/modals';
@@ -12,10 +15,6 @@ import { IconButton } from '~/com/primitives/icon-button';
 
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
 import SearchInput from '~/com/components/inputs/SearchInput';
-
-import AddIcon from '~/com/icons/baseline-add';
-import CloseIcon from '~/com/icons/baseline-close';
-import DeleteIcon from '~/com/icons/baseline-delete';
 
 export interface CustomPostLanguageDialogProps {
 	languages: string[];
@@ -37,7 +36,7 @@ const CustomPostLanguageDialog = (props: CustomPostLanguageDialogProps) => {
 						onClick={closeModal}
 						class={/* @once */ IconButton({ edge: 'left' })}
 					>
-						<CloseIcon />
+						<XIcon />
 					</button>
 
 					<h1 class={/* @once */ DialogTitle()}>Post languages</h1>
@@ -80,7 +79,7 @@ const CustomPostLanguageDialog = (props: CustomPostLanguageDialogProps) => {
 									}}
 									class={/* @once */ IconButton({ edge: 'right' })}
 								>
-									<DeleteIcon />
+									<TrashIcon />
 								</button>
 							</div>
 						)}
@@ -130,7 +129,7 @@ const CustomPostLanguageDialog = (props: CustomPostLanguageDialogProps) => {
 											}}
 											class={/* @once */ IconButton({ edge: 'right' })}
 										>
-											<AddIcon />
+											<PlusIcon />
 										</button>
 									</div>
 								);

@@ -1,10 +1,10 @@
+import PlayIcon from 'lucide-solid/icons/play';
 import { type JSX, createEffect, createSignal } from 'solid-js';
 
 import type { AppBskyEmbedExternal } from '@atcute/bluesky';
 
 import { type Snippet, SnippetType, detectSnippet, orderGifSources } from '~/com/lib/snippet';
 
-import PlayIcon from '../../icons/baseline-play';
 import { Interactive } from '../../primitives/interactive';
 import BlobImage, { getBlobSrc } from '../BlobImage';
 import CircularProgress from '../CircularProgress';

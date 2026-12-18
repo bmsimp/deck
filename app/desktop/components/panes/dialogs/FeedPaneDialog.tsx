@@ -1,3 +1,5 @@
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
+
 import type { Did } from '@atcute/lexicons';
 import { createQuery } from '@mary/solid-query';
 
@@ -6,8 +8,6 @@ import { getFeedInfo, getFeedInfoKey, getInitialFeedInfo } from '~/api/queries/g
 import { IconButton } from '~/com/primitives/icon-button';
 
 import TimelineList from '~/com/components/lists/TimelineList';
-
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
 
 import { addPane } from '../../../globals/settings';
 import { feedColumn } from '../../../lib/link-columns';
@@ -73,7 +73,7 @@ const FeedPaneDialog = (props: FeedPaneDialogProps) => {
 								}}
 								class={/* @once */ IconButton({ edge: 'right' })}
 							>
-								<TableColumnRightAddIcon />
+								<Columns2PlusRightIcon />
 							</button>
 						);
 					}

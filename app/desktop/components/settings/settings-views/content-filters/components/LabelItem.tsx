@@ -1,5 +1,8 @@
 import type { Middleware } from '@floating-ui/dom';
 import { getSide } from '@floating-ui/utils';
+import CheckIcon from 'lucide-solid/icons/check';
+import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
+import InfoIcon from 'lucide-solid/icons/info';
 import { type JSX, createMemo } from 'solid-js';
 
 import {
@@ -23,10 +26,6 @@ import { ListBoxItemReadonly } from '~/com/primitives/list-box';
 import { MenuItem, MenuItemIcon, MenuRoot } from '~/com/primitives/menu';
 
 import { Flyout, offsetlessMiddlewares } from '~/com/components/Flyout';
-
-import ArrowDropDownIcon from '~/com/icons/baseline-arrow-drop-down';
-import CheckIcon from '~/com/icons/baseline-check';
-import InfoOutlinedIcon from '~/com/icons/outline-info';
 
 export interface LabelItemProps {
 	def: LabelDefinition;
@@ -60,7 +59,7 @@ const LabelItem = (props: LabelItemProps) => {
 						<span class="flex min-w-0 shrink-0 items-center gap-0.5 self-start text-muted-fg">
 							<span class="text-de">{renderValueDef(def, value())}</span>
 
-							<ArrowDropDownIcon class={clsx(['-mr-1 text-base', props.disabled && `hidden`])} />
+							<ChevronDownIcon class={clsx(['-mr-1 text-base', props.disabled && `hidden`])} />
 						</span>
 					</div>
 					<p class="mt-1 overflow-hidden text-ellipsis whitespace-pre-wrap text-de text-muted-fg empty:hidden">
@@ -69,7 +68,7 @@ const LabelItem = (props: LabelItemProps) => {
 
 					{props.note && (
 						<div class="mt-2 flex items-center gap-2 text-muted-fg">
-							<InfoOutlinedIcon />
+							<InfoIcon />
 							<span class="text-de">{props.note}</span>
 						</div>
 					)}

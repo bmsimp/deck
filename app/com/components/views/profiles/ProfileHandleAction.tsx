@@ -1,11 +1,11 @@
+import CopyIcon from 'lucide-solid/icons/copy';
+import ExternalLinkIcon from 'lucide-solid/icons/external-link';
+import RotateCcwClockIcon from 'lucide-solid/icons/rotate-ccw-clock';
 import { type JSX, lazy } from 'solid-js';
 
 import type { SignalizedProfile } from '~/api/stores/profiles';
 
 import { openModal } from '../../../globals/modals';
-import ContentCopyIcon from '../../../icons/baseline-content-copy';
-import HistoryIcon from '../../../icons/baseline-history';
-import LaunchIcon from '../../../icons/baseline-launch';
 import { MenuItem, MenuItemIcon, MenuRoot } from '../../../primitives/menu';
 import { Flyout, offsetlessMiddlewares } from '../../Flyout';
 
@@ -33,7 +33,7 @@ const ProfileHandleAction = (props: ProfileHandleActionProps) => {
 									onClick={close}
 									class={/* @once */ MenuItem()}
 								>
-									<LaunchIcon class={/* @once */ MenuItemIcon()} />
+									<ExternalLinkIcon class={/* @once */ MenuItemIcon()} />
 									<span>Open website</span>
 								</a>
 							)}
@@ -45,7 +45,7 @@ const ProfileHandleAction = (props: ProfileHandleActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<ContentCopyIcon class={/* @once */ MenuItemIcon()} />
+								<CopyIcon class={/* @once */ MenuItemIcon()} />
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">Copy handle</span>
 							</button>
 
@@ -56,7 +56,7 @@ const ProfileHandleAction = (props: ProfileHandleActionProps) => {
 								}}
 								class={/* @once */ MenuItem()}
 							>
-								<ContentCopyIcon class={/* @once */ MenuItemIcon()} />
+								<CopyIcon class={/* @once */ MenuItemIcon()} />
 								<span class="overflow-hidden text-ellipsis whitespace-nowrap">Copy DID</span>
 							</button>
 
@@ -68,7 +68,7 @@ const ProfileHandleAction = (props: ProfileHandleActionProps) => {
 									}}
 									class={/* @once */ MenuItem()}
 								>
-									<HistoryIcon class={/* @once */ MenuItemIcon()} />
+									<RotateCcwClockIcon class={/* @once */ MenuItemIcon()} />
 									<span class="overflow-hidden text-ellipsis whitespace-nowrap">View handle history</span>
 								</button>
 							)}

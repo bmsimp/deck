@@ -1,10 +1,9 @@
+import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import { createMemo } from 'solid-js';
 
 import { ListBoxItem, ListBoxItemInteractive, ListBoxItemReadonly } from '~/com/primitives/list-box';
 
 import Checkbox from '~/com/components/inputs/Checkbox';
-
-import ArrowDropDownIcon from '~/com/icons/baseline-arrow-drop-down';
 
 import SelectAction, { type SelectActionProps } from '../../flyouts/SelectAction';
 
@@ -43,7 +42,7 @@ export const SelectionItem = <T,>(props: DropdownItemProps<T>) => {
 									return 'N/A';
 								})()}
 							</span>
-							<ArrowDropDownIcon class="-mr-1 text-base" />
+							<ChevronDownIcon class="-mr-1 text-base" />
 						</span>
 					</div>
 					<p class="mt-1 overflow-hidden text-ellipsis whitespace-pre-wrap text-de text-muted-fg empty:hidden">

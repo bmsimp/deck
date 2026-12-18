@@ -1,3 +1,6 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import XIcon from 'lucide-solid/icons/x';
 import { For, Show, batch, createMemo, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
@@ -19,9 +22,6 @@ import { clsx, getUniqueId } from '~/utils/misc';
 import DefaultLabelerAvatar from '../../assets/default-labeler-avatar.svg?url';
 import { closeModal, useModalState } from '../../globals/modals';
 import { getModerationOptions } from '../../globals/shared';
-import ArrowLeftIcon from '../../icons/baseline-arrow-left';
-import ChevronRightIcon from '../../icons/baseline-chevron-right';
-import CloseIcon from '../../icons/baseline-close';
 import { Button } from '../../primitives/button';
 import { DialogActions, DialogBody, DialogHeader, DialogRoot } from '../../primitives/dialog';
 import { IconButton } from '../../primitives/icon-button';
@@ -250,7 +250,7 @@ const ReportDialog = (props: ReportDialogProps) => {
 								onClick={closeModal}
 								class={/* @once */ IconButton({ edge: 'left' })}
 							>
-								<CloseIcon />
+								<XIcon />
 							</button>
 						);
 					})()}

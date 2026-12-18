@@ -1,3 +1,11 @@
+import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import HeartIcon from 'lucide-solid/icons/heart';
+import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import UserIcon from 'lucide-solid/icons/user';
+import UserCheckIcon from 'lucide-solid/icons/user-check';
+import UserPlusIcon from 'lucide-solid/icons/user-plus';
+import UserXIcon from 'lucide-solid/icons/user-x';
+import UsersIcon from 'lucide-solid/icons/users';
 import { type Accessor, type JSX, Match, Switch, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -14,14 +22,6 @@ import { getRecordId, getRepoId } from '~/api/utils/misc';
 
 import { Interactive } from '~/com/primitives/interactive';
 
-import AccountCheckIcon from '../../icons/baseline-account-check';
-import ChevronRightIcon from '../../icons/baseline-chevron-right';
-import FavoriteIcon from '../../icons/baseline-favorite';
-import PeopleIcon from '../../icons/baseline-people';
-import PersonIcon from '../../icons/baseline-person';
-import PersonAddIcon from '../../icons/baseline-person-add';
-import PersonOffIcon from '../../icons/baseline-person-off';
-import RepeatIcon from '../../icons/baseline-repeat';
 import CircularProgress from '../CircularProgress';
 import { LINK_PROFILE, LINK_STARTER_PACK, Link } from '../Link';
 import LiveRing from '../LiveRing';
@@ -49,16 +49,16 @@ const MAX_AVATARS = 5;
 
 type GroupedNotificationSlice = NoticeNotificationSlice | SubjectNotificationSlice;
 
-const ICON_MAP: Record<GroupedNotificationSlice['type'], { component: typeof PersonIcon; class: string }> = {
-	follow: { component: PersonIcon, class: 'text-link' },
-	like: { component: FavoriteIcon, class: 'text-like' },
-	repost: { component: RepeatIcon, class: 'text-positive' },
-	'like-via-repost': { component: FavoriteIcon, class: 'text-like' },
-	'repost-via-repost': { component: RepeatIcon, class: 'text-positive' },
-	'starterpack-joined': { component: PeopleIcon, class: 'text-link' },
-	verified: { component: AccountCheckIcon, class: 'text-link' },
-	unverified: { component: PersonOffIcon, class: 'text-muted-fg' },
-	'contact-match': { component: PersonAddIcon, class: 'text-link' },
+const ICON_MAP: Record<GroupedNotificationSlice['type'], { component: typeof UserIcon; class: string }> = {
+	follow: { component: UserIcon, class: 'text-link' },
+	like: { component: HeartIcon, class: 'text-like' },
+	repost: { component: Repeat2Icon, class: 'text-positive' },
+	'like-via-repost': { component: HeartIcon, class: 'text-like' },
+	'repost-via-repost': { component: Repeat2Icon, class: 'text-positive' },
+	'starterpack-joined': { component: UsersIcon, class: 'text-link' },
+	verified: { component: UserCheckIcon, class: 'text-link' },
+	unverified: { component: UserXIcon, class: 'text-muted-fg' },
+	'contact-match': { component: UserPlusIcon, class: 'text-link' },
 };
 
 const isPostSlice = (data: NotificationSlice): data is PostNotificationSlice => {

@@ -1,3 +1,6 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import PlusIcon from 'lucide-solid/icons/plus';
+import TrashIcon from 'lucide-solid/icons/trash';
 import { For, type JSX, createMemo, createSignal } from 'solid-js';
 
 import { systemLanguages } from '~/api/globals/platform';
@@ -11,10 +14,6 @@ import { CODE2S } from '~/utils/intl/languages';
 import { IconButton } from '~/com/primitives/icon-button';
 
 import SearchInput from '~/com/components/inputs/SearchInput';
-
-import AddIcon from '~/com/icons/baseline-add';
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
-import DeleteIcon from '~/com/icons/baseline-delete';
 
 import { useViewRouter } from '../_router';
 
@@ -76,7 +75,7 @@ const AdditionalLanguageView = () => {
 								}}
 								class={/* @once */ IconButton({ edge: 'right' })}
 							>
-								<DeleteIcon />
+								<TrashIcon />
 							</button>
 						</div>
 					)}
@@ -132,7 +131,7 @@ const AdditionalLanguageView = () => {
 									}}
 									class={/* @once */ IconButton({ edge: 'right' })}
 								>
-									<AddIcon />
+									<PlusIcon />
 								</button>
 							</div>
 						);

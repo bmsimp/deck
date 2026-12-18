@@ -1,8 +1,7 @@
+import CheckIcon from 'lucide-solid/icons/check';
 import { untrack } from 'solid-js';
 
 import { getUniqueId } from '~/utils/misc';
-
-import CheckIcon from '../../icons/baseline-check';
 
 export interface FilterItem<T> {
 	value: T;

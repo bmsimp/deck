@@ -1,3 +1,5 @@
+import Columns2PlusRightIcon from 'lucide-solid/icons/columns-2-plus-right';
+import SearchIcon from 'lucide-solid/icons/search';
 import { Match, Switch, createSignal, lazy } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -16,9 +18,6 @@ import TimelineGalleryList from '~/com/components/lists/TimelineGalleryList';
 import TimelineList from '~/com/components/lists/TimelineList';
 import GenericErrorView from '~/com/components/views/GenericErrorView';
 import ProfileHeader from '~/com/components/views/ProfileHeader';
-
-import SearchIcon from '~/com/icons/baseline-search';
-import TableColumnRightAddIcon from '~/com/icons/baseline-table-column-right-add';
 
 import { addPane, preferences } from '../../../globals/settings';
 import { profileColumn } from '../../../lib/link-columns';
@@ -108,7 +107,7 @@ const ProfilePaneDialog = (props: ProfilePaneDialogProps) => {
 							}}
 							class={/* @once */ IconButton({ edge: 'right' })}
 						>
-							<TableColumnRightAddIcon />
+							<Columns2PlusRightIcon />
 						</button>
 					</>
 				)}

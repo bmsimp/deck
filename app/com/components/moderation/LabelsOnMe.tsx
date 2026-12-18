@@ -1,3 +1,4 @@
+import InfoIcon from 'lucide-solid/icons/info';
 import { type JSX, lazy } from 'solid-js';
 
 import type { ComAtprotoLabelDefs } from '@atcute/atproto';
@@ -5,7 +6,6 @@ import type { Did } from '@atcute/lexicons';
 
 import { openModal } from '~/com/globals/modals';
 
-import InfoOutlinedIcon from '../../icons/outline-info';
 import type { ReportTarget } from '../dialogs/LabelsOnMeDialog';
 
 const LabelsOnMeDialog = lazy(() => import('../dialogs/LabelsOnMeDialog'));
@@ -41,7 +41,7 @@ const LabelsOnMe = (props: LabelsOnMeProps) => {
 					}}
 					class="flex items-center gap-2 rounded-md bg-secondary/30 px-2 text-de leading-6 text-primary/85 hover:bg-secondary/40 hover:text-primary"
 				>
-					<InfoOutlinedIcon />
+					<InfoIcon />
 					<span>{`${count} ${count === 1 ? `label` : `labels`} placed on this content`}</span>
 				</button>
 			</div>

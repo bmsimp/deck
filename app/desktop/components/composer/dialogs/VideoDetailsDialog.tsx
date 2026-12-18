@@ -1,3 +1,6 @@
+import PlusIcon from 'lucide-solid/icons/plus';
+import TrashIcon from 'lucide-solid/icons/trash';
+import XIcon from 'lucide-solid/icons/x';
 import { For, batch, createSignal } from 'solid-js';
 import TextareaAutosize from 'solid-textarea-autosize';
 
@@ -17,10 +20,6 @@ import { Textarea } from '~/com/primitives/textarea';
 import { getBlobSrc } from '~/com/components/BlobImage';
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
 import SelectInput from '~/com/components/inputs/SelectInput';
-
-import AddIcon from '~/com/icons/baseline-add';
-import CloseIcon from '~/com/icons/baseline-close';
-import DeleteIcon from '~/com/icons/baseline-delete';
 
 export interface VideoDetailsDialogProps {
 	/** Expected to be static */
@@ -72,7 +71,7 @@ const VideoDetailsDialog = ({ video, language = 'en' }: VideoDetailsDialogProps)
 						onClick={closeModal}
 						class={/* @once */ IconButton({ edge: 'left' })}
 					>
-						<CloseIcon />
+						<XIcon />
 					</button>
 
 					<h1 class={/* @once */ DialogTitle()}>Video description and captions</h1>
@@ -132,7 +131,7 @@ const VideoDetailsDialog = ({ video, language = 'en' }: VideoDetailsDialogProps)
 										onClick={() => setCaptions(captions().toSpliced(index(), 1))}
 										class={/* @once */ IconButton({ edge: 'right' })}
 									>
-										<DeleteIcon />
+										<TrashIcon />
 									</button>
 								</div>
 							)}
@@ -164,7 +163,7 @@ const VideoDetailsDialog = ({ video, language = 'en' }: VideoDetailsDialogProps)
 								onClick={() => fileInputRef.click()}
 								class={/* @once */ Button({ variant: 'outline', size: 'xs' })}
 							>
-								<AddIcon class="mr-2" />
+								<PlusIcon class="mr-2" />
 								Add captions (.vtt)
 							</button>
 						</div>

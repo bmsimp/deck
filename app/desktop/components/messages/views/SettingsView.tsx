@@ -1,3 +1,5 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+
 import type { ChatBskyActorDeclaration } from '@atcute/bluesky';
 import { ok } from '@atcute/client';
 import { createMutation, createQuery } from '@mary/solid-query';
@@ -7,8 +9,6 @@ import { getInitialProfile, getProfile, getProfileKey } from '~/api/queries/get-
 
 import { IconButton } from '~/com/primitives/icon-button';
 import { ListBox, ListGroup, ListGroupHeader } from '~/com/primitives/list-box';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 // @todo: move these components outside of settings
 import { SelectionItem } from '../../settings/settings-views/_components';

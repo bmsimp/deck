@@ -1,3 +1,5 @@
+import GlobeIcon from 'lucide-solid/icons/globe';
+import PencilIcon from 'lucide-solid/icons/pencil';
 import { batch, createEffect, createSignal, lazy } from 'solid-js';
 
 import { ClientResponseError } from '@atcute/client';
@@ -25,9 +27,6 @@ import { DialogActions, DialogBody, DialogHeader, DialogRoot, DialogTitle } from
 import { Input } from '~/com/primitives/input';
 
 import DialogOverlay from '~/com/components/dialogs/DialogOverlay';
-
-import EditIcon from '~/com/icons/baseline-edit';
-import GlobeIcon from '~/com/icons/baseline-globe';
 
 const ChooseServiceDialog = lazy(() => import('./ChooseServiceDialog'));
 
@@ -408,7 +407,7 @@ const AddAccountDialog = () => {
 											<span class="grow">{service().name}</span>
 
 											<div class="grid w-9 shrink-0 place-items-center">
-												<EditIcon class="text-base" />
+												<PencilIcon class="text-base" />
 											</div>
 										</button>
 									</div>

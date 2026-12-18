@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import {
 	type ResourceOptions,
 	Show,
@@ -37,8 +38,6 @@ import { Input } from '~/com/primitives/input';
 
 import List from '~/com/components/List';
 import ProfileAvatar from '~/com/components/ProfileAvatar';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import JoinLinkSection from '../components/JoinLinkSection';
 import { openLeaveGroupDialog } from '../components/LeaveGroupDialog';

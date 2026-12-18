@@ -1,8 +1,7 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { type JSX, createEffect, createSignal } from 'solid-js';
 
 import { Interactive } from '~/com/primitives/interactive';
-
-import ArrowLeftIcon from '~/com/icons/baseline-arrow-left';
 
 import { usePaneContext } from './PaneContext';
 

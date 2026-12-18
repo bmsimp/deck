@@ -1,3 +1,4 @@
+import XIcon from 'lucide-solid/icons/x';
 import { For, type JSX, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
 import { ok } from '@atcute/client';
@@ -45,8 +46,6 @@ import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 import SearchInput from '~/com/components/inputs/SearchInput';
 import RichtextComposer from '~/com/components/richtext/RichtextComposer';
 import GenericErrorView from '~/com/components/views/GenericErrorView';
-
-import CloseIcon from '~/com/icons/baseline-close';
 
 import DefaultFeedAvatar from '~/com/assets/default-feed-avatar.svg?url';
 
@@ -446,7 +445,7 @@ const RemoveButton = (props: { label: string; onClick: () => void }) => (
 		onClick={props.onClick}
 		class={/* @once */ IconButton({ edge: 'right' })}
 	>
-		<CloseIcon />
+		<XIcon />
 	</button>
 );
 

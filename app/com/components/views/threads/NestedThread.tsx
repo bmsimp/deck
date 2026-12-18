@@ -1,3 +1,4 @@
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { For, type JSX } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
@@ -5,7 +6,6 @@ import type { Did } from '@atcute/lexicons';
 import { type DisplayedThreadItem, LineType, type ThreadData } from '~/api/models/threads';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
-import ArrowLeftIcon from '../../../icons/baseline-arrow-left';
 import { LINK_POST, Link } from '../../Link';
 import { VirtualContainer } from '../../VirtualContainer';
 import PostTreeItem from '../../items/PostTreeItem';

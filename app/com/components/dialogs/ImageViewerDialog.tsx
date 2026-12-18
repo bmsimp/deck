@@ -1,13 +1,13 @@
 import { makeEventListener } from '@solid-primitives/event-listener';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import EyeIcon from 'lucide-solid/icons/eye';
+import EyeOffIcon from 'lucide-solid/icons/eye-off';
+import XIcon from 'lucide-solid/icons/x';
 import { type JSX, createMemo, createSignal, onMount } from 'solid-js';
 
 import { clsx } from '~/utils/misc';
 
 import { closeModal } from '../../globals/modals';
-import ArrowLeftIcon from '../../icons/baseline-arrow-left';
-import CloseIcon from '../../icons/baseline-close';
-import VisibilityOutlinedIcon from '../../icons/outline-visibility';
-import VisibilityOffOutlinedIcon from '../../icons/outline-visibility-off';
 import { Interactive } from '../../primitives/interactive';
 
 const isMobile = import.meta.env.VITE_MODE === 'mobile';
@@ -205,7 +205,7 @@ const ImageViewerDialog = (props: ImageViewerDialogProps) => {
 					}}
 					class={iconButton}
 				>
-					<CloseIcon class="drop-shadow" />
+					<XIcon class="drop-shadow" />
 				</button>
 
 				{
@@ -216,8 +216,8 @@ const ImageViewerDialog = (props: ImageViewerDialogProps) => {
 							class={clsx([altButton, displayAlt() && `is-active`])}
 						>
 							<span class="pl-0.5 pr-2 text-xs font-bold drop-shadow">ALT</span>
-							<VisibilityOffOutlinedIcon class="drop-shadow group-[.is-active]:hidden" />
-							<VisibilityOutlinedIcon class="hidden drop-shadow group-[.is-active]:block" />
+							<EyeOffIcon class="drop-shadow group-[.is-active]:hidden" />
+							<EyeIcon class="hidden drop-shadow group-[.is-active]:block" />
 						</button>
 					)
 				}
