@@ -39,7 +39,7 @@ const fetchSpecimens = async () => {
 	const res = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?${qs}`);
 	const json = (await res.json()) as { posts: AppBskyFeedDefs.PostView[] };
 	const byUri = new Map(json.posts.map((p) => [p.uri, p]));
-	return SPECIMENS.map(([label, uri]) => ({ label, post: byUri.get(uri) })).filter((x) => x.post);
+	return SPECIMENS.map(([label, uri]) => ({ label, post: byUri.get(uri as any) })).filter((x) => x.post);
 };
 
 const stubLinking = {

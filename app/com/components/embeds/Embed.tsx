@@ -1,4 +1,4 @@
-import { type Accessor } from 'solid-js';
+import { type Accessor, type JSX } from 'solid-js';
 
 import type { AppBskyEmbedRecord, AppBskyGraphStarterpack } from '@atcute/bluesky';
 import type { Did } from '@atcute/lexicons';
@@ -64,7 +64,7 @@ const Embed = (props: EmbedProps) => {
 									image && <ProtoImages embed={image} mode={mode} gallery={gallery} />,
 									video && <ProtoVideo embed={video} mode={mode} />,
 								];
-								return () => {
+								return (() => {
 									const v = embedVariant();
 									if (v === 'B') return proto('bsky');
 									if (v === 'C') return proto('compact');
@@ -78,7 +78,7 @@ const Embed = (props: EmbedProps) => {
 										image && <EmbedImage embed={image} interactive />,
 										video && <EmbedVideo embed={video} interactive standalone />,
 									];
-								};
+								}) as unknown as JSX.Element;
 							})()}
 							outerClass="contents"
 							innerClass="mt-2 flex flex-col gap-3 empty:hidden"
