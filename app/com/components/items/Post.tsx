@@ -1,7 +1,19 @@
-import { type Accessor, createEffect, createMemo } from 'solid-js';
+// PROTOTYPE (throwaway, never merge): post layout, map #126 ticket #130.
+// The timeline item rebuilt on Bluesky's anatomy. Options come from data
+// attributes on <html> (see PostLayoutBar and prototype/post-layout.css).
+import { type Accessor, createEffect, createMemo, createSignal } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
 import { useQueryClient } from '@mary/solid-query';
+
+import BookmarkIcon from 'lucide-solid/icons/bookmark';
+import CornerDownRightIcon from 'lucide-solid/icons/corner-down-right';
+import EllipsisIcon from 'lucide-solid/icons/ellipsis';
+import HeartIcon from 'lucide-solid/icons/heart';
+import MessageCircleIcon from 'lucide-solid/icons/message-circle';
+import PinIcon from 'lucide-solid/icons/pin';
+import Repeat2Icon from 'lucide-solid/icons/repeat-2';
+import ReplyIcon from 'lucide-solid/icons/reply';
 
 import type { SignalizedTimelineItem } from '~/api/models/timeline';
 import {
@@ -19,20 +31,10 @@ import { getRecordId } from '~/api/utils/misc';
 import { getRepostVia } from '~/api/utils/via';
 
 import { isElementClicked } from '~/utils/interaction';
-import { formatCompact } from '~/utils/intl/number';
 import { clsx } from '~/utils/misc';
-
-import PushPinIcon from '~/com/icons/baseline-push-pin';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions } from '../../globals/shared';
-import BookmarkIcon from '../../icons/baseline-bookmark';
-import FavoriteIcon from '../../icons/baseline-favorite';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
-import RepeatIcon from '../../icons/baseline-repeat';
-import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
-import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
-import FavoriteOutlinedIcon from '../../icons/outline-favorite';
 import EditedMarker from '../EditedMarker';
 import { LINK_POST, LINK_PROFILE, Link, type PostLinking, type ProfileLinking, useLinking } from '../Link';
 import LiveRing from '../LiveRing';
@@ -48,6 +50,7 @@ import PostOverflowAction from './posts/PostOverflowAction';
 import PostTag from './posts/PostTag';
 import ReplyAction from './posts/ReplyAction';
 import RepostAction from './posts/RepostAction';
+import { RollingCount, ShareButton, formatCount, popOn } from './prototype/proto-bits';
 
 export interface PostProps {
 	/** Expected to be static */
@@ -64,7 +67,12 @@ export interface PostProps {
 	feedback?: FeedFeedbackTarget;
 }
 
-const isMobile = import.meta.env.VITE_MODE === 'mobile';
+/** Icon shown twice: in the avatar gutter (Deck) or hanging left of the text (Bluesky). CSS picks one. */
+const ReasonIcon = (props: { icon: () => any }) => (
+	<>
+		<div class="pl-gutter flex shrink-0 justify-end">{props.icon()}</div>
+	</>
+);
 
 const Post = (props: PostProps) => {
 	const queryClient = useQueryClient();
@@ -96,173 +104,141 @@ const Post = (props: PostProps) => {
 		linking.navigate(postPermalink);
 	};
 
+	let heart: HTMLSpanElement | undefined;
+
+	const reasonRow = (icon: () => any, label: any) => (
+		<div class="pl-reason -mt-0.5 mb-1 flex items-center text-muted-fg">
+			<ReasonIcon icon={icon} />
+			<div class="flex min-w-0 items-center">
+				<span class="pl-hang">{icon()}</span>
+				{label}
+			</div>
+		</div>
+	);
+
 	return (
 		<div
 			tabindex={props.interactive ? 0 : undefined}
 			onClick={handleClick}
 			onKeyDown={handleClick}
 			class={clsx([
-				`proto-post relative border-divider px-4 outline-2 -outline-offset-2 outline-primary focus-visible:outline`,
+				`proto-post pl-post relative border-divider outline-2 -outline-offset-2 outline-primary focus-visible:outline`,
 				!props.next && `border-b`,
 			])}
 		>
-			{(() => {
-				if (props.highlight) {
-					return <div class="absolute bottom-0 left-0 top-0 w-1 bg-accent/60"></div>;
-				}
-			})()}
+			{props.highlight && <div class="absolute bottom-0 left-0 top-0 w-1 bg-accent/60"></div>}
 
-			<div data-p="inner" class="flex flex-col gap-1 pt-3">
+			<div class="pt-2.5">
 				{(() => {
 					const reason = props.reason;
 
 					if (reason?.$type === 'app.bsky.feed.defs#reasonRepost') {
-						return (
-							<div data-p="reason" class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
-								<div data-p="gutter" class="flex w-9 shrink-0 justify-end">
-									<RepeatIcon />
-								</div>
-								<Link
-									to={/* @once */ { type: LINK_PROFILE, actor: reason.by.did }}
-									class="flex min-w-0 font-medium hover:underline"
-								>
-									<span dir="auto" class="overflow-hidden text-ellipsis whitespace-nowrap">
-										{/* @once */ reason.by.displayName || reason.by.handle}
-									</span>
-									<span class="shrink-0 whitespace-pre"> Reposted</span>
-								</Link>
-							</div>
+						return reasonRow(
+							() => <Repeat2Icon />,
+							<Link
+								to={/* @once */ { type: LINK_PROFILE, actor: reason.by.did }}
+								class="flex min-w-0 hover:underline"
+							>
+								<span class="shrink-0 whitespace-pre">Reposted by </span>
+								<span dir="auto" class="overflow-hidden text-ellipsis whitespace-nowrap">
+									{/* @once */ reason.by.displayName || reason.by.handle}
+								</span>
+							</Link>,
 						);
 					} else if (reason?.$type === 'app.bsky.feed.defs#reasonPin') {
-						return (
-							<div data-p="reason" class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
-								<div data-p="gutter" class="flex w-9 shrink-0 justify-end">
-									<PushPinIcon />
-								</div>
-								<span>Pinned</span>
-							</div>
-						);
+						return reasonRow(() => <PinIcon />, <span>Pinned</span>);
 					}
 				})()}
 
 				{(() => {
-					const prev = props.prev;
 					const parent = props.parent;
 
-					if (!prev) {
+					if (!props.prev) {
 						if (parent) {
-							return (
-								<div data-p="reason" class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
-									<div data-p="gutter" class="flex w-9 shrink-0 justify-end">
-										<ChatBubbleOutlinedIcon />
-									</div>
-									<Link
-										to={
-											/* @once */ {
-												type: LINK_POST,
-												actor: parent.author.did,
-												rkey: getRecordId(parent.uri),
-											}
+							return reasonRow(
+								() => <CornerDownRightIcon />,
+								<Link
+									to={
+										/* @once */ {
+											type: LINK_POST,
+											actor: parent.author.did,
+											rkey: getRecordId(parent.uri),
 										}
-										class="flex min-w-0 font-medium hover:underline"
-									>
-										<span class="shrink-0 whitespace-pre">Replying to </span>
-										<span dir="auto" class="overflow-hidden text-ellipsis whitespace-nowrap">
-											{(() => {
-												const author = parent.author;
-												return author.displayName.value || '@' + author.handle.value;
-											})()}
-										</span>
-									</Link>
-								</div>
+									}
+									class="flex min-w-0 hover:underline"
+								>
+									<span class="shrink-0 whitespace-pre">Replying to </span>
+									<span dir="auto" class="overflow-hidden text-ellipsis whitespace-nowrap">
+										{(() => {
+											const author = parent.author;
+											return author.displayName.value || '@' + author.handle.value;
+										})()}
+									</span>
+								</Link>,
 							);
 						}
 
 						if (record.value.reply) {
-							return (
-								<div data-p="reason" class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
-									<div data-p="gutter" class="flex w-9 shrink-0 justify-end">
-										<ChatBubbleOutlinedIcon />
-									</div>
-									<Link to={postPermalink} class="flex min-w-0 font-medium hover:underline">
-										Show full thread
-									</Link>
-								</div>
+							return reasonRow(
+								() => <CornerDownRightIcon />,
+								<Link to={postPermalink} class="flex min-w-0 hover:underline">
+									Show full thread
+								</Link>,
 							);
 						}
 					}
 				})()}
 			</div>
 
-			<div data-p="row" class="flex gap-3">
-				<div data-p="avatar-col" class="relative flex shrink-0 flex-col items-center">
-					<Link to={authorPermalink} class="relative h-9 w-9 overflow-hidden rounded-full hover:opacity-80">
+			<div class="pl-row flex">
+				<div class="relative flex shrink-0 flex-col items-center">
+					{props.prev && <div class="pl-line pl-line-above" style={{ top: '-10px' }} />}
+
+					<Link to={authorPermalink} class="pl-avatar relative overflow-hidden rounded-full hover:opacity-80">
 						<img
 							src={author.avatar.value || DefaultAvatar}
-							class={clsx([`h-full w-full`, !!author.avatar.value && shouldBlurAvatar() && `blur`])}
+							class={clsx([`h-full w-full object-cover`, !!author.avatar.value && shouldBlurAvatar() && `blur`])}
 						/>
 						<LiveRing uid={uid} did={did} status={author.status.value} label />
 					</Link>
 
-					{(() => {
-						if (props.next) {
-							return <div class="mt-3 grow border-l-2 border-divider" />;
-						}
-					})()}
+					{props.next && <div class="pl-line pl-line-below" />}
 				</div>
 
-				<div data-p="content" class="min-w-0 grow pb-3">
-					<div class="mb-0.5 flex items-center justify-between gap-4">
-						<div data-p="header" class="flex items-center overflow-hidden text-sm text-muted-fg">
-							{isMobile ? (
-								<span class="group flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
-									{author.displayName.value && (
-										<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-											<span data-p="name" class="font-bold text-primary">{author.displayName.value}</span>
-										</bdi>
-									)}
+				<div class="min-w-0 grow pb-2">
+					<div class="pl-header flex items-center gap-1 overflow-hidden pb-0.5 text-muted-fg">
+						<Link
+							tabindex={-1}
+							to={authorPermalink}
+							class="flex min-w-0 gap-1 overflow-hidden whitespace-nowrap text-left"
+						>
+							{author.displayName.value && (
+								<bdi class="pl-name min-w-0 max-w-[70%] shrink-0 overflow-hidden text-ellipsis text-primary hover:underline">
+									{author.displayName.value}
+								</bdi>
+							)}
+							<span class="min-w-0 overflow-hidden text-ellipsis">@{author.handle.value}</span>
+						</Link>
 
-									<span class="block overflow-hidden text-ellipsis whitespace-nowrap">
-										@{author.handle.value}
-									</span>
-								</span>
-							) : (
+						<VerificationBadge uid={uid} verification={author.verification.value} interactive />
+
+						<span class="pl-dot shrink-0" aria-hidden="true">
+							·
+						</span>
+
+						<TimeAgo value={record.value.createdAt}>
+							{(relative, absolute) => (
 								<Link
-									tabindex={-1}
-									to={authorPermalink}
-									class="group flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left"
+									to={postPermalink}
+									title={absolute()}
+									class="pl-time shrink-0 whitespace-nowrap hover:underline"
 								>
-									{author.displayName.value && (
-										<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-											<span data-p="name" class="font-bold text-primary">{author.displayName.value}</span>
-										</bdi>
-									)}
-
-									<span class="block overflow-hidden text-ellipsis whitespace-nowrap">
-										@{author.handle.value}
-									</span>
+									{relative()}
 								</Link>
 							)}
+						</TimeAgo>
 
-							<VerificationBadge
-								uid={uid}
-								verification={author.verification.value}
-								interactive
-								class="ml-1"
-							/>
-
-							<span class="px-1">·</span>
-
-							<TimeAgo value={record.value.createdAt}>
-								{(relative, absolute) => (
-									<Link to={postPermalink} title={absolute()} class="whitespace-nowrap hover:underline">
-										{relative()}
-									</Link>
-								)}
-							</TimeAgo>
-
-							<EditedMarker editedAt={post.editedAt.value} post={post} />
-						</div>
+						<EditedMarker editedAt={post.editedAt.value} post={post} />
 					</div>
 
 					{did === uid && (
@@ -274,14 +250,9 @@ const Post = (props: PostProps) => {
 						/>
 					)}
 
-					<PostContent
-						post={post}
-						postPermalink={postPermalink}
-						causes={causes}
-						ignoreMute={() => props.timelineDid === did}
-					/>
+					<PostContent post={post} causes={causes} ignoreMute={() => props.timelineDid === did} />
 
-					<div class="mt-3 flex flex-wrap items-center gap-1.5 text-de text-primary/85 empty:hidden">
+					<div class="mt-2 flex flex-wrap items-center gap-1.5 text-de text-primary/85 empty:hidden">
 						{(() => {
 							const tags = record.value.tags;
 
@@ -300,102 +271,81 @@ const Post = (props: PostProps) => {
 						})()}
 					</div>
 
-					{(() => {
-						if (props.interactive) {
-							return (
-								<div data-p="actions" class="mt-3 flex text-muted-fg">
-									<div class="min-w-0 grow basis-0">
-										<ReplyAction post={post}>
-											{(disabled) => (
-												<button class="group flex max-w-full items-end gap-0.5">
-													<div
-														class={
-															/* @once */ clsx([
-																`-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40 group-disabled:opacity-50`,
-																disabled && `opacity-50`,
-															])
-														}
-													>
-														<ChatBubbleOutlinedIcon />
-													</div>
-													<span data-p="count" class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
-														{formatCompact(post.replyCount.value)}
-													</span>
-												</button>
-											)}
-										</ReplyAction>
-									</div>
-
-									<div class="min-w-0 grow basis-0">
-										<RepostAction post={post} via={getRepostVia(props.reason)}>
-											<button
-												class={clsx([
-													`group flex max-w-full grow basis-0 items-end gap-0.5`,
-													viewer.repost.value && `text-positive`,
-												])}
-											>
-												<div class="-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
-													<RepeatIcon />
-												</div>
-
-												<span data-p="count" class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
-													{formatCompact(post.repostCount.value + post.quoteCount.value)}
-												</span>
+					{props.interactive && (
+						<div class="pl-actions flex items-center justify-between gap-3">
+							<div class="pl-actions-left flex min-w-0 grow">
+								<div class="min-w-0 flex-1">
+									<ReplyAction post={post}>
+										{(disabled) => (
+											<button title="Reply" class={clsx([`pl-btn`, disabled && `opacity-50`])}>
+												<MessageCircleIcon class="pl-ic-bubble" />
+												<ReplyIcon class="pl-ic-arrow" />
+												<span class="pl-count">{formatCount(post.replyCount.value)}</span>
 											</button>
-										</RepostAction>
-									</div>
+										)}
+									</ReplyAction>
+								</div>
 
-									<div class="min-w-0 grow basis-0">
-										<button
-											onClick={() => updatePostLike(post, !viewer.like.value, getRepostVia(props.reason))}
-											class={clsx([
-												`group flex max-w-full grow basis-0 items-end gap-0.5`,
-												viewer.like.value && `is-active text-like`,
-											])}
-										>
-											<div class="-my-1.5 -ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base group-hover:bg-secondary/40">
-												<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
-												<FavoriteIcon class="hidden group-[.is-active]:block" />
-											</div>
-											<span data-p="count" class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
-												{formatCompact(post.likeCount.value)}
+								<div class="min-w-0 flex-1">
+									<RepostAction post={post} via={getRepostVia(props.reason)}>
+										<button title="Repost or quote" class={clsx([`pl-btn`, viewer.repost.value && `is-repost`])}>
+											<Repeat2Icon />
+											<span class="pl-count">
+												{formatCount(post.repostCount.value + post.quoteCount.value)}
 											</span>
 										</button>
-									</div>
-
-									<div class="shrink-0">
-										<button
-											title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
-											onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
-											class={clsx([
-												`group -my-1.5 -ml-2 mr-2 flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-secondary/40`,
-												viewer.bookmarked.value && `is-active text-accent`,
-											])}
-										>
-											<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
-											<BookmarkIcon class="hidden group-[.is-active]:block" />
-										</button>
-									</div>
-
-									<div class="shrink-0">
-										<PostOverflowAction post={post} feedback={props.feedback}>
-											<button class="-mx-2 -my-1.5 flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-secondary/40">
-												<MoreHorizIcon />
-											</button>
-										</PostOverflowAction>
-									</div>
+									</RepostAction>
 								</div>
-							);
-						}
-					})()}
+
+								<div class="min-w-0 flex-1">
+									<button
+										title={viewer.like.value ? 'Unlike' : 'Like'}
+										onClick={() => {
+											const next = !viewer.like.value;
+											if (next && heart) {
+												popOn(heart, 'pl-pop');
+											}
+											updatePostLike(post, next, getRepostVia(props.reason));
+										}}
+										class={clsx([`pl-btn`, viewer.like.value && `is-like`])}
+									>
+										<span ref={heart} class="flex">
+											<HeartIcon />
+										</span>
+										<RollingCount value={post.likeCount.value} />
+									</button>
+								</div>
+
+								<div class="pl-spacer flex-1" />
+							</div>
+
+							<div class="pl-actions-right flex shrink-0 items-center gap-1">
+								<button
+									title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
+									onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
+									class={clsx([`pl-btn`, viewer.bookmarked.value && `is-bookmark`])}
+								>
+									<BookmarkIcon />
+								</button>
+
+								<ShareButton post={post} />
+
+								<PostOverflowAction post={post} feedback={props.feedback}>
+									<button title="More" class="pl-btn">
+										<EllipsisIcon />
+									</button>
+								</PostOverflowAction>
+							</div>
+						</div>
+					)}
 
 					{(() => {
 						const status = props.feedback && getFeedFeedbackStatus(props.feedback);
 
 						if (status === 'more') {
-							return <p class="mt-3 text-de text-muted-fg">Asked the feed to show more like this</p>;
+							return <p class="mt-2 text-de text-muted-fg">Asked the feed to show more like this</p>;
 						} else if (status === 'failed') {
-							return <p class="mt-3 text-de text-red-500">Couldn't send your feedback to the feed</p>;
+							return <p class="mt-2 text-de text-negative">Couldn't send your feedback to the feed</p>;
 						}
 					})()}
 				</div>
@@ -409,12 +359,11 @@ export default Post;
 // <PostContent />
 interface PostContentProps {
 	post: SignalizedPost;
-	postPermalink: PostLinking;
 	causes: Accessor<ModerationCause[]>;
 	ignoreMute: Accessor<boolean>;
 }
 
-const PostContent = ({ post, postPermalink, causes, ignoreMute }: PostContentProps) => {
+const PostContent = ({ post, causes, ignoreMute }: PostContentProps) => {
 	const embed = post.embed;
 	const record = post.record;
 
@@ -431,18 +380,30 @@ const PostContent = ({ post, postPermalink, causes, ignoreMute }: PostContentPro
 				innerClass="mt-3"
 				children={(() => {
 					let content: HTMLDivElement | undefined;
+					// Decided in #133: "Show more" expands in place instead of opening the thread.
+					const [expanded, setExpanded] = createSignal(false);
 
 					return (
 						<>
-							<div ref={content} data-p="body" class="line-clamp-[12] whitespace-pre-wrap break-words text-sm">
+							<div
+								ref={content}
+								class={clsx([
+									`pl-body mb-0.5 whitespace-pre-wrap break-words`,
+									!expanded() && `line-clamp-[12]`,
+								])}
+							>
 								<RichTextRenderer text={record.value.text} facets={record.value.facets} />
 							</div>
 
-							<Link
+							<button
 								ref={(node) => {
 									node.style.display = post.$truncated !== false ? 'block' : 'none';
 
 									createEffect(() => {
+										if (expanded()) {
+											node.style.display = 'none';
+											return;
+										}
 										const delta = content!.scrollHeight - content!.clientHeight;
 										const next = delta > 10 && !!post.record.value.text;
 
@@ -450,11 +411,14 @@ const PostContent = ({ post, postPermalink, causes, ignoreMute }: PostContentPro
 										node.style.display = next ? 'block' : 'none';
 									});
 								}}
-								to={postPermalink}
-								class="text-sm text-link hover:underline"
+								onClick={(ev) => {
+									ev.stopPropagation();
+									setExpanded(true);
+								}}
+								class="pl-body text-link hover:underline"
 							>
 								Show more
-							</Link>
+							</button>
 
 							{embed.value && <Embed post={post} causes={causes()} />}
 						</>

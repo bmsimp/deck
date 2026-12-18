@@ -18,7 +18,9 @@ import { MetaProvider } from '~/com/lib/meta';
 
 import ComposerContextProvider from './components/composer/ComposerContextProvider';
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
+import PostLayoutBar from './components/prototype/PostLayoutBar';
 import ThemePrototypeBar from './components/prototype/ThemePrototypeBar';
+import './prototype/type-density.css';
 import { queryClient } from './globals/query';
 import { preferences } from './globals/settings';
 
@@ -40,6 +42,7 @@ const App = () => {
 						<Router />
 						<ModalProvider />
 						<ThemePrototypeBar />
+						<PostLayoutBar />
 					</MessagesContextProvider>
 				</ComposerContextProvider>
 			</MetaProvider>
@@ -112,9 +115,4 @@ history.scrollRestoration = 'manual';
 
 render(() => <App />, document.body);
 
-// PROTOTYPE (throwaway, never merge): type and density switcher, ticket #128.
-{
-	const mount = document.createElement('div');
-	document.documentElement.appendChild(mount);
-	import('./prototype/TypeDensitySwitcher').then(({ default: Switcher }) => render(() => <Switcher />, mount));
-}
+// PROTOTYPE (#130): Inter 15 is decided (#128), so the type switcher is replaced by PostLayoutBar.
