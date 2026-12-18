@@ -61,7 +61,7 @@ const Embed = (props: EmbedProps) => {
 								const gallery = !!(asGalleryView(raw) || asGalleryView(raw?.media));
 								const proto = (mode: ProtoMode) => [
 									link && <ProtoLink link={link} mode={mode} />,
-									image && <ProtoImages embed={image} mode={mode} gallery={gallery} />,
+									image && <ProtoImages embed={image} mode={gallery || image.images.length > 4 ? 'bsky' : mode} gallery={gallery} />,
 									video && <ProtoVideo embed={video} mode={mode} />,
 								];
 								return (() => {
