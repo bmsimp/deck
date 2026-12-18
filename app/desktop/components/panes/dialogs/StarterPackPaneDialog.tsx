@@ -142,6 +142,7 @@ const StarterPackPeople = ({ uid, list }: { uid: Did; list: string }) => {
 					<ProfileItem
 						profile={profile}
 						aside={ProfileFollowAccessory}
+						middleClick
 						onClick={(_profile, alt) => linking.navigate({ type: LINK_PROFILE, actor: profile.did }, alt)}
 					/>
 				</VirtualContainer>

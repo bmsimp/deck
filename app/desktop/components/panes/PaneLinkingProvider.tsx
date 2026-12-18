@@ -67,7 +67,7 @@ const PaneDialogs = {
 };
 
 export const PaneLinkingProvider = (props: PaneLinkingProviderProps) => {
-	const { deck, pane, index, openModal } = usePaneContext();
+	const { deck, pane, openModal } = usePaneContext();
 	const composer = useComposer();
 	const messages = useMessages();
 
@@ -90,7 +90,11 @@ export const PaneLinkingProvider = (props: PaneLinkingProviderProps) => {
 		const column = await resolveLinkColumn(pane.uid, to, linkColumnLoaders);
 
 		if (column) {
-			addPane(deck, column, index() + 1);
+			// Looked up now: the column may have moved or closed while the data loaded.
+			const at = deck.panes.findIndex((p) => p.id === pane.id);
+			if (at !== -1) {
+				addPane(deck, column, at + 1);
+			}
 		} else {
 			openDialog(to);
 		}

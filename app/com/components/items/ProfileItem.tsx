@@ -26,6 +26,8 @@ export interface ProfileItemProps {
 	small?: boolean;
 	/** Expected to be static */
 	onClick?: (profile: SignalizedProfile, alt: boolean, ev: Event) => void;
+	/** Middle-click calls onClick too, with alt set. For rows that open the profile. */
+	middleClick?: boolean;
 }
 
 const profileItem = Interactive({
@@ -59,7 +61,7 @@ export const ProfileItem = (props: ProfileItemProps) => {
 		<button
 			disabled={props.disabled}
 			onClick={onClick && handleClick}
-			onAuxClick={onClick && handleClick}
+			onAuxClick={props.middleClick && onClick ? handleClick : undefined}
 			class={profileItem}
 		>
 			<div class="relative shrink-0">

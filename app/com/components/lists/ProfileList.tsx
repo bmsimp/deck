@@ -25,7 +25,7 @@ const ProfileList = (props: ProfileListProps) => {
 			render={(profile) => {
 				return (
 					<VirtualContainer class="shrink-0" estimateHeight={88}>
-						<ProfileItem profile={profile} aside={aside} onClick={props.onItemClick} />
+						<ProfileItem profile={profile} aside={aside} onClick={props.onItemClick} middleClick />
 					</VirtualContainer>
 				);
 			}}
