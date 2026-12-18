@@ -2,55 +2,49 @@ import InfoIcon from 'lucide-solid/icons/info';
 import TriangleExclamationPointIcon from 'lucide-solid/icons/triangle-exclamation-point';
 import { type JSX, lazy } from 'solid-js';
 
-import {
-	CauseLabel,
-	type LabelModerationCause,
-	type ModerationCause,
-	type ModerationUI,
-	SeverityAlert,
-	getLocalizedLabel,
-} from '~/api/moderation';
+import type { ModerationUI } from '~/api/moderation';
 
 import { openModal } from '~/com/globals/modals';
+
+import { alertChips } from './alert-chips';
 
 const LabelDetailsDialog = lazy(() => import('../dialogs/LabelDetailsDialog'));
 
 export interface ModerationAlertsProps {
 	ui: ModerationUI;
+	/** Small chips for posts; the full ones are for the profile header */
+	compact?: boolean;
 	class?: string;
 }
 
 const ModerationAlerts = (props: ModerationAlertsProps) => {
 	return (() => {
-		const ui = props.ui;
-		const causes = ui.a.concat(ui.i).filter(isLabelCause);
+		const compact = !!props.compact;
+		const chips = alertChips(props.ui, compact);
 
-		if (causes.length === 0) {
+		if (chips.length === 0) {
 			return;
 		}
 
 		return (
 			<div class={props.class}>
-				<div class="flex flex-wrap gap-2">
+				<div class={compact ? `flex flex-wrap gap-x-2 gap-y-1` : `flex flex-wrap gap-2`}>
 					{
-						/* @once */ causes.map((cause) => {
+						/* @once */ chips.map((chip) => {
 							return (
 								<button
+									type="button"
 									onClick={() => {
-										openModal(() => <LabelDetailsDialog cause={cause} />);
+										openModal(() => <LabelDetailsDialog cause={chip.cause} />);
 									}}
-									class="flex items-center gap-2 rounded-md bg-secondary/30 px-2 text-de leading-6 text-primary/85 hover:bg-secondary/40 hover:text-primary"
+									class={chip.class}
 								>
-									{(() => {
-										const Icon = cause.d.s === SeverityAlert ? TriangleExclamationPointIcon : InfoIcon;
-										return <Icon />;
-									})()}
-									<span>
-										{(() => {
-											const localized = getLocalizedLabel(cause.d);
-											return localized.n;
-										})()}
-									</span>
+									{chip.icon === 'alert' ? (
+										<TriangleExclamationPointIcon />
+									) : chip.icon === 'info' ? (
+										<InfoIcon />
+									) : null}
+									<span>{chip.name}</span>
 								</button>
 							);
 						})
@@ -62,7 +56,3 @@ const ModerationAlerts = (props: ModerationAlertsProps) => {
 };
 
 export default ModerationAlerts;
-
-const isLabelCause = (c: ModerationCause): c is LabelModerationCause => {
-	return c.t === CauseLabel;
-};

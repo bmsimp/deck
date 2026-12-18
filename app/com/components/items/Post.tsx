@@ -310,7 +310,7 @@ const PostContent = ({ post, causes, ignoreMute }: PostContentProps) => {
 
 	return (
 		<>
-			<ModerationAlerts ui={ui()} class="mt-1" />
+			<ModerationAlerts ui={ui()} compact class="mt-1" />
 
 			<ContentWarning
 				ui={ui()}
