@@ -42,12 +42,18 @@ export const holdScrollPosition = (
 		return restoreAnchoring;
 	}
 
-	const anchor = findTopmostVisible(scroller, container);
-	const before = anchor && getContentOffset(scroller, anchor);
+	// The item being read may be replaced, as when a notification group moves to
+	// the top; then the next one in view holds still instead.
+	const anchors = findVisible(scroller, container).map((el) => ({
+		el: el,
+		before: getContentOffset(scroller, el),
+	}));
 
 	return () => {
-		if (anchor && before !== undefined && anchor.isConnected) {
-			const delta = getContentOffset(scroller, anchor) - before;
+		const anchor = anchors.find(({ el }) => el.isConnected);
+
+		if (anchor) {
+			const delta = getContentOffset(scroller, anchor.el) - anchor.before;
 
 			if (delta !== 0) {
 				scroller.scrollTop += delta;
@@ -58,15 +64,24 @@ export const holdScrollPosition = (
 	};
 };
 
-/** The first of the container's children that's at least partly below the scroller's top edge */
-const findTopmostVisible = (scroller: HTMLElement, container: HTMLElement): HTMLElement | undefined => {
-	const top = scroller.getBoundingClientRect().top;
+/** The container's children that are at least partly in view, top first */
+const findVisible = (scroller: HTMLElement, container: HTMLElement): HTMLElement[] => {
+	const { top, bottom } = scroller.getBoundingClientRect();
+	const visible: HTMLElement[] = [];
 
 	for (const child of container.children) {
-		if (child.getBoundingClientRect().bottom > top) {
-			return child as HTMLElement;
+		const rect = child.getBoundingClientRect();
+
+		if (rect.top >= bottom) {
+			break;
+		}
+
+		if (rect.bottom > top) {
+			visible.push(child as HTMLElement);
 		}
 	}
+
+	return visible;
 };
 
 /** Where the element sits in the scroller's content, which scrolling doesn't change */

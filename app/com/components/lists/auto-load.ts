@@ -1,12 +1,15 @@
 import { createEffect, onCleanup } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
-import type { InfiniteData, QueryClient } from '@mary/solid-query';
+import type { InfiniteData, QueryClient, QueryKey } from '@mary/solid-query';
 
 import {
-	type TimelinePage,
+	applyNotificationsUpdate,
+	fetchNotificationsUpdate,
+	getNotificationsKey,
+} from '~/api/queries/get-notifications';
+import {
 	type TimelineParams,
-	type TimelineUpdate,
 	applyTimelineUpdate,
 	fetchTimelineUpdate,
 	getTimelineKey,
@@ -16,7 +19,7 @@ import { findScrollParent, holdScrollPosition, isNearTop } from '~/utils/scroll'
 
 import { getTimelineQueryMeta } from '../../globals/shared';
 
-/** How often a column checks for new posts while the page is visible */
+/** How often a column checks for new items while the page is visible */
 const AUTO_LOAD_INTERVAL = 30_000;
 /** ... and while it's hidden */
 const AUTO_LOAD_HIDDEN_INTERVAL = 5 * 60_000;
@@ -24,37 +27,49 @@ const AUTO_LOAD_HIDDEN_INTERVAL = 5 * 60_000;
 type TimelineKey = ReturnType<typeof getTimelineKey>;
 
 /** Each open column's check, to run one right away */
-const checks = new Set<{ key: TimelineKey; check: () => void }>();
+const checks = new Set<{ key: QueryKey; check: () => void }>();
 
-/** Has the open columns that match check for new posts now, instead of at their next turn */
+const isTimelineKey = (key: QueryKey): key is TimelineKey => key[0] === 'getTimeline';
+
+/** Has the open post columns that match check for new posts now, instead of at their next turn */
 export const autoLoadNow = (predicate: (key: TimelineKey) => boolean): void => {
 	for (const entry of checks) {
-		if (predicate(entry.key)) {
+		if (isTimelineKey(entry.key) && predicate(entry.key)) {
 			entry.check();
 		}
 	}
 };
 
-export interface TimelineAutoLoadOptions {
+/** What applying a check's result does to the column's data */
+export type AutoLoadChange<P> =
+	| { type: 'none' }
+	| { type: 'newer'; data: InfiniteData<P> }
+	/** Too much is new: a fresh first page, taken in only once the column is back at the top */
+	| { type: 'gap'; data: InfiniteData<P> };
+
+export interface AutoLoadOptions<K extends QueryKey, P, U> {
 	queryClient: QueryClient;
-	uid: () => Did;
-	params: () => TimelineParams;
-	/** The element whose children are the column's posts */
+	key: () => K;
+	/** Checks for items newer than the column's top one */
+	fetch: (key: K, data: InfiniteData<P>, signal: AbortSignal) => Promise<U>;
+	/** Puts what a check found above what the column holds now */
+	apply: (data: InfiniteData<P>, update: U) => AutoLoadChange<P>;
+	/** The element whose children are the column's items */
 	container: () => HTMLElement | undefined;
 }
 
 /**
- * Auto-load: the column takes in posts newer than its top one by itself. New
- * posts show up in view at the top of the column; further down, they go above
- * the post being read without moving it.
+ * Auto-load: the column takes in items newer than its top one by itself. New
+ * items show up in view at the top of the column; further down, they go above
+ * the item being read without moving it.
  */
-export const createTimelineAutoLoad = (opts: TimelineAutoLoadOptions): void => {
+export const createAutoLoad = <K extends QueryKey, P, U>(opts: AutoLoadOptions<K, P, U>): void => {
 	const { queryClient } = opts;
 
 	createEffect(() => {
-		const uid = opts.uid();
-		const params = opts.params();
-		const key = getTimelineKey(uid, params);
+		const key = opts.key();
+		const fetchUpdate = opts.fetch;
+		const applyUpdate = opts.apply;
 
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let controller: AbortController | undefined;
@@ -80,14 +95,11 @@ export const createTimelineAutoLoad = (opts: TimelineAutoLoadOptions): void => {
 			lastCheck = Date.now();
 
 			const signal = (controller = new AbortController()).signal;
-			const data = queryClient.getQueryData<InfiniteData<TimelinePage>>(key);
+			const data = queryClient.getQueryData<InfiniteData<P>>(key);
 
 			if (data && !isBusy()) {
 				try {
-					const update = await fetchTimelineUpdate(key, data, {
-						signal: signal,
-						meta: getTimelineQueryMeta(uid),
-					});
+					const update = await fetchUpdate(key, data, signal);
 
 					if (!signal.aborted) {
 						apply(update);
@@ -102,13 +114,13 @@ export const createTimelineAutoLoad = (opts: TimelineAutoLoadOptions): void => {
 			}
 		};
 
-		const apply = (update: TimelineUpdate) => {
-			const data = queryClient.getQueryData<InfiniteData<TimelinePage>>(key);
+		const apply = (update: U) => {
+			const data = queryClient.getQueryData<InfiniteData<P>>(key);
 			if (!data || isBusy()) {
 				return;
 			}
 
-			const change = applyTimelineUpdate(data, update);
+			const change = applyUpdate(data, update);
 			if (change.type === 'none') {
 				return;
 			}
@@ -128,7 +140,7 @@ export const createTimelineAutoLoad = (opts: TimelineAutoLoadOptions): void => {
 			const restoreScroll = scroller && container && holdScrollPosition(scroller, container, atTop);
 
 			// The query updates the DOM before this returns
-			queryClient.setQueryData(key, change.data);
+			queryClient.setQueryData<InfiniteData<P>>(key, change.data);
 			restoreScroll?.();
 		};
 
@@ -161,5 +173,44 @@ export const createTimelineAutoLoad = (opts: TimelineAutoLoadOptions): void => {
 			scrollTarget?.removeEventListener('scroll', onScroll);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 		});
+	});
+};
+
+export interface TimelineAutoLoadOptions {
+	queryClient: QueryClient;
+	uid: () => Did;
+	params: () => TimelineParams;
+	/** The element whose children are the column's posts */
+	container: () => HTMLElement | undefined;
+}
+
+/** Auto-load for a post column */
+export const createTimelineAutoLoad = (opts: TimelineAutoLoadOptions): void => {
+	createAutoLoad({
+		queryClient: opts.queryClient,
+		key: () => getTimelineKey(opts.uid(), opts.params()),
+		fetch: (key, data, signal) => {
+			return fetchTimelineUpdate(key, data, { signal, meta: getTimelineQueryMeta(key[1]) });
+		},
+		apply: applyTimelineUpdate,
+		container: opts.container,
+	});
+};
+
+export interface NotificationsAutoLoadOptions {
+	queryClient: QueryClient;
+	uid: () => Did;
+	/** The element whose children are the column's notifications */
+	container: () => HTMLElement | undefined;
+}
+
+/** Auto-load for a Notifications column. It never marks anything as read. */
+export const createNotificationsAutoLoad = (opts: NotificationsAutoLoadOptions): void => {
+	createAutoLoad({
+		queryClient: opts.queryClient,
+		key: () => getNotificationsKey(opts.uid()),
+		fetch: (key, _data, signal) => fetchNotificationsUpdate(key, { signal }),
+		apply: applyNotificationsUpdate,
+		container: opts.container,
 	});
 };
