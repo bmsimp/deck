@@ -120,3 +120,10 @@ configureRouter([
 history.scrollRestoration = 'manual';
 
 render(() => <App />, document.body);
+
+// PROTOTYPE (throwaway, never merge): type and density switcher, ticket #128.
+{
+	const mount = document.createElement('div');
+	document.documentElement.appendChild(mount);
+	import('./prototype/TypeDensitySwitcher').then(({ default: Switcher }) => render(() => <Switcher />, mount));
+}
