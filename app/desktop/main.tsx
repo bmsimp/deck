@@ -17,6 +17,7 @@ import { useMediaQuery } from '~/utils/media-query';
 import { MetaProvider } from '~/com/lib/meta';
 
 import ComposerContextProvider from './components/composer/ComposerContextProvider';
+import ProfileHoverCardHost from './components/hover-card/ProfileHoverCard';
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
 import { queryClient } from './globals/query';
 import { preferences } from './globals/settings';
@@ -46,6 +47,7 @@ const App = () => {
 					<MessagesContextProvider>
 						<Router />
 						<ModalProvider />
+						<ProfileHoverCardHost />
 					</MessagesContextProvider>
 				</ComposerContextProvider>
 			</MetaProvider>

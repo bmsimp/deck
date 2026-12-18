@@ -1,4 +1,6 @@
-import { type JSX, lazy } from 'solid-js';
+import { type JSX, lazy, onCleanup } from 'solid-js';
+
+import type { Did } from '@atcute/lexicons';
 
 import { isLinkValid } from '~/api/richtext/renderer';
 
@@ -36,6 +38,8 @@ import {
 import { addPane } from '../../globals/settings';
 import { hasLinkColumn, resolveLinkColumn } from '../../lib/link-columns';
 import { useComposer } from '../composer/ComposerContext';
+import { profileHoverAttrs } from '../hover-card/ProfileHoverCard';
+import { registerProfileOpener } from '../hover-card/profile-openers';
 import { useMessages } from '../messages/MessagesContext';
 
 import { usePaneContext } from './PaneContext';
@@ -138,8 +142,15 @@ export const PaneLinkingProvider = (props: PaneLinkingProviderProps) => {
 		}
 	};
 
+	// A profile hover card opens the profile in this column, as the link would.
+	const [opener, disposeOpener] = registerProfileOpener((actor) => navigate({ type: LINK_PROFILE, actor }));
+	onCleanup(disposeOpener);
+
+	const hoverAttrs = (actor: Did) => profileHoverAttrs(actor, pane.uid, opener);
+
 	const linkContext: LinkingContextObject = {
 		navigate: navigate,
+		profileHoverAttrs: hoverAttrs,
 		render(props) {
 			return (() => {
 				const to = props.to;
@@ -169,6 +180,7 @@ export const PaneLinkingProvider = (props: PaneLinkingProviderProps) => {
 						role="button"
 						tabindex={0}
 						{...props}
+						{...(to.type === LINK_PROFILE ? hoverAttrs(to.actor) : undefined)}
 						// @ts-expect-error
 						to={null}
 						onClick={(ev) => isValidClick(ev) && navigate(to, isCtrlKeyPressed(ev))}

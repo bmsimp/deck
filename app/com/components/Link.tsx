@@ -178,6 +178,11 @@ export interface LinkingProps {
 export interface LinkingContextObject {
 	navigate(to: Linking, alt?: boolean): void;
 	render(props: LinkingProps): JSX.Element;
+	/**
+	 * Attributes that make an element that isn't a profile link, such as a quote's
+	 * author, open a profile hover card. Absent where there are no hover cards.
+	 */
+	profileHoverAttrs?(actor: Did): Record<string, string>;
 }
 
 export const LinkingContext = createContext<LinkingContextObject>();

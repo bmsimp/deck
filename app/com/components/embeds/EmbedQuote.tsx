@@ -23,7 +23,7 @@ import { clsx } from '~/utils/misc';
 import { getModerationOptions } from '../../globals/shared';
 import { Interactive } from '../../primitives/interactive';
 import EditedMarker from '../EditedMarker';
-import { LINK_POST, Link } from '../Link';
+import { LINK_POST, Link, useLinking } from '../Link';
 import LiveRing from '../LiveRing';
 import ProfileAvatar from '../ProfileAvatar';
 import TimeAgo from '../TimeAgo';
@@ -54,6 +54,8 @@ export interface EmbedQuoteContentProps extends EmbedQuoteProps {
 const embedQuoteInteractive = Interactive({ variant: 'muted', class: `w-full rounded-md`, userSelect: true });
 
 export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: boolean) => {
+	const linking = useLinking();
+
 	return (() => {
 		const post = props.record;
 		const causes = props.causes;
@@ -67,6 +69,9 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 		const image = getPostImage(embed);
 		const video = getPostVideo(embed);
 
+		// The author opens a profile hover card; clicking it still opens the quoted post.
+		const hoverAttrs = interactive ? linking?.profileHoverAttrs?.(author.did) : undefined;
+
 		const shouldBlurMedia = (image || video) && causes && !!getModerationUI(causes, ContextContentMedia).b[0];
 
 		return (
@@ -79,7 +84,7 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 				}
 			>
 				<div class="mx-3 mt-3 flex min-w-0 text-sm text-muted-fg">
-					<div class="relative mr-2 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
+					<div {...hoverAttrs} class="relative mr-2 h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted-fg">
 						<ProfileAvatar
 							uid={props.uid}
 							did={/* @once */ author.did}
@@ -90,7 +95,10 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 						<LiveRing uid={props.uid} did={/* @once */ author.did} status={/* @once */ author.status} />
 					</div>
 
-					<span class="flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
+					<span
+						{...hoverAttrs}
+						class="flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left"
+					>
 						<bdi class="overflow-hidden text-ellipsis">
 							<span class="font-bold text-primary">{author.displayName || author.handle}</span>
 						</bdi>
