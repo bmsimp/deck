@@ -18,7 +18,7 @@ import { getProfile, getProfileKey } from '~/api/queries/get-profile';
 import { openModal } from '~/com/globals/modals';
 
 import { clsx } from '~/utils/misc';
-import { updateSW, updateStatus } from '~/utils/service-worker';
+import { updateButton, updateSW } from '~/utils/service-worker';
 
 import { Title } from '~/com/lib/meta';
 
@@ -65,7 +65,7 @@ const menuIconButton = Interactive({
 	class: `relative grid h-11 shrink-0 place-items-center text-lg disabled:opacity-50`,
 });
 
-const updateButton = Interactive({
+const updateButtonClass = Interactive({
 	variant: 'none',
 	class: `relative grid h-11 shrink-0 place-items-center overflow-hidden text-lg`,
 });
@@ -276,17 +276,18 @@ const DashboardLayout = (props: RouteComponentProps) => {
 					</DragDropProvider>
 				</div>
 
-				{updateStatus() !== 0 && (
+				{updateButton() !== 'hidden' && (
 					<button
-						title={`${brandName} update is ready, click here to reload`}
-						disabled={updateStatus() !== 2}
+						title={
+							updateButton() === 'ready'
+								? `${brandName} update is ready, click here to reload`
+								: `Loading the new version of ${brandName}...`
+						}
+						disabled={updateButton() !== 'ready'}
 						onClick={() => {
 							updateSW();
 						}}
-						class={
-							updateButton +
-							(updateStatus() === 2 ? ` bg-green-700 text-white hover:bg-green-900` : ` opacity-50`)
-						}
+						class={updateButtonClass + ` bg-green-700 text-white hover:bg-green-900`}
 					>
 						<DownloadIcon />
 					</button>
