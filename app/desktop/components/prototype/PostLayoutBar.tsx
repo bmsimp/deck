@@ -1,5 +1,6 @@
 // PROTOTYPE (#130, branch prototype/130-post-layout): throwaway. Never merge.
 //
+// Decided 2026-12-17: every option's first value is Brian's pick (see #130).
 // A panel of per-part options for the Bluesky-style post layout, plus the
 // profile hover card host. Options are data attributes on <html>, saved in
 // localStorage under `proto-post`.
@@ -25,9 +26,9 @@ const OPTIONS: { key: string; label: string; values: [string, string][] }[] = [
 	{ key: 'reason', label: 'Reason row', values: [['bsky', 'Bluesky (icon hangs by text)'], ['gutter', 'Deck (icon in avatar column)']] },
 	{ key: 'time', label: 'Time', values: [['inline', 'Inline · 5m'], ['right', 'Right-aligned']] },
 	{ key: 'actions', label: 'Action bar', values: [['bsky', 'Left group max 320px'], ['full', 'Left group fills']] },
-	{ key: 'actioncolor', label: 'Action colour', values: [['muted', 'Muted text (passes)'], ['500', 'Bluesky 500 (fails 4.5:1)']] },
+	{ key: 'actioncolor', label: 'Action colour', values: [['500', 'Bluesky 500 (decided; counts miss 4.5:1)'], ['muted', 'Muted text (passes)']] },
 	{ key: 'active', label: 'Liked/reposted colour', values: [['all', 'Icon and count'], ['icon', 'Icon only']] },
-	{ key: 'reply', label: 'Reply icon', values: [['bubble', 'Speech bubble'], ['arrow', 'Reply arrow']] },
+	{ key: 'reply', label: 'Reply icon', values: [['arrow', 'Reply arrow (decided)'], ['bubble', 'Speech bubble']] },
 	{ key: 'stroke', label: 'Icon stroke', values: [['2', '2'], ['1.75', '1.75'], ['1.5', '1.5']] },
 	{ key: 'thread', label: 'Thread line', values: [['soft', 'Bluesky (softer)'], ['divider', 'Divider colour']] },
 	{ key: 'hover', label: 'Post hover fill', values: [['on', 'On'], ['off', 'Off']] },
