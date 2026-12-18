@@ -65,93 +65,149 @@ export const filterNotificationSlices = (slices: NotificationSlice[], mask: numb
 	});
 };
 
+type Notification = AppBskyNotificationListNotifications.Notification;
+
 /**
  * Identifies a notification by its URI and reason. Not its CID, which changes
  * when the post is edited, and not its URI alone, which notifications can share:
  * `unverified` has the URI of the `verified` it undoes.
  */
-const getNotificationId = (notif: AppBskyNotificationListNotifications.Notification) => {
+const getNotificationId = (notif: Notification) => {
 	return `${notif.reason} ${notif.uri}`;
 };
 
 export interface NotificationsPage {
 	cursor: string | undefined;
+	/** What the server listed, newest first, for auto-load to regroup with and find its place in */
+	notifications: Notification[];
 	slices: NotificationSlice[];
+	/** When the newest notification was indexed, for marking the column as read */
 	date: string | undefined;
-	topId: string | undefined;
 }
 
 export const getNotificationsKey = (uid: Did, limit: number = 30) => {
 	return ['getNotifications', uid, limit] as const;
 };
-export const getNotifications = wrapInfiniteQuery(
-	async (ctx: QC<ReturnType<typeof getNotificationsKey>, string | undefined>) => {
-		const [, uid, limit] = ctx.queryKey;
 
-		const agent = await multiagent.connect(uid);
-
-		const data = await ok(
-			agent.rpc.get('app.bsky.notification.listNotifications', {
-				signal: ctx.signal,
-				params: {
-					cursor: ctx.pageParam,
-					limit: limit,
-				},
-			}),
-		);
-
-		const notifications = data.notifications;
-
-		const first = notifications.length > 0 ? notifications[0] : undefined;
-
-		const page: NotificationsPage = {
-			cursor: data.cursor,
-			slices: createNotificationSlices(notifications),
-			topId: first && getNotificationId(first),
-			date: first?.indexedAt,
-		};
-
-		return page;
-	},
-);
-
-export interface NotificationsLatestResult {
-	topId: string | undefined;
-	read: boolean;
-}
-
-export const getNotificationsLatestKey = (uid: Did) => {
-	return ['getNotificationsLatest', uid] as const;
-};
-export const getNotificationsLatest = async (ctx: QC<ReturnType<typeof getNotificationsLatestKey>>) => {
-	const [, uid] = ctx.queryKey;
+const fetchPage = async (
+	key: ReturnType<typeof getNotificationsKey>,
+	cursor: string | undefined,
+	signal: AbortSignal,
+): Promise<NotificationsPage> => {
+	const [, uid, limit] = key;
 
 	const agent = await multiagent.connect(uid);
 
 	const data = await ok(
 		agent.rpc.get('app.bsky.notification.listNotifications', {
-			signal: ctx.signal,
+			signal: signal,
 			params: {
-				limit: 1,
+				cursor: cursor,
+				limit: limit,
 			},
 		}),
 	);
 
-	const notifications = data.notifications;
-
-	if (notifications.length > 0) {
-		const notif = notifications[0];
-
-		return { topId: getNotificationId(notif), read: notif.isRead };
-	}
-
-	return { topId: undefined, read: true };
+	return createPage(data.cursor, data.notifications);
 };
 
-/** Whether there are notifications newer than the ones the column is showing */
-export const isNotificationsStale = (
-	listingData: InfiniteData<NotificationsPage> | undefined,
-	latestData: NotificationsLatestResult | undefined,
-) => {
-	return listingData && latestData?.topId ? latestData.topId !== listingData.pages[0].topId : false;
+const createPage = (
+	cursor: string | undefined,
+	notifications: Notification[],
+	previous?: NotificationSlice[],
+): NotificationsPage => {
+	return {
+		cursor: cursor,
+		notifications: notifications,
+		slices: keepUnchangedSlices(createNotificationSlices(notifications), previous),
+		date: notifications.length > 0 ? notifications[0].indexedAt : undefined,
+	};
+};
+
+export const getNotifications = wrapInfiniteQuery(
+	async (ctx: QC<ReturnType<typeof getNotificationsKey>, string | undefined>) => {
+		return fetchPage(ctx.queryKey, ctx.pageParam, ctx.signal);
+	},
+);
+
+//// Auto-load
+
+/** What a check for new notifications got back: a fresh first page */
+export type NotificationsUpdate = NotificationsPage;
+
+export type NotificationsChange =
+	| { type: 'none' }
+	/** New notifications went on top, regrouped with the first page */
+	| { type: 'newer'; data: InfiniteData<NotificationsPage> }
+	/** More is new than one page holds: a fresh first page to start over from */
+	| { type: 'gap'; data: InfiniteData<NotificationsPage> };
+
+/**
+ * Checks for notifications newer than the column's. The server can't be asked
+ * for only what's newer, so this fetches the first page.
+ */
+export const fetchNotificationsUpdate = (
+	key: ReturnType<typeof getNotificationsKey>,
+	ctx: Pick<QC, 'signal'>,
+): Promise<NotificationsUpdate> => {
+	return fetchPage(key, undefined, ctx.signal);
+};
+
+/** Puts the notifications from a check above the ones the column holds now */
+export const applyNotificationsUpdate = (
+	data: InfiniteData<NotificationsPage>,
+	update: NotificationsUpdate,
+): NotificationsChange => {
+	const fetched = update.notifications;
+
+	if (fetched.length === 0) {
+		return { type: 'none' };
+	}
+
+	const first = data.pages[0];
+
+	// Any of the first page will do, so one deleted notification doesn't look like a gap
+	const known = new Set(first.notifications.map(getNotificationId));
+	const idx = known.size > 0 ? fetched.findIndex((notif) => known.has(getNotificationId(notif))) : fetched.length;
+
+	if (idx === -1) {
+		return { type: 'gap', data: { pages: [update], pageParams: [undefined] } };
+	}
+
+	const loaded = new Set<string>();
+	for (const page of data.pages) {
+		for (const notif of page.notifications) {
+			loaded.add(getNotificationId(notif));
+		}
+	}
+
+	const newer = fetched.slice(0, idx).filter((notif) => !loaded.has(getNotificationId(notif)));
+
+	if (newer.length === 0) {
+		return { type: 'none' };
+	}
+
+	const pages = data.pages.slice();
+	pages[0] = createPage(first.cursor, newer.concat(first.notifications), first.slices);
+
+	return { type: 'newer', data: { ...data, pages } };
+};
+
+/** What a slice holds, to tell whether regrouping changed it */
+const getSliceSignature = (slice: NotificationSlice): string => {
+	const items: Notification[] = 'items' in slice ? slice.items : [slice.item];
+	return `${slice.type} ${slice.read} ${items.map((item) => `${getNotificationId(item)} ${item.cid}`).join(' ')}`;
+};
+
+/** Reuses the slices that regrouping left as they were, so their place in the column holds */
+const keepUnchangedSlices = (
+	slices: NotificationSlice[],
+	previous: NotificationSlice[] | undefined,
+): NotificationSlice[] => {
+	if (!previous) {
+		return slices;
+	}
+
+	const bySignature = new Map(previous.map((slice) => [getSliceSignature(slice), slice]));
+	return slices.map((slice) => bySignature.get(getSliceSignature(slice)) ?? slice);
 };

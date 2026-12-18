@@ -1,18 +1,14 @@
 import CheckCheckIcon from 'lucide-solid/icons/check-check';
 import SettingsIcon from 'lucide-solid/icons/settings';
-import { type JSX, createRenderEffect, createSignal, lazy, untrack } from 'solid-js';
+import { type JSX, createSignal, lazy } from 'solid-js';
 
-import { createInfiniteQuery, createMutation, createQuery, useQueryClient } from '@mary/solid-query';
+import { createInfiniteQuery, createMutation, useQueryClient } from '@mary/solid-query';
 
 import { updateNotificationsSeen } from '~/api/mutations/update-notifications-seen';
 import {
-	type NotificationsLatestResult,
 	filterNotificationSlices,
 	getNotifications,
 	getNotificationsKey,
-	getNotificationsLatest,
-	getNotificationsLatestKey,
-	isNotificationsStale,
 } from '~/api/queries/get-notifications';
 import { resetInfiniteData } from '~/api/utils/query';
 
@@ -20,6 +16,7 @@ import { IconButton } from '~/com/primitives/icon-button';
 
 import List from '~/com/components/List';
 import Notification from '~/com/components/items/Notification';
+import { createNotificationsAutoLoad } from '~/com/components/lists/auto-load';
 
 import type { NotificationsPaneConfig } from '../../../globals/panes';
 import Pane from '../Pane';
@@ -47,26 +44,12 @@ const NotificationsPane = () => {
 		};
 	});
 
-	const latest = createQuery(() => {
-		const $notifications = notifications.data;
+	let listEl: HTMLElement | undefined;
 
-		return {
-			queryKey: getNotificationsLatestKey(pane.uid),
-			queryFn: getNotificationsLatest,
-			staleTime: 30_000,
-			enabled: $notifications !== undefined,
-			refetchOnWindowFocus: (query) => {
-				return !isNotificationsStale($notifications, query.state.data);
-			},
-			refetchInterval: (query) => {
-				if (!isNotificationsStale($notifications, query.state.data)) {
-					// 30 seconds, or 3 minutes
-					return !document.hidden ? 30_000 : 3 * 60_000;
-				}
-
-				return false;
-			},
-		};
+	createNotificationsAutoLoad({
+		queryClient,
+		uid: () => pane.uid,
+		container: () => listEl,
 	});
 
 	const refetchNotifications = () => {
@@ -95,37 +78,10 @@ const NotificationsPane = () => {
 				bodyEl.scrollTo({ top: 0, behavior: 'auto' });
 			},
 			onSuccess() {
-				queryClient.setQueryData<NotificationsLatestResult>(getNotificationsLatestKey(pane.uid), (data) => {
-					if (data) {
-						return { ...data, read: true };
-					}
-
-					return data;
-				});
-
 				refetchNotifications();
 			},
 		};
 	});
-
-	createRenderEffect((prev: typeof notifications.data | 0) => {
-		const next = notifications.data;
-
-		if (prev !== 0 && next) {
-			const pages = next.pages;
-			const length = pages.length;
-
-			if (length === 1) {
-				queryClient.setQueryData<NotificationsLatestResult>(
-					getNotificationsLatestKey(pane.uid),
-					(prev) => ({ ...prev!, topId: pages[0].topId }),
-					{ updatedAt: untrack(() => notifications.dataUpdatedAt) },
-				);
-			}
-		}
-
-		return next;
-	}, 0 as const);
 
 	return [
 		<Pane
@@ -158,6 +114,7 @@ const NotificationsPane = () => {
 		>
 			<PaneBody ref={(node) => (bodyEl = node)}>
 				<List
+					ref={(node) => (listEl = node)}
 					data={(() => {
 						const mask = pane.mask;
 
@@ -174,15 +131,11 @@ const NotificationsPane = () => {
 						</div>
 					}
 					manualScroll={pane.mask !== 0}
-					hasNewData={isNotificationsStale(notifications.data, latest.data)}
 					hasNextPage={notifications.hasNextPage}
 					isFetchingNextPage={notifications.isFetchingNextPage || notifications.isLoading}
 					isRefreshing={notifications.isRefetching}
 					onEndReached={() => notifications.fetchNextPage()}
-					onRefresh={() => {
-						resetInfiniteData(queryClient, getNotificationsKey(pane.uid));
-						notifications.refetch();
-					}}
+					onRefresh={refetchNotifications}
 				/>
 			</PaneBody>
 		</Pane>,

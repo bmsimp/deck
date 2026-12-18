@@ -48,7 +48,7 @@ A column shown as thumbnails of its photos and videos instead of full posts.
 _Avoid_: Gallery mode (a gallery is a post with many images)
 
 **Auto-load**:
-A column taking in posts newer than its top one by itself, every 30 seconds while the page is visible.
+A column taking in posts or notifications newer than its top one by itself, every 30 seconds while the page is visible.
 _Avoid_: Auto-refresh, live mode
 
 **Modifier click**:

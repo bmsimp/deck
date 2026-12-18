@@ -108,7 +108,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				/>
 			)}
 
-			<ModerationAlerts ui={ui()} class="mb-2" />
+			<ModerationAlerts ui={ui()} compact class="mb-2" />
 
 			<ContentWarning ui={ui()} ignoreMute containerClass="mb-3" outerClass="mb-3" innerClass="mt-2">
 				<div class="overflow-hidden whitespace-pre-wrap break-words text-anchor leading-anchor empty:hidden">
