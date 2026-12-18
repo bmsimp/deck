@@ -102,7 +102,7 @@ const Post = (props: PostProps) => {
 			onClick={handleClick}
 			onKeyDown={handleClick}
 			class={clsx([
-				`relative border-divider px-4 outline-2 -outline-offset-2 outline-primary focus-visible:outline`,
+				`proto-post relative border-divider px-4 outline-2 -outline-offset-2 outline-primary focus-visible:outline`,
 				!props.next && `border-b`,
 			])}
 		>
@@ -112,14 +112,14 @@ const Post = (props: PostProps) => {
 				}
 			})()}
 
-			<div class="flex flex-col gap-1 pt-3">
+			<div data-p="inner" class="flex flex-col gap-1 pt-3">
 				{(() => {
 					const reason = props.reason;
 
 					if (reason?.$type === 'app.bsky.feed.defs#reasonRepost') {
 						return (
-							<div class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
-								<div class="flex w-9 shrink-0 justify-end">
+							<div data-p="reason" class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
+								<div data-p="gutter" class="flex w-9 shrink-0 justify-end">
 									<RepeatIcon />
 								</div>
 								<Link
@@ -135,8 +135,8 @@ const Post = (props: PostProps) => {
 						);
 					} else if (reason?.$type === 'app.bsky.feed.defs#reasonPin') {
 						return (
-							<div class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
-								<div class="flex w-9 shrink-0 justify-end">
+							<div data-p="reason" class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
+								<div data-p="gutter" class="flex w-9 shrink-0 justify-end">
 									<PushPinIcon />
 								</div>
 								<span>Pinned</span>
@@ -152,8 +152,8 @@ const Post = (props: PostProps) => {
 					if (!prev) {
 						if (parent) {
 							return (
-								<div class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
-									<div class="flex w-9 shrink-0 justify-end">
+								<div data-p="reason" class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
+									<div data-p="gutter" class="flex w-9 shrink-0 justify-end">
 										<ChatBubbleOutlinedIcon />
 									</div>
 									<Link
@@ -180,8 +180,8 @@ const Post = (props: PostProps) => {
 
 						if (record.value.reply) {
 							return (
-								<div class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
-									<div class="flex w-9 shrink-0 justify-end">
+								<div data-p="reason" class="-mt-1 mb-1 flex items-center gap-3 text-de text-muted-fg">
+									<div data-p="gutter" class="flex w-9 shrink-0 justify-end">
 										<ChatBubbleOutlinedIcon />
 									</div>
 									<Link to={postPermalink} class="flex min-w-0 font-medium hover:underline">
@@ -194,8 +194,8 @@ const Post = (props: PostProps) => {
 				})()}
 			</div>
 
-			<div class="flex gap-3">
-				<div class="relative flex shrink-0 flex-col items-center">
+			<div data-p="row" class="flex gap-3">
+				<div data-p="avatar-col" class="relative flex shrink-0 flex-col items-center">
 					<Link to={authorPermalink} class="relative h-9 w-9 overflow-hidden rounded-full hover:opacity-80">
 						<img
 							src={author.avatar.value || DefaultAvatar}
@@ -211,14 +211,14 @@ const Post = (props: PostProps) => {
 					})()}
 				</div>
 
-				<div class="min-w-0 grow pb-3">
+				<div data-p="content" class="min-w-0 grow pb-3">
 					<div class="mb-0.5 flex items-center justify-between gap-4">
-						<div class="flex items-center overflow-hidden text-sm text-muted-fg">
+						<div data-p="header" class="flex items-center overflow-hidden text-sm text-muted-fg">
 							{isMobile ? (
 								<span class="group flex max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
 									{author.displayName.value && (
 										<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-											<span class="font-bold text-primary">{author.displayName.value}</span>
+											<span data-p="name" class="font-bold text-primary">{author.displayName.value}</span>
 										</bdi>
 									)}
 
@@ -234,7 +234,7 @@ const Post = (props: PostProps) => {
 								>
 									{author.displayName.value && (
 										<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-											<span class="font-bold text-primary">{author.displayName.value}</span>
+											<span data-p="name" class="font-bold text-primary">{author.displayName.value}</span>
 										</bdi>
 									)}
 
@@ -303,7 +303,7 @@ const Post = (props: PostProps) => {
 					{(() => {
 						if (props.interactive) {
 							return (
-								<div class="mt-3 flex text-muted-fg">
+								<div data-p="actions" class="mt-3 flex text-muted-fg">
 									<div class="min-w-0 grow basis-0">
 										<ReplyAction post={post}>
 											{(disabled) => (
@@ -318,7 +318,7 @@ const Post = (props: PostProps) => {
 													>
 														<ChatBubbleOutlinedIcon />
 													</div>
-													<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
+													<span data-p="count" class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 														{formatCompact(post.replyCount.value)}
 													</span>
 												</button>
@@ -338,7 +338,7 @@ const Post = (props: PostProps) => {
 													<RepeatIcon />
 												</div>
 
-												<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
+												<span data-p="count" class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 													{formatCompact(post.repostCount.value + post.quoteCount.value)}
 												</span>
 											</button>
@@ -357,7 +357,7 @@ const Post = (props: PostProps) => {
 												<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
 												<FavoriteIcon class="hidden group-[.is-active]:block" />
 											</div>
-											<span class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
+											<span data-p="count" class="overflow-hidden text-ellipsis whitespace-nowrap pr-0.5 text-de">
 												{formatCompact(post.likeCount.value)}
 											</span>
 										</button>
@@ -434,7 +434,7 @@ const PostContent = ({ post, postPermalink, causes, ignoreMute }: PostContentPro
 
 					return (
 						<>
-							<div ref={content} class="line-clamp-[12] whitespace-pre-wrap break-words text-sm">
+							<div ref={content} data-p="body" class="line-clamp-[12] whitespace-pre-wrap break-words text-sm">
 								<RichTextRenderer text={record.value.text} facets={record.value.facets} />
 							</div>
 

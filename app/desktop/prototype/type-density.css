@@ -1,0 +1,48 @@
+/*
+ * PROTOTYPE (throwaway, never merge): type and column density, map #126 ticket #128.
+ * Each variant is Bluesky's 1.125 type ratio at a different body size, on Inter.
+ * "today" sets no attribute, so the app renders as it does on dev.
+ */
+@import url('https://rsms.me/inter/inter.css');
+
+html[data-proto-type] body {
+	font-family: InterVariable, Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+	font-feature-settings: 'calt' 0;
+	letter-spacing: 0;
+}
+
+html[data-proto-type='15'] {
+	--pt-body: 15px; --pt-body-lh: 20px; --pt-meta: 13.1px; --pt-avatar: 42px; --pt-gap: 10px;
+	--pt-pl: 18px; --pt-pr: 15px; --pt-pt: 10px; --pt-pb: 8px; --pt-icon: 18px; --pt-actions-mt: 6px;
+}
+html[data-proto-type='14'] {
+	--pt-body: 14px; --pt-body-lh: 18px; --pt-meta: 12.4px; --pt-avatar: 38px; --pt-gap: 10px;
+	--pt-pl: 14px; --pt-pr: 14px; --pt-pt: 10px; --pt-pb: 8px; --pt-icon: 17px; --pt-actions-mt: 6px;
+}
+html[data-proto-type='13'] {
+	--pt-body: 13px; --pt-body-lh: 17px; --pt-meta: 11.6px; --pt-avatar: 34px; --pt-gap: 8px;
+	--pt-pl: 12px; --pt-pr: 12px; --pt-pt: 8px; --pt-pb: 6px; --pt-icon: 16px; --pt-actions-mt: 4px;
+}
+
+html[data-proto-type] .proto-post { padding-left: var(--pt-pl); padding-right: var(--pt-pr); }
+html[data-proto-type] .proto-post [data-p='inner'] { padding-top: var(--pt-pt); }
+html[data-proto-type] .proto-post [data-p='row'],
+html[data-proto-type] .proto-post [data-p='reason'] { gap: var(--pt-gap); }
+html[data-proto-type] .proto-post [data-p='gutter'] { width: var(--pt-avatar); }
+html[data-proto-type] .proto-post [data-p='avatar-col'] > a:first-child { width: var(--pt-avatar); height: var(--pt-avatar); }
+html[data-proto-type] .proto-post [data-p='content'] { padding-bottom: var(--pt-pb); }
+
+/* Author line: name, handle and time all at body size, name semibold (Bluesky) */
+html[data-proto-type] .proto-post [data-p='header'] { font-size: var(--pt-body); line-height: calc(var(--pt-body) * 1.15 + 2px); }
+html[data-proto-type] .proto-post [data-p='name'] { font-weight: 600; }
+
+/* Body: 1.3 line height (Bluesky "snug") */
+html[data-proto-type] .proto-post [data-p='body'],
+html[data-proto-type] .proto-post [data-p='body'] + a { font-size: var(--pt-body); line-height: var(--pt-body-lh); }
+
+/* Reason rows and counts: one step down the scale */
+html[data-proto-type] .proto-post [data-p='reason'],
+html[data-proto-type] .proto-post [data-p='count'] { font-size: var(--pt-meta); }
+
+html[data-proto-type] .proto-post [data-p='actions'] { margin-top: var(--pt-actions-mt); }
+html[data-proto-type] .proto-post [data-p='actions'] svg { font-size: var(--pt-icon); }
