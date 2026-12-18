@@ -30,12 +30,11 @@ export const holdScrollPosition = (
 	container: HTMLElement,
 	keepTop: boolean,
 ): (() => void) => {
-	const prevAnchoring = scroller.style.overflowAnchor;
 	scroller.style.overflowAnchor = 'none';
 
 	const restoreAnchoring = () => {
 		requestAnimationFrame(() => {
-			scroller.style.overflowAnchor = prevAnchoring;
+			scroller.style.overflowAnchor = '';
 		});
 	};
 
