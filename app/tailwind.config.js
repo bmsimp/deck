@@ -47,6 +47,30 @@ export default {
 				banner: '3 / 1',
 			},
 			keyframes: {
+				// The like heart's pop and the like count's roll (bmsimp/deck#130).
+				// Only used behind `motion-safe:`.
+				'like-pop': {
+					'0%': { transform: 'scale(1)' },
+					'35%': { transform: 'scale(1.3)' },
+					'70%': { transform: 'scale(0.9)' },
+					'100%': { transform: 'scale(1)' },
+				},
+				'count-in-up': {
+					from: { transform: 'translateY(100%)', opacity: '0' },
+					to: { transform: 'none', opacity: '1' },
+				},
+				'count-out-up': {
+					from: { transform: 'none', opacity: '1' },
+					to: { transform: 'translateY(-100%)', opacity: '0' },
+				},
+				'count-in-down': {
+					from: { transform: 'translateY(-100%)', opacity: '0' },
+					to: { transform: 'none', opacity: '1' },
+				},
+				'count-out-down': {
+					from: { transform: 'none', opacity: '1' },
+					to: { transform: 'translateY(100%)', opacity: '0' },
+				},
 				indeterminate: {
 					'0%': {
 						translate: '-100%',
@@ -57,6 +81,11 @@ export default {
 				},
 			},
 			animation: {
+				'like-pop': 'like-pop 320ms cubic-bezier(0.3, 0, 0.3, 1)',
+				'count-in-up': 'count-in-up 260ms ease-out both',
+				'count-out-up': 'count-out-up 260ms ease-out both',
+				'count-in-down': 'count-in-down 260ms ease-out both',
+				'count-out-down': 'count-out-down 260ms ease-out both',
 				indeterminate: 'indeterminate 1s linear infinite',
 			},
 			boxShadow: {
@@ -98,6 +127,7 @@ export default {
 			danger: 'rgb(var(--danger) / <alpha-value>)',
 			like: 'rgb(var(--like) / <alpha-value>)',
 			action: 'rgb(var(--action) / <alpha-value>)',
+			thread: 'rgb(var(--thread-line) / <alpha-value>)',
 
 			transparent: 'transparent',
 			black: colors.black,

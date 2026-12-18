@@ -51,7 +51,7 @@ const RepostAction = (props: RepostActionProps) => {
 							>
 								<QuoteIcon class={/* @once */ MenuItemIcon()} />
 								<span>
-									{!post.viewer.embeddingDisabled.value ? `Quote this post` : `Author doesn't allow quotes`}
+									{!post.viewer.embeddingDisabled.value ? `Quote post` : `Author doesn't allow quotes`}
 								</span>
 							</button>
 						</div>

@@ -42,10 +42,14 @@ export const MenuItem = (props: MenuItemProps = {}): string => {
 	}
 };
 
+/**
+ * Bluesky's item layout: the text first, the icon at the far end of the row,
+ * wherever it sits in the markup (bmsimp/deck#142).
+ */
 export const MenuItemIcon = () => {
 	if (isDesktop) {
-		return `shrink-0 text-base`;
+		return `order-last ml-auto shrink-0 text-base`;
 	}
 
-	return `shrink-0 text-lg`;
+	return `order-last ml-auto shrink-0 text-lg`;
 };
