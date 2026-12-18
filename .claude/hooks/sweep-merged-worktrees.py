@@ -13,7 +13,8 @@ It keeps:
   - worktrees with a live terminal, a working agent, or an Orca worker
     dispatch that has not settled. One unused PowerShell terminal doesn't
     count: Orca can open one in every new worktree. Neither does a finished
-    automation chat (see finished_chat);
+    automation chat (see finished_chat), or an idle one whose PR merged at
+    its HEAD, whatever its workspace status;
   - worktrees whose PR is open, closed unmerged, missing, or merged at a
     different commit than the local HEAD (work added after the merge). A
     finished automation chat with no PR and no commits of its own, such as
@@ -152,15 +153,20 @@ def agents_idle(w):
     return all((a.get("state") or "").lower() in IDLE_AGENT_STATES for a in w.get("agents") or [])
 
 
-def finished_chat(w, now=None):
+def finished_chat(w, now=None, any_status=False):
     """True if an Orca automation started this workspace and its agent is finished with it.
 
     The agent marked it completed, has no turn running or question open, and neither it nor
     its terminal has done anything for FINISHED_IDLE_SECONDS. Only the agent's own terminal
     may be open. A missing field means no.
+
+    With any_status, the workspace status doesn't matter. An agent can leave it in review
+    after Brian answers its question, so this is used only once its PR has merged.
     """
     agents = w.get("agents") or []
-    if w.get("automationCreated") is not True or w.get("workspaceStatus") != "completed" or w.get("isPinned"):
+    if w.get("automationCreated") is not True or w.get("isPinned"):
+        return False
+    if not any_status and w.get("workspaceStatus") != "completed":
         return False
     if not agents or not agents_idle(w):
         return False
@@ -172,25 +178,34 @@ def finished_chat(w, now=None):
     return bool(times) and now - max(times) / 1000 >= FINISHED_IDLE_SECONDS
 
 
-def still_finished(path):
+def still_finished(path, any_status=False):
     """Ask Orca again just before a removal, in case someone went back to the chat."""
-    return any(norm(w["path"]) == norm(path) and finished_chat(w) for w in list_activity() if w.get("path"))
+    return any(norm(w["path"]) == norm(path) and finished_chat(w, any_status=any_status)
+               for w in list_activity() if w.get("path"))
 
 
 def activity():
-    """Return ({normalized path: reason it is busy}, {normalized paths of finished automation chats})."""
-    busy, finished = {}, set()
+    """Return ({normalized path: reason it is busy}, {normalized paths of finished automation chats},
+    {normalized paths of idle automation chats not marked completed}).
+
+    An idle chat is still busy unless its PR turns out to have merged at its HEAD.
+    """
+    busy, finished, idle = {}, set(), set()
     for w in list_activity():
         path = w.get("path")
         if not path:
             continue
         if not agents_idle(w):
             busy[norm(path)] = "agent working"
-        elif finished_chat(w):
+            continue
+        if finished_chat(w):
             finished.add(norm(path))
-        elif (w.get("liveTerminalCount") or 0) > 0 and not only_unused_terminal(path):
+            continue
+        if finished_chat(w, any_status=True):
+            idle.add(norm(path))
+        if (w.get("liveTerminalCount") or 0) > 0 and not only_unused_terminal(path):
             busy[norm(path)] = "live terminal"
-    return busy, finished
+    return busy, finished, idle
 
 
 def only_unused_terminal(path):
@@ -273,7 +288,7 @@ def sweep(cwd, dry_run=False, now=False):
         return None
     removed, skipped, notes = [], [], []
     worktrees = orca_json(["worktree", "list", "--repo", f"path:{main}"]).get("worktrees") or []
-    busy, finished = activity()
+    busy, finished, idle = activity()
     running = running_workspaces()
 
     for w in worktrees:
@@ -297,7 +312,7 @@ def sweep(cwd, dry_run=False, now=False):
         if norm(path) in running:
             skipped.append((name, "worker running", False))
             continue
-        if norm(path) in busy:
+        if norm(path) in busy and norm(path) not in idle:
             skipped.append((name, busy[norm(path)], False))
             continue
         if not os.path.isdir(path):
@@ -306,6 +321,9 @@ def sweep(cwd, dry_run=False, now=False):
         head = run(["git", "rev-parse", "HEAD"], path).strip()
         number, why = merged_pr(branch, head)
         label = f"PR #{number}"
+        if norm(path) in idle and not number and norm(path) in busy:
+            skipped.append((name, busy[norm(path)], False))
+            continue
         if why == "no PR" and norm(path) in finished:
             commits = own_commits(path)
             label, why = "finished, no PR", f"no PR, {commits} commits of its own" if commits else None
@@ -319,7 +337,8 @@ def sweep(cwd, dry_run=False, now=False):
         if dry_run:
             removed.append(f"{name} ({label}, dry run)")
             continue
-        if norm(path) in finished and not still_finished(path):
+        if (norm(path) in finished and not still_finished(path)) or \
+                (norm(path) in idle and not still_finished(path, any_status=True)):
             skipped.append((name, "in use again", False))
             continue
         result = orca_json(["worktree", "rm", "--worktree", f"path:{path}", "--force", "--delete-branch"],
