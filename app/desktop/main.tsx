@@ -19,6 +19,8 @@ import { MetaProvider } from '~/com/lib/meta';
 import ComposerContextProvider from './components/composer/ComposerContextProvider';
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
 import ThemePrototypeBar from './components/prototype/ThemePrototypeBar';
+import EmbedSwitcher from './prototype/EmbedSwitcher';
+import './prototype/type-density.css';
 import { queryClient } from './globals/query';
 import { preferences } from './globals/settings';
 
@@ -40,6 +42,7 @@ const App = () => {
 						<Router />
 						<ModalProvider />
 						<ThemePrototypeBar />
+						<EmbedSwitcher />
 					</MessagesContextProvider>
 				</ComposerContextProvider>
 			</MetaProvider>
@@ -112,9 +115,5 @@ history.scrollRestoration = 'manual';
 
 render(() => <App />, document.body);
 
-// PROTOTYPE (throwaway, never merge): type and density switcher, ticket #128.
-{
-	const mount = document.createElement('div');
-	document.documentElement.appendChild(mount);
-	import('./prototype/TypeDensitySwitcher').then(({ default: Switcher }) => render(() => <Switcher />, mount));
-}
+// PROTOTYPE (throwaway, never merge): Inter at 15px as decided in #128, without its switcher.
+document.documentElement.dataset.protoType = '15';

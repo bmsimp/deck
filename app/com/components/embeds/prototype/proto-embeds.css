@@ -1,0 +1,141 @@
+/* PROTOTYPE (throwaway, never merge): media embed variants, map #126 ticket #131. */
+
+.pm-root {
+	container: pm / inline-size;
+}
+
+/* Variant D: compact below 280px of content (the 336px column), Bluesky above */
+.pm-wide { display: none; }
+@container pm (min-width: 280px) {
+	.pm-wide { display: contents; }
+	.pm-narrow { display: none; }
+}
+
+/* ---- Shared card: radius 12, 1px border, stronger border on hover ---- */
+.pm-card {
+	display: block;
+	overflow: hidden;
+	border-radius: 12px;
+	border: 1px solid rgb(var(--divider));
+	transition: border-color 0.1s;
+}
+.pm-card:hover { border-color: rgb(var(--muted-fg) / 0.6); }
+
+/* ---- Link card ---- */
+.pm-link-text { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px 10px; min-width: 0; }
+.pm-link-title {
+	font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;
+	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.pm-link-desc {
+	font-size: 13px; line-height: 1.3; color: rgb(var(--secondary-fg)); overflow-wrap: anywhere;
+	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.pm-link-desc-long { -webkit-line-clamp: 4; }
+.pm-link-thumb { position: relative; background: rgb(var(--muted)); }
+.pm-link-player { width: 100%; background: #000; }
+.pm-globe { width: 12px; height: 12px; flex-shrink: 0; color: rgb(var(--muted-fg) / 0.7); }
+
+/* Bluesky: big 1200:630 image on top, domain footer under a divider */
+.pm-link-bsky .pm-link-thumb { aspect-ratio: 1200 / 630; border-bottom: 1px solid rgb(var(--divider)); }
+.pm-link-footer {
+	display: flex; align-items: center; gap: 4px; margin: 0 12px; padding: 6px 0 8px;
+	border-top: 1px solid rgb(var(--divider));
+	font-size: 11.3px; color: rgb(var(--muted-fg));
+}
+.pm-link-footer span, .pm-link-domain span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-link-bsky .pm-link-text { padding-bottom: 8px; }
+
+/* Compact: square thumbnail on the left, title 2 lines, description 1, domain last */
+.pm-link-compact.pm-has-thumb { display: flex; }
+.pm-link-compact.pm-playing { display: block; }
+.pm-link-compact .pm-link-thumb { width: 88px; flex-shrink: 0; align-self: stretch; min-height: 88px; border-right: 1px solid rgb(var(--divider)); }
+.pm-link-compact .pm-link-text { justify-content: center; padding: 8px 12px; }
+.pm-link-compact .pm-link-title { -webkit-line-clamp: 2; }
+.pm-link-compact .pm-link-desc { -webkit-line-clamp: 1; }
+.pm-link-compact:not(.pm-has-thumb) .pm-link-desc { -webkit-line-clamp: 2; }
+.pm-link-domain { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11.3px; color: rgb(var(--muted-fg)); }
+
+/* ---- Media boxes (single image, video, GIF) ---- */
+.pm-media { container-type: inline-size; width: 100%; }
+.pm-media-box {
+	position: relative; overflow: hidden; border-radius: 12px; background: rgb(var(--muted));
+	box-shadow: inset 0 0 0 1px rgb(var(--primary) / 0.08);
+}
+.pm-tile { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: rgb(var(--muted)); }
+.pm-tile img { transition: opacity 0.1s; }
+.pm-tile:hover img { opacity: 0.94; }
+
+/* Bluesky single image and video: own ratio, left-aligned, never taller than wide */
+.pm-single-bsky .pm-media-box,
+.pm-video-bsky .pm-media-box,
+.pm-gif-bsky .pm-media-box {
+	aspect-ratio: var(--r);
+	width: min(100cqw, 100cqw * var(--r));
+}
+.pm-video .pm-media-box, .pm-gif .pm-media-box { background: #000; }
+
+/* Compact single image and video: full width */
+.pm-single-compact .pm-media-box,
+.pm-video-compact .pm-media-box { aspect-ratio: var(--r); width: 100%; }
+.pm-gif-compact .pm-media-box { aspect-ratio: var(--r); width: min(100cqw, 240px * var(--r)); max-height: 240px; }
+
+.pm-scrim { position: absolute; inset: 0; background: rgb(var(--background) / 0.3); pointer-events: none; }
+.pm-play {
+	display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px;
+	background: rgb(0 0 0 / 0.6); color: #fff; backdrop-filter: blur(4px);
+}
+.pm-play svg { width: 24px; height: 24px; margin-left: 2px; }
+.pm-play-sm { width: 36px; height: 36px; }
+.pm-play-sm svg { width: 18px; height: 18px; }
+
+/* ---- Badges ---- */
+.pm-badge {
+	position: absolute; right: 4px; bottom: 4px; pointer-events: none;
+	padding: 3px 4px; border-radius: 6px; line-height: 1;
+	background: rgb(var(--background) / 0.8); color: rgb(var(--primary));
+	font-size: 8px; font-weight: 700; letter-spacing: 0.02em;
+}
+.pm-badge-left { right: auto; left: 4px; }
+
+/* ---- 2-4 image grids ---- */
+.pm-grid { display: grid; overflow: hidden; border-radius: 12px; }
+.pm-grid-bsky { gap: 4px; }
+.pm-grid-compact { gap: 2px; aspect-ratio: 16 / 9; }
+
+/* Bluesky: 2 squares; 3 = big square + 2 stacked; 4 = 2x2 of 3:2 */
+.pm-grid-bsky.pm-grid-2 { grid-template-columns: 1fr 1fr; }
+.pm-grid-bsky.pm-grid-2 .pm-tile { aspect-ratio: 1; }
+.pm-grid-bsky.pm-grid-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 3 / 2; }
+.pm-grid-bsky.pm-grid-3 .pm-tile:first-child { grid-row: span 2; }
+.pm-grid-bsky.pm-grid-4 { grid-template-columns: 1fr 1fr; }
+.pm-grid-bsky.pm-grid-4 .pm-tile { aspect-ratio: 3 / 2; }
+
+/* Compact: everything inside one 16:9 box */
+.pm-grid-compact.pm-grid-2 { grid-template-columns: 1fr 1fr; }
+.pm-grid-compact.pm-grid-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.pm-grid-compact.pm-grid-3 .pm-tile:first-child { grid-row: span 2; }
+.pm-grid-compact.pm-grid-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.pm-more {
+	position: absolute; inset: 0; display: grid; place-items: center;
+	background: rgb(0 0 0 / 0.5); color: #fff; font-size: 22px; font-weight: 600;
+}
+
+/* ---- Gallery strip (Bluesky): scrolls sideways, bleeds to the column's right edge ---- */
+.pm-strip {
+	display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+	height: clamp(180px, 62cqw, 260px);
+	margin-right: -15px; padding-right: 15px;
+}
+.pm-strip::-webkit-scrollbar { display: none; }
+.pm-strip-item { height: 100%; aspect-ratio: var(--r); flex-shrink: 0; scroll-snap-align: start; border-radius: 12px; overflow: hidden; }
+
+/* ---- Record embeds reuse the card (B, C, D) ---- */
+html[data-proto-embed]:not([data-proto-embed='A']) [data-proto-card] {
+	border-radius: 12px;
+	border-color: rgb(var(--divider));
+}
+html[data-proto-embed]:not([data-proto-embed='A']) *:has(> [data-proto-card]) { border-radius: 12px; }
+html[data-proto-embed]:not([data-proto-embed='A']) *:has(> [data-proto-card]):hover [data-proto-card] {
+	border-color: rgb(var(--muted-fg) / 0.6);
+}

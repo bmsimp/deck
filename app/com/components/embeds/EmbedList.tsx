@@ -29,7 +29,7 @@ export const EmbedListContent = (props: EmbedListContentProps) => {
 		const purpose = renderListPurpose(list.purpose);
 
 		return (
-			<div class="flex gap-3 rounded-md border border-divider p-3 text-sm">
+			<div data-proto-card class="flex gap-3 rounded-md border border-divider p-3 text-sm">
 				<img
 					src={/* @once */ list.avatar || DefaultListAvatar}
 					class="mt-0.5 h-9 w-9 rounded-md object-cover"

@@ -21,6 +21,9 @@ import EmbedRecordBlocked from './EmbedRecordBlocked';
 import EmbedRecordNotFound, { getCollectionMapping } from './EmbedRecordNotFound';
 import EmbedVideo from './EmbedVideo';
 import { resolveEmbed } from './resolve-embed';
+import { asGalleryView } from './gallery';
+import { ProtoImages, ProtoLink, ProtoVideo, type ProtoMode } from './prototype/ProtoMedia';
+import { embedVariant } from './prototype/variant';
 
 export interface EmbedProps {
 	causes?: ModerationCause[];
@@ -36,7 +39,10 @@ const Embed = (props: EmbedProps) => {
 	const post = props.post;
 
 	return (
-		<div class="mt-3 flex flex-col gap-3 empty:hidden">
+		<div
+			class="pm-root flex flex-col empty:hidden"
+			classList={{ 'mt-3 gap-3': embedVariant() === 'A', 'mt-2 gap-2': embedVariant() !== 'A' }}
+		>
 			{(() => {
 				const { image, link, record, video, unsupported } = resolveEmbed(post.embed.value);
 
@@ -50,11 +56,29 @@ const Embed = (props: EmbedProps) => {
 								return ui;
 							})()}
 							children={(() => {
-								return [
-									link && <EmbedLink link={link} interactive />,
-									image && <EmbedImage embed={image} interactive />,
-									video && <EmbedVideo embed={video} interactive standalone />,
+								// PROTOTYPE (#131): variant switch
+								const raw = post.embed.value as any;
+								const gallery = !!(asGalleryView(raw) || asGalleryView(raw?.media));
+								const proto = (mode: ProtoMode) => [
+									link && <ProtoLink link={link} mode={mode} />,
+									image && <ProtoImages embed={image} mode={mode} gallery={gallery} />,
+									video && <ProtoVideo embed={video} mode={mode} />,
 								];
+								return () => {
+									const v = embedVariant();
+									if (v === 'B') return proto('bsky');
+									if (v === 'C') return proto('compact');
+									if (v === 'D')
+										return [
+											<div class="pm-wide">{proto('bsky')}</div>,
+											<div class="pm-narrow">{proto('compact')}</div>,
+										];
+									return [
+										link && <EmbedLink link={link} interactive />,
+										image && <EmbedImage embed={image} interactive />,
+										video && <EmbedVideo embed={video} interactive standalone />,
+									];
+								};
 							})()}
 							outerClass="contents"
 							innerClass="mt-2 flex flex-col gap-3 empty:hidden"

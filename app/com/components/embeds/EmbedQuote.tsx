@@ -71,6 +71,7 @@ export const EmbedQuoteContent = (props: EmbedQuoteContentProps, interactive?: b
 
 		return (
 			<div
+				data-proto-card
 				class={
 					/* @once */ clsx([
 						`overflow-hidden rounded-md border border-divider`,
