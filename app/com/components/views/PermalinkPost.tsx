@@ -11,20 +11,20 @@ import { updatePostLike } from '~/api/mutations/like-post';
 import type { SignalizedPost } from '~/api/stores/posts';
 import { getRecordId, getRepoId } from '~/api/utils/misc';
 
-import { formatCompact } from '~/utils/intl/number';
 import { formatAbsDateTime } from '~/utils/intl/time';
 import { clsx } from '~/utils/misc';
 
 import DefaultAvatar from '../../assets/default-user-avatar.svg?url';
 import { getModerationOptions, getTranslationPreferences } from '../../globals/shared';
 import AccountCheckIcon from '../../icons/baseline-account-check';
-import BookmarkIcon from '../../icons/baseline-bookmark';
-import FavoriteIcon from '../../icons/baseline-favorite';
-import MoreHorizIcon from '../../icons/baseline-more-horiz';
-import RepeatIcon from '../../icons/baseline-repeat';
-import BookmarkOutlinedIcon from '../../icons/outline-bookmark';
-import ChatBubbleOutlinedIcon from '../../icons/outline-chat-bubble';
-import FavoriteOutlinedIcon from '../../icons/outline-favorite';
+import BookmarkLucide from 'lucide-solid/icons/bookmark';
+import EllipsisLucide from 'lucide-solid/icons/ellipsis';
+import HeartLucide from 'lucide-solid/icons/heart';
+import MessageCircleLucide from 'lucide-solid/icons/message-circle';
+import Repeat2Lucide from 'lucide-solid/icons/repeat-2';
+import ReplyLucide from 'lucide-solid/icons/reply';
+
+import { ShareButton, formatCount, popOn } from '../items/prototype/proto-bits';
 import EditedMarker from '../EditedMarker';
 import {
 	LINK_LIST,
@@ -79,14 +79,14 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 	};
 
 	return (
-		<div class="px-4 pt-3">
-			<div class="relative mb-3 flex items-center gap-3 text-sm text-muted-fg">
+		<div class="pl-post pt-3">
+			<div class="relative mb-3 flex items-center gap-3 text-[15px] leading-5 text-muted-fg">
 				<Link
 					to={{ type: LINK_PROFILE, actor: did }}
 					class="pointer-events-none inline-flex min-w-0 max-w-full items-center gap-3"
 				>
 					<div class="relative">
-						<div class="pointer-events-auto relative z-2 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
+						<div class="pointer-events-auto pl-avatar relative z-2 shrink-0 overflow-hidden rounded-full bg-muted-fg hover:opacity-80">
 							<img
 								src={author.avatar.value || DefaultAvatar}
 								class={clsx(['h-full w-full', !!author.avatar.value && shouldBlurAvatar() && `blur`])}
@@ -97,7 +97,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 
 					<span class="group pointer-events-auto block max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
 						<bdi class="overflow-hidden text-ellipsis group-hover:underline">
-							<span class="font-bold text-primary">{author.displayName.value}</span>
+							<span class="text-[16.9px] font-semibold text-primary">{author.displayName.value}</span>
 						</bdi>
 						<span class="block overflow-hidden text-ellipsis whitespace-nowrap">@{author.handle.value}</span>
 					</span>
@@ -123,7 +123,7 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 			<ModerationAlerts ui={ui()} class="mb-2" />
 
 			<ContentWarning ui={ui()} ignoreMute containerClass="mb-3" outerClass="mb-3" innerClass="mt-2">
-				<div class="overflow-hidden whitespace-pre-wrap break-words text-base empty:hidden">
+				<div class="overflow-hidden whitespace-pre-wrap break-words text-[16.9px] leading-[23px] empty:hidden">
 					<RichTextRenderer text={record.value.text} facets={record.value.facets} />
 				</div>
 
@@ -152,87 +152,92 @@ const PermalinkPost = (props: PermalinkPostProps) => {
 				))}
 			</div>
 
-			<div class="mb-3 text-sm text-muted-fg">
+			<div class="mb-3 text-[13.1px] text-muted-fg">
 				<span>{formatAbsDateTime(record.value.createdAt)}</span>
 				<EditedMarker editedAt={post.editedAt.value} post={post} />
 			</div>
 
 			<hr class="border-divider" />
 
-			<div class="flex flex-wrap gap-4 py-4 text-sm">
-				<Link to={{ type: LINK_POST_REPOSTED_BY, actor: did, rkey: rkey() }} class="hover:underline">
-					<span class="font-bold">{formatCompact(post.repostCount.value)}</span>{' '}
-					<span class="text-muted-fg">Reposts</span>
-				</Link>
+			<div class="flex flex-wrap gap-4 py-3 text-[15px] empty:hidden">
+				{post.repostCount.value > 0 && (
+					<Link to={{ type: LINK_POST_REPOSTED_BY, actor: did, rkey: rkey() }} class="hover:underline">
+						<span class="font-semibold">{formatCount(post.repostCount.value)}</span>{' '}
+						<span class="text-muted-fg">Reposts</span>
+					</Link>
+				)}
 
-				<Link to={{ type: LINK_POST_QUOTED_BY, actor: did, rkey: rkey() }} class="hover:underline">
-					<span class="font-bold">{formatCompact(post.quoteCount.value)}</span>{' '}
-					<span class="text-muted-fg">Quotes</span>
-				</Link>
+				{post.quoteCount.value > 0 && (
+					<Link to={{ type: LINK_POST_QUOTED_BY, actor: did, rkey: rkey() }} class="hover:underline">
+						<span class="font-semibold">{formatCount(post.quoteCount.value)}</span>{' '}
+						<span class="text-muted-fg">Quotes</span>
+					</Link>
+				)}
 
-				<Link to={{ type: LINK_POST_LIKED_BY, actor: did, rkey: rkey() }} class="hover:underline">
-					<span class="font-bold">{formatCompact(post.likeCount.value)}</span>{' '}
-					<span class="text-muted-fg">Likes</span>
-				</Link>
+				{post.likeCount.value > 0 && (
+					<Link to={{ type: LINK_POST_LIKED_BY, actor: did, rkey: rkey() }} class="hover:underline">
+						<span class="font-semibold">{formatCount(post.likeCount.value)}</span>{' '}
+						<span class="text-muted-fg">Likes</span>
+					</Link>
+				)}
 			</div>
 
 			<hr class="border-divider" />
 
-			<div class="flex h-13 items-center justify-around text-muted-fg">
-				<ReplyAction post={post}>
-					{(disabled) => (
+			{/* PROTOTYPE (#130): Bluesky's "big" controls, no counts (they're in the totals row above) */}
+			<div class="pl-actions pl-actions-big flex items-center justify-between gap-3 py-1.5">
+				<div class="pl-actions-left flex min-w-0 grow">
+					<div class="flex-1">
+						<ReplyAction post={post}>
+							{(disabled) => (
+								<button title="Reply" class={/* @once */ clsx([`pl-btn`, disabled && `opacity-50`])}>
+									<MessageCircleLucide class="pl-ic-bubble" />
+									<ReplyLucide class="pl-ic-arrow" />
+								</button>
+							)}
+						</ReplyAction>
+					</div>
+					<div class="flex-1">
+						<RepostAction post={post}>
+							<button title="Repost or quote" class={clsx([`pl-btn`, viewer.repost.value && `is-repost`])}>
+								<Repeat2Lucide />
+							</button>
+						</RepostAction>
+					</div>
+					<div class="flex-1">
 						<button
-							class={
-								/* @once */ clsx([
-									`flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40 disabled:pointer-events-none`,
-									disabled && `opacity-50`,
-								])
-							}
+							title={viewer.like.value ? 'Unlike' : 'Like'}
+							onClick={(ev) => {
+								const next = !post.viewer.like.value;
+								if (next) {
+									popOn(ev.currentTarget.firstElementChild as HTMLElement, 'pl-pop');
+								}
+								updatePostLike(post, next);
+							}}
+							class={clsx([`pl-btn`, viewer.like.value && `is-like`])}
 						>
-							<ChatBubbleOutlinedIcon />
+							<span class="flex">
+								<HeartLucide />
+							</span>
 						</button>
-					)}
-				</ReplyAction>
-
-				<RepostAction post={post}>
+					</div>
+					<div class="flex-1" />
+				</div>
+				<div class="flex shrink-0 items-center gap-2">
 					<button
-						class={clsx([
-							`flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-							viewer.repost.value && `text-green-600`,
-						])}
+						title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
+						onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
+						class={clsx([`pl-btn`, viewer.bookmarked.value && `is-bookmark`])}
 					>
-						<RepeatIcon />
+						<BookmarkLucide />
 					</button>
-				</RepostAction>
-
-				<button
-					onClick={() => updatePostLike(post, !post.viewer.like.value)}
-					class={clsx([
-						`group flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-						viewer.like.value && `is-active text-red-600`,
-					])}
-				>
-					<FavoriteOutlinedIcon class="group-[.is-active]:hidden" />
-					<FavoriteIcon class="hidden group-[.is-active]:block" />
-				</button>
-
-				<button
-					title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
-					onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
-					class={clsx([
-						`group flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40`,
-						viewer.bookmarked.value && `is-active text-accent`,
-					])}
-				>
-					<BookmarkOutlinedIcon class="group-[.is-active]:hidden" />
-					<BookmarkIcon class="hidden group-[.is-active]:block" />
-				</button>
-
-				<PostOverflowAction post={post} onTranslate={() => setShowTl(true)}>
-					<button class="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-secondary/40">
-						<MoreHorizIcon />
-					</button>
-				</PostOverflowAction>
+					<ShareButton post={post} />
+					<PostOverflowAction post={post} onTranslate={() => setShowTl(true)}>
+						<button title="More" class="pl-btn">
+							<EllipsisLucide />
+						</button>
+					</PostOverflowAction>
+				</div>
 			</div>
 
 			{(() => {

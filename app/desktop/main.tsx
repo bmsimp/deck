@@ -18,6 +18,7 @@ import { MetaProvider } from '~/com/lib/meta';
 
 import ComposerContextProvider from './components/composer/ComposerContextProvider';
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
+import PostLayoutBar from './components/prototype/PostLayoutBar';
 import ThemePrototypeBar from './components/prototype/ThemePrototypeBar';
 import EmbedSwitcher from './prototype/EmbedSwitcher';
 import './prototype/type-density.css';
@@ -43,6 +44,7 @@ const App = () => {
 						<ModalProvider />
 						<ThemePrototypeBar />
 						<EmbedSwitcher />
+						<PostLayoutBar />
 					</MessagesContextProvider>
 				</ComposerContextProvider>
 			</MetaProvider>

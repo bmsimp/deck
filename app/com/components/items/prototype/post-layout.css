@@ -1,0 +1,162 @@
+/*
+ * PROTOTYPE (throwaway, never merge): post layout, map #126 ticket #130.
+ * Every option is a data attribute on <html>, set by PostLayoutBar.
+ * Builds on Inter 15 from #128 and the palettes from #129.
+ */
+
+:root {
+	/* Active colours, from #136 contrast findings. Light needs darker shades. */
+	--pl-like-text: 219 39 119; /* #DB2777 pink-600, 4.59:1 */
+	--pl-like-icon: 236 72 153; /* #EC4899, 3.52:1 icon */
+	--pl-pos-text: 3 109 56; /* #036D38 positive_700, 6.46:1 */
+	--pl-pos-icon: 4 144 74; /* #04904A positive_600, 4.12:1 icon */
+	--pl-avatar: 42px;
+	--pl-gap: 10px;
+	--pl-stroke: 2;
+	/* Bluesky contrast_500: action icons and counts */
+	--pl-action-500: 102 123 153; /* #667B99 */
+	/* Bluesky thread line: Light contrast_100, Dim/Dark contrast_200 */
+	--pl-thread-soft: 220 226 234; /* #DCE2EA */
+}
+:root[data-theme='dim'], :root[data-theme='dark'] {
+	--pl-like-text: var(--like); --pl-like-icon: var(--like);
+	--pl-pos-text: var(--positive); --pl-pos-icon: var(--positive);
+}
+:root[data-theme='dim'] {
+	--pl-action-500: 111 131 159; /* #6F839F */
+	--pl-thread-soft: 57 73 96; /* #394960 */
+}
+:root[data-theme='dark'] {
+	--pl-action-500: 102 123 153; /* #667B99 */
+	--pl-thread-soft: 49 63 84; /* #313F54 */
+}
+
+html[data-pl-avatar='40'] { --pl-avatar: 40px; }
+html[data-pl-avatar='36'] { --pl-avatar: 36px; }
+
+html[data-pl-stroke='1.75'] { --pl-stroke: 1.75; }
+html[data-pl-stroke='1.5'] { --pl-stroke: 1.5; }
+svg.lucide { stroke-width: var(--pl-stroke); }
+
+/* ---- Item ---- */
+.pl-post {
+	padding-left: 18px;
+	padding-right: 15px;
+	transition: background-color 120ms;
+}
+html[data-pl-hover='on'] .pl-post:hover {
+	background-color: rgb(var(--muted) / 0.5);
+}
+html[data-theme='dim'][data-pl-hover='on'] .pl-post:hover { background-color: rgb(var(--muted) / 0.45); }
+html[data-theme='dark'][data-pl-hover='on'] .pl-post:hover { background-color: rgb(var(--muted) / 0.4); }
+
+.pl-avatar {
+	width: var(--pl-avatar);
+	height: var(--pl-avatar);
+}
+.pl-gutter { width: var(--pl-avatar); }
+.pl-row, .pl-reason { gap: var(--pl-gap); }
+
+/* ---- Reason row ("Reposted by", "Pinned", "Replying to") ---- */
+.pl-reason {
+	font-size: 13.1px;
+	line-height: 17px;
+	font-weight: 500;
+}
+.pl-reason svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+/* Bluesky: the row starts at the text column, the icon hangs into the gutter */
+html:not([data-pl-reason='gutter']) .pl-reason .pl-gutter { display: none; }
+html:not([data-pl-reason='gutter']) .pl-reason { padding-left: calc(var(--pl-avatar) + var(--pl-gap)); }
+html:not([data-pl-reason='gutter']) .pl-reason .pl-hang { display: inline-flex; margin-left: -16px; margin-right: 3px; }
+/* Deck: icon right-aligned in the avatar column */
+html[data-pl-reason='gutter'] .pl-reason .pl-hang { display: none; }
+
+/* ---- Header ---- */
+.pl-header { font-size: 15px; line-height: 20px; }
+.pl-name { font-weight: 600; }
+html[data-pl-time='right'] .pl-time { margin-left: auto; padding-left: 8px; }
+html[data-pl-time='right'] .pl-dot { display: none; }
+
+/* ---- Body ---- */
+.pl-body { font-size: 15px; line-height: 20px; }
+
+/* ---- Thread lines ---- */
+.pl-line { width: 2px; border-radius: 1px; background: rgb(var(--pl-thread-soft)); }
+html[data-pl-thread='divider'] .pl-line { background: rgb(var(--divider)); }
+.pl-line-below { margin-top: 4px; flex-grow: 1; }
+.pl-line-above { position: absolute; top: 0; height: 6px; left: 50%; transform: translateX(-50%); }
+
+/* ---- Action bar ---- */
+.pl-actions {
+	margin-top: 4px;
+	margin-left: -6px;
+	color: rgb(var(--muted-fg));
+}
+/* Bluesky's contrast_500 fails 4.5:1 for counts in Light and Dim (#136) */
+html[data-pl-actioncolor='500'] .pl-actions { color: rgb(var(--pl-action-500)); }
+.pl-actions-left { max-width: 320px; }
+html[data-pl-actions='full'] .pl-actions-left { max-width: none; }
+.pl-btn {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 5px;
+	border-radius: 999px;
+	font-size: 13.1px;
+	line-height: 16px;
+}
+.pl-btn:hover { background-color: rgb(var(--muted)); }
+.pl-btn:hover { color: rgb(var(--primary) / 0.8); }
+.pl-btn svg { width: 18px; height: 18px; }
+.pl-btn.is-like { color: rgb(var(--pl-like-text)); }
+.pl-btn.is-repost { color: rgb(var(--pl-pos-text)); }
+/* "Icon only": the icon takes the brighter icon shade, the count stays muted but semibold */
+html[data-pl-active='icon'] .pl-btn.is-like, html[data-pl-active='icon'] .pl-btn.is-repost { color: inherit; }
+html[data-pl-active='icon'] .pl-btn.is-like svg { color: rgb(var(--pl-like-icon)); }
+html[data-pl-active='icon'] .pl-btn.is-repost svg { color: rgb(var(--pl-pos-icon)); }
+.pl-btn.is-bookmark { color: rgb(var(--accent)); }
+.pl-btn.is-like .pl-count, .pl-btn.is-repost .pl-count { font-weight: 600; }
+.pl-btn.is-like svg, .pl-btn.is-bookmark svg { fill: currentColor; }
+
+/* ---- Like animation ---- */
+@keyframes pl-pop {
+	0% { transform: scale(1); }
+	35% { transform: scale(1.3); }
+	70% { transform: scale(0.9); }
+	100% { transform: scale(1); }
+}
+.pl-pop { animation: pl-pop 320ms cubic-bezier(0.3, 0, 0.3, 1); }
+
+.pl-roll { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.pl-roll > span { grid-area: 1 / 1; }
+@keyframes pl-in-up { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pl-out-up { from { transform: none; opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
+@keyframes pl-in-down { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pl-out-down { from { transform: none; opacity: 1; } to { transform: translateY(100%); opacity: 0; } }
+.pl-roll .in-up { animation: pl-in-up 260ms ease-out both; }
+.pl-roll .out-up { animation: pl-out-up 260ms ease-out both; }
+.pl-roll .in-down { animation: pl-in-down 260ms ease-out both; }
+.pl-roll .out-down { animation: pl-out-down 260ms ease-out both; }
+
+html[data-pl-motion='off'] .pl-pop,
+html[data-pl-motion='off'] .pl-roll > span { animation: none !important; }
+html[data-pl-motion='off'] .pl-roll .out-up,
+html[data-pl-motion='off'] .pl-roll .out-down { display: none; }
+@media (prefers-reduced-motion: reduce) {
+	.pl-pop, .pl-roll > span { animation: none !important; }
+	.pl-roll .out-up, .pl-roll .out-down { display: none; }
+}
+
+/* ---- Hover card ---- */
+@keyframes pl-card-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.pl-card { animation: pl-card-in 140ms ease-out; }
+html[data-pl-motion='off'] .pl-card { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pl-card { animation: none; } }
+
+/* Reply icon: Lucide message-circle (default) or reply arrow */
+html:not([data-pl-reply='arrow']) .pl-ic-arrow { display: none; }
+html[data-pl-reply='arrow'] .pl-ic-bubble { display: none; }
+
+/* Thread anchor: Bluesky "big" controls, 22px icons */
+.pl-actions-big .pl-btn svg { width: 22px; height: 22px; }

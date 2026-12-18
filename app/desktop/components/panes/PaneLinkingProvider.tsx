@@ -139,6 +139,9 @@ export const PaneLinkingProvider = (props: PaneLinkingProviderProps) => {
 						role="button"
 						tabindex={0}
 						{...props}
+						// PROTOTYPE (#130): marks profile links for the hover card.
+						data-hover-actor={to.type === LINK_PROFILE ? to.actor : undefined}
+						data-hover-uid={to.type === LINK_PROFILE ? pane.uid : undefined}
 						// @ts-expect-error
 						to={null}
 						onClick={(ev) => isValidClick(ev) && navigate(to, isCtrlKeyPressed(ev))}
