@@ -29,7 +29,7 @@ const LiveRing = (props: LiveRingProps) => {
 				{props.label && (
 					<span
 						aria-hidden="true"
-						class="bg-danger text-center text-[0.5rem] font-bold leading-[0.625rem] text-white"
+						class="bg-danger text-center text-live font-bold text-white"
 					>
 						LIVE
 					</span>

@@ -241,11 +241,11 @@ const CardBody = (props: { profile: SignalizedProfile; open: () => void }) => {
 			</div>
 
 			<button onClick={props.open} class="flex min-w-0 flex-col text-left">
-				<bdi class="w-full truncate text-[1.0625rem] font-bold leading-6 hover:underline">{name()}</bdi>
-				<span class="flex w-full min-w-0 items-center gap-1.5 text-[0.9375rem] text-muted-fg">
+				<bdi class="w-full truncate text-card-name font-bold leading-6 hover:underline">{name()}</bdi>
+				<span class="flex w-full min-w-0 items-center gap-1.5 text-card-handle text-muted-fg">
 					<span class="truncate">@{profile.handle.value}</span>
 					<Show when={!isSelf && profile.viewer.followedBy.value}>
-						<span class="shrink-0 rounded bg-muted px-1 py-0.5 text-[0.6875rem] font-medium leading-none">
+						<span class="shrink-0 rounded bg-muted px-1 py-0.5 text-card-badge font-medium leading-none">
 							Follows you
 						</span>
 					</Show>
@@ -264,7 +264,7 @@ const CardBody = (props: { profile: SignalizedProfile; open: () => void }) => {
 			</div>
 
 			<Show when={profile.description.value}>
-				<p class="line-clamp-4 whitespace-pre-wrap break-words text-sm leading-[1.1875rem]">
+				<p class="line-clamp-4 whitespace-pre-wrap break-words text-sm leading-card-bio">
 					{profile.description.value}
 				</p>
 			</Show>

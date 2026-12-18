@@ -45,7 +45,7 @@ const PostActions = (props: PostActionsProps) => {
 	const viewer = post.viewer;
 	const big = props.big;
 
-	const button = `flex items-center gap-1 rounded-full p-[5px] text-[13.1px] leading-4 hover:bg-muted disabled:opacity-50`;
+	const button = `flex items-center gap-1 rounded-full p-[--action-pad] text-meta leading-4 hover:bg-muted disabled:opacity-50`;
 	const icon = big ? `h-[22px] w-[22px] shrink-0` : `h-[18px] w-[18px] shrink-0`;
 
 	let heart: HTMLSpanElement | undefined;
@@ -64,7 +64,7 @@ const PostActions = (props: PostActionsProps) => {
 	};
 
 	return (
-		<div class={clsx([`-ml-1.5 mt-1 flex items-center justify-between gap-3 text-action`, big && `py-1.5`])}>
+		<div class={clsx([`ml-[calc(-1*(var(--action-pad)+1px))] mt-[--actions-mt] flex items-center justify-between gap-3 text-action`, big && `py-1.5`])}>
 			<div class="flex min-w-0 max-w-[320px] grow">
 				<div class="min-w-0 flex-1">
 					<ReplyAction post={post}>

@@ -179,6 +179,66 @@
 		--link: 244 114 182; /* #F472B6 */
 	}
 
+	/*
+	 * Font size (bmsimp/deck#135) scales text only, through `--font-scale`; see
+	 * lib/type-scale.js. <html> carries the app setting and each column its own,
+	 * so things that float above the deck follow the app.
+	 */
+	:root,
+	[data-font-size='default'] {
+		--font-scale: 1;
+	}
+
+	[data-font-size='smaller'] {
+		--font-scale: 0.9375;
+	}
+
+	[data-font-size='larger'] {
+		--font-scale: 1.0625;
+	}
+
+	/* For text without a size of its own. The root's never changes: spacing is in rem. */
+	body,
+	[data-font-size]:not(:root) {
+		font-size: calc(1rem * var(--font-scale, 1));
+	}
+
+	/*
+	 * Density (bmsimp/deck#139) changes spacing and avatar sizes only. Each
+	 * column carries its own; everything else, the thread's main post and the
+	 * nested thread tree included, stays Comfortable.
+	 */
+	:root,
+	[data-density='comfortable'] {
+		--post-avatar: 42px;
+		--post-gap: 10px;
+		--post-pad-l: 18px;
+		--post-pad-r: 15px;
+		--post-pad-t: 10px;
+		--post-pad-b: 8px;
+		--action-pad: 5px;
+		--actions-mt: 4px;
+		--embed-gap: 8px;
+		--row-x: 16px;
+		--row-y: 12px;
+		--row-avatar: 40px;
+	}
+
+	[data-density='compact'] {
+		--post-avatar: 36px;
+		--post-gap: 10px;
+		--post-pad-l: 12px;
+		--post-pad-r: 12px;
+		--post-pad-t: 8px;
+		--post-pad-b: 6px;
+		--action-pad: 3px;
+		--actions-mt: 2px;
+		--embed-gap: 6px;
+		--row-x: 12px;
+		--row-y: 8px;
+		--row-avatar: 36px;
+	}
+
 	[hidden] {
 		display: none !important;
 	}
@@ -206,12 +266,13 @@
 
 	/*
 	 * Icons are Lucide, plus two from Tabler, decided in bmsimp/deck#134.
-	 * Licences in ../assets/icons-LICENSE.txt. They size with the text, and a
-	 * class on the icon still wins (`:where` adds no specificity).
+	 * Licences in ../assets/icons-LICENSE.txt. They size with the text, but not
+	 * with the font size setting, and a class on the icon still wins (`:where`
+	 * adds no specificity).
 	 */
 	:where(svg.lucide, svg.tabler-icon) {
-		width: 1em;
-		height: 1em;
+		width: calc(1em / var(--font-scale, 1));
+		height: calc(1em / var(--font-scale, 1));
 	}
 
 	/* The one stroke width for every icon, never set per icon */

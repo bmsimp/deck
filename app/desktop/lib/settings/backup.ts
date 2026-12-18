@@ -55,6 +55,7 @@ import { mapDefined } from '~/utils/misc';
 
 import { createRegexMatcher } from '~/desktop/components/settings/settings-views/keyword-filters/KeywordFilterFormView';
 
+import { type ColumnOverrides, DENSITIES, FONT_SIZES } from '../column-overrides';
 import { ACCENTS, DARK_THEMES } from '../theme';
 
 import { MAX_POST_TAGS, isValidTag } from './tag-groups';
@@ -81,11 +82,26 @@ const isDay = (str: string): boolean => {
 
 const integer = v.number().assert((num) => Number.isSafeInteger(num) && num >= 0, `expected integer`);
 
+/** Missing from backups made before they existed, and while a setting follows the app */
+const columnOverrides = () => ({
+	fontSize: v.union(...FONT_SIZES.map((size) => v.literal(size))).optional(),
+	density: v.union(...DENSITIES.map((density) => v.literal(density))).optional(),
+});
+
+/** Kept only when set, so columns that follow the app back up as they did before */
+const copyColumnOverrides = (pane: ColumnOverrides): ColumnOverrides => {
+	return {
+		...(pane.fontSize ? { fontSize: pane.fontSize } : {}),
+		...(pane.density ? { density: pane.density } : {}),
+	};
+};
+
 const basePane = v.object({
 	id: tidString,
 	uid: didString,
 	title: v.union(v.null(), v.string()),
 	size: v.union(v.null(), v.literal('sm'), v.literal('md'), v.literal('lg')),
+	...columnOverrides(),
 });
 
 type BasePane = v.Infer<typeof basePane>;
@@ -350,6 +366,8 @@ export const backupSchema = v.object({
 		/** Missing from backups made before the dark theme and accent settings existed */
 		darkTheme: v.union(...DARK_THEMES.map((theme) => v.literal(theme))).optional(),
 		accent: v.union(...ACCENTS.map((accent) => v.literal(accent))).optional(),
+		/** Missing from backups made before the font size and density settings existed */
+		...columnOverrides(),
 		defaultPaneSize: v.union(v.literal('sm'), v.literal('md'), v.literal('lg')),
 		profileMediaGrid: v.boolean(),
 		threadedReplies: v.boolean(),
@@ -971,7 +989,7 @@ const fromBackupDeck = (deck: Deck): DeckConfig => {
 		id: deck.id,
 		name: deck.name,
 		emoji: deck.emoji,
-		panes: deck.panes.map(fromBackupPane),
+		panes: deck.panes.map((pane) => ({ ...fromBackupPane(pane), ...copyColumnOverrides(pane) })),
 	};
 };
 
@@ -980,7 +998,7 @@ const toBackupDeck = (deck: DeckConfig): Deck => {
 		id: deck.id,
 		name: deck.name,
 		emoji: deck.emoji,
-		panes: deck.panes.map(toBackupPane),
+		panes: deck.panes.map((pane) => ({ ...toBackupPane(pane), ...copyColumnOverrides(pane) })),
 	};
 };
 
@@ -1074,6 +1092,8 @@ export const fromBackup = (
 			theme: data.ui.theme,
 			darkTheme: data.ui.darkTheme ?? 'dim',
 			accent: data.ui.accent ?? 'bluesky',
+			fontSize: data.ui.fontSize ?? 'default',
+			density: data.ui.density ?? 'comfortable',
 			threadedReplies: data.ui.threadedReplies,
 			hideVerificationBadges: current.ui.hideVerificationBadges,
 			gifRating: data.ui.gifRating,
@@ -1119,6 +1139,8 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 			theme: data.ui.theme,
 			darkTheme: data.ui.darkTheme,
 			accent: data.ui.accent,
+			fontSize: data.ui.fontSize,
+			density: data.ui.density,
 			threadedReplies: data.ui.threadedReplies,
 			gifRating: data.ui.gifRating,
 		},

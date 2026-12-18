@@ -7,6 +7,8 @@ import { signal } from '~/utils/signals';
 import CircularProgress from '~/com/components/CircularProgress';
 
 import type { BasePaneConfig, DeckConfig } from '../../globals/panes';
+import { preferences } from '../../globals/settings';
+import { resolveDensity, resolveFontSize } from '../../lib/column-overrides';
 
 import {
 	PaneContext,
@@ -66,8 +68,11 @@ export const PaneContextProvider = (props: PaneContextProviderProps) => {
 	return (
 		<PaneContext.Provider value={paneContext}>
 			<PaneLinkingProvider>
+				{/* Everything inside the column's bounds follows its font size and density */}
 				<div
 					ref={sortable.ref}
+					data-font-size={resolveFontSize(pane, preferences.ui)}
+					data-density={resolveDensity(pane, preferences.ui)}
 					class={clsx([
 						`relative`,
 						sortable.isActiveDraggable && `z-10 cursor-grabbing shadow-lg shadow-black`,

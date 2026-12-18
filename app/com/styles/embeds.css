@@ -85,7 +85,7 @@
 	border-radius: 6px;
 	background: rgb(var(--background));
 	color: rgb(var(--primary));
-	font-size: 8px;
+	font-size: calc(8px * var(--font-scale, 1));
 	font-weight: 700;
 	line-height: 1;
 	letter-spacing: 0.02em;
@@ -126,7 +126,7 @@
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	overflow-wrap: anywhere;
-	font-size: 15px;
+	font-size: calc(15px * var(--font-scale, 1));
 	font-weight: 600;
 	line-height: 1.3;
 }
@@ -137,7 +137,7 @@
 	-webkit-line-clamp: 1;
 	overflow-wrap: anywhere;
 	color: rgb(var(--secondary-fg));
-	font-size: 13px;
+	font-size: calc(13px * var(--font-scale, 1));
 	line-height: 1.3;
 }
 .media-link:not(.has-thumb) .media-link-desc {
@@ -149,7 +149,7 @@
 	align-items: center;
 	gap: 4px;
 	color: rgb(var(--muted-fg));
-	font-size: 11.3px;
+	font-size: calc(11.3px * var(--font-scale, 1));
 }
 .media-link-domain span,
 .media-link-footer span {
@@ -256,14 +256,14 @@
 /*
  * ---- Gallery strip, in every column ----
  * Scrolls sideways with snap and runs to the column's right edge, past the
- * post's 15px right padding.
+ * post's right padding.
  */
 .media-strip {
 	display: flex;
 	gap: 4px;
 	height: clamp(180px, 62cqw, 260px);
-	margin-right: -15px;
-	padding-right: 15px;
+	margin-right: calc(-1 * var(--post-pad-r));
+	padding-right: var(--post-pad-r);
 	overflow-x: auto;
 	scroll-snap-type: x mandatory;
 	scrollbar-width: none;
@@ -300,8 +300,8 @@
 .record-byline {
 	overflow: hidden;
 	color: rgb(var(--muted-fg));
-	font-size: 13.1px;
-	line-height: 18px;
+	font-size: calc(13.1px * var(--font-scale, 1));
+	line-height: round(calc(18px * var(--font-scale, 1)), 1px);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -316,8 +316,8 @@
 	align-items: center;
 	gap: 4px;
 	min-width: 0;
-	font-size: 13.1px;
-	line-height: 18px;
+	font-size: calc(13.1px * var(--font-scale, 1));
+	line-height: round(calc(18px * var(--font-scale, 1)), 1px);
 	white-space: nowrap;
 }
 .record-quote-avatar {
@@ -359,8 +359,8 @@
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 6;
 	overflow-wrap: anywhere;
-	font-size: 15px;
-	line-height: 20px;
+	font-size: calc(15px * var(--font-scale, 1));
+	line-height: round(calc(20px * var(--font-scale, 1)), 1px);
 	white-space: pre-wrap;
 }
 
@@ -402,7 +402,7 @@
 	right: 3px;
 	bottom: 3px;
 	padding: 2px 4px;
-	font-size: 10px;
+	font-size: calc(10px * var(--font-scale, 1));
 	letter-spacing: 0;
 }
 .record-quote-thumb .media-play {
@@ -443,8 +443,8 @@
 	gap: 4px;
 	margin-top: 6px;
 	color: rgb(var(--muted-fg));
-	font-size: 13.1px;
-	line-height: 18px;
+	font-size: calc(13.1px * var(--font-scale, 1));
+	line-height: round(calc(18px * var(--font-scale, 1)), 1px);
 }
 .record-quote-nested svg {
 	flex-shrink: 0;
@@ -470,9 +470,9 @@
 }
 .record-row-title {
 	overflow: hidden;
-	font-size: 15px;
+	font-size: calc(15px * var(--font-scale, 1));
 	font-weight: 600;
-	line-height: 20px;
+	line-height: round(calc(20px * var(--font-scale, 1)), 1px);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -515,8 +515,8 @@
 	-webkit-line-clamp: 3;
 	color: rgb(var(--secondary-fg));
 	overflow-wrap: anywhere;
-	font-size: 13.1px;
-	line-height: 18px;
+	font-size: calc(13.1px * var(--font-scale, 1));
+	line-height: round(calc(18px * var(--font-scale, 1)), 1px);
 	white-space: pre-wrap;
 }
 
@@ -531,8 +531,8 @@
 	gap: 6px;
 	padding: 8px 12px;
 	color: rgb(var(--muted-fg));
-	font-size: 13.1px;
-	line-height: 18px;
+	font-size: calc(13.1px * var(--font-scale, 1));
+	line-height: round(calc(18px * var(--font-scale, 1)), 1px);
 }
 /* Not a link itself, so no hover border */
 .record-placeholder.embed-card:hover {
@@ -648,8 +648,8 @@
 		padding: 12px;
 	}
 	.record-quote-head {
-		font-size: 15px;
-		line-height: 20px;
+		font-size: calc(15px * var(--font-scale, 1));
+		line-height: round(calc(20px * var(--font-scale, 1)), 1px);
 	}
 	.record-quote-text {
 		-webkit-line-clamp: 20;

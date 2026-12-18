@@ -46,7 +46,8 @@ describe('embeds.css', () => {
 		expect(strip).toMatch(/overflow-x:\s*auto;/);
 		expect(strip).toMatch(/scroll-snap-type:\s*x mandatory;/);
 		expect(strip).toMatch(/height:\s*clamp\(180px, 62cqw, 260px\);/);
-		expect(strip).toMatch(/margin-right:\s*-15px;/);
+		// Past the post's right padding, which follows the column's density
+		expect(strip).toMatch(/margin-right:\s*calc\(-1 \* var\(--post-pad-r\)\);/);
 	});
 
 	it('measures a quote’s media on the quote’s own inner width', () => {

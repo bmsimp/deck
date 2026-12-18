@@ -1,5 +1,6 @@
 import { PaneSize } from '~/desktop/globals/panes';
 import { preferences } from '~/desktop/globals/settings';
+import { type Density, type FontSize, resolveDensity, resolveFontSize } from '~/desktop/lib/column-overrides';
 
 import { ListBox, ListGroup, ListGroupHeader } from '~/com/primitives/list-box';
 
@@ -83,6 +84,42 @@ const AppearanceView = () => {
 								{
 									value: 'pink',
 									label: `Pink`,
+								},
+							]}
+						/>
+
+						<SelectionItem<FontSize>
+							title="Font size"
+							value={resolveFontSize({}, ui)}
+							onChange={(next) => (ui.fontSize = next)}
+							options={[
+								{
+									value: 'smaller',
+									label: `Smaller`,
+								},
+								{
+									value: 'default',
+									label: `Default`,
+								},
+								{
+									value: 'larger',
+									label: `Larger`,
+								},
+							]}
+						/>
+
+						<SelectionItem<Density>
+							title="Density"
+							value={resolveDensity({}, ui)}
+							onChange={(next) => (ui.density = next)}
+							options={[
+								{
+									value: 'comfortable',
+									label: `Comfortable`,
+								},
+								{
+									value: 'compact',
+									label: `Compact`,
 								},
 							]}
 						/>

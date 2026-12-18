@@ -21,6 +21,7 @@ import ProfileHoverCardHost from './components/hover-card/ProfileHoverCard';
 import MessagesContextProvider from './components/messages/MessagesContextProvider';
 import { queryClient } from './globals/query';
 import { preferences } from './globals/settings';
+import { resolveFontSize } from './lib/column-overrides';
 import { resolveTheme } from './lib/theme';
 
 import './styles/tailwind.css';
@@ -38,6 +39,11 @@ const App = () => {
 		root.dataset.theme = palette;
 		root.dataset.accent = accent;
 		root.classList.toggle('is-dark', isDark);
+	});
+
+	// The app's font size, for everything outside a column. Density only applies inside columns.
+	createEffect(() => {
+		document.documentElement.dataset.fontSize = resolveFontSize({}, preferences.ui);
 	});
 
 	return (
