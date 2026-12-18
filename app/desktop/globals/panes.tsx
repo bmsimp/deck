@@ -78,7 +78,6 @@ export const enum ProfilePaneTab {
 	LIKES = 'likes',
 }
 
-/** A column's font size and density, when they aren't "Same as app" */
 export interface BasePaneConfig extends ColumnOverrides {
 	readonly type: PaneType;
 	readonly id: string;
