@@ -5,6 +5,11 @@
  */
 
 :root {
+	/* Active colours, from #136 contrast findings. Light needs darker shades. */
+	--pl-like-text: 219 39 119; /* #DB2777 pink-600, 4.59:1 */
+	--pl-like-icon: 236 72 153; /* #EC4899, 3.52:1 icon */
+	--pl-pos-text: 3 109 56; /* #036D38 positive_700, 6.46:1 */
+	--pl-pos-icon: 4 144 74; /* #04904A positive_600, 4.12:1 icon */
 	--pl-avatar: 42px;
 	--pl-gap: 10px;
 	--pl-stroke: 2;
@@ -12,6 +17,10 @@
 	--pl-action-500: 102 123 153; /* #667B99 */
 	/* Bluesky thread line: Light contrast_100, Dim/Dark contrast_200 */
 	--pl-thread-soft: 220 226 234; /* #DCE2EA */
+}
+:root[data-theme='dim'], :root[data-theme='dark'] {
+	--pl-like-text: var(--like); --pl-like-icon: var(--like);
+	--pl-pos-text: var(--positive); --pl-pos-icon: var(--positive);
 }
 :root[data-theme='dim'] {
 	--pl-action-500: 111 131 159; /* #6F839F */
@@ -82,9 +91,10 @@ html[data-pl-thread='divider'] .pl-line { background: rgb(var(--divider)); }
 .pl-actions {
 	margin-top: 4px;
 	margin-left: -6px;
-	color: rgb(var(--pl-action-500));
+	color: rgb(var(--muted-fg));
 }
-html[data-pl-actioncolor='muted'] .pl-actions { color: rgb(var(--muted-fg)); }
+/* Bluesky's contrast_500 fails 4.5:1 for counts in Light and Dim (#136) */
+html[data-pl-actioncolor='500'] .pl-actions { color: rgb(var(--pl-action-500)); }
 .pl-actions-left { max-width: 320px; }
 html[data-pl-actions='full'] .pl-actions-left { max-width: none; }
 .pl-btn {
@@ -99,8 +109,12 @@ html[data-pl-actions='full'] .pl-actions-left { max-width: none; }
 .pl-btn:hover { background-color: rgb(var(--muted)); }
 .pl-btn:hover { color: rgb(var(--primary) / 0.8); }
 .pl-btn svg { width: 18px; height: 18px; }
-.pl-btn.is-like { color: rgb(var(--like)); }
-.pl-btn.is-repost { color: rgb(var(--positive)); }
+.pl-btn.is-like { color: rgb(var(--pl-like-text)); }
+.pl-btn.is-repost { color: rgb(var(--pl-pos-text)); }
+/* "Icon only": the icon takes the brighter icon shade, the count stays muted but semibold */
+html[data-pl-active='icon'] .pl-btn.is-like, html[data-pl-active='icon'] .pl-btn.is-repost { color: inherit; }
+html[data-pl-active='icon'] .pl-btn.is-like svg { color: rgb(var(--pl-like-icon)); }
+html[data-pl-active='icon'] .pl-btn.is-repost svg { color: rgb(var(--pl-pos-icon)); }
 .pl-btn.is-bookmark { color: rgb(var(--accent)); }
 .pl-btn.is-like .pl-count, .pl-btn.is-repost .pl-count { font-weight: 600; }
 .pl-btn.is-like svg, .pl-btn.is-bookmark svg { fill: currentColor; }
