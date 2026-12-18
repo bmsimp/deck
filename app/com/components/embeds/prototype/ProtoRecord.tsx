@@ -17,8 +17,8 @@ import type { Did } from '@atcute/lexicons';
 import BanIcon from 'lucide-solid/icons/ban';
 import InfoIcon from 'lucide-solid/icons/info';
 import QuoteIcon from 'lucide-solid/icons/quote';
-import Trash2Icon from 'lucide-solid/icons/trash-2';
-import UnlinkIcon from 'lucide-solid/icons/unlink';
+import Trash2Icon from 'lucide-solid/icons/trash';
+import UnlinkIcon from 'lucide-solid/icons/link-off';
 import UsersIcon from 'lucide-solid/icons/users';
 
 import { renderListPurpose } from '~/api/display';
