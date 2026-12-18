@@ -1,24 +1,19 @@
-import { For, Match, Switch, createRenderEffect, untrack } from 'solid-js';
+import { For, Match, Switch } from 'solid-js';
 
 import type { Did } from '@atcute/lexicons';
-import { createInfiniteQuery, createQuery, useQueryClient } from '@mary/solid-query';
+import { createInfiniteQuery, useQueryClient } from '@mary/solid-query';
 
-import {
-	type TimelineParams,
-	getTimeline,
-	getTimelineKey,
-	getTimelineLatest,
-	getTimelineLatestKey,
-	isTimelineStale,
-} from '~/api/queries/get-timeline';
-import { getQueryErrorInfo, resetInfiniteData } from '~/api/utils/query';
+import { type TimelineParams, getTimeline, getTimelineKey } from '~/api/queries/get-timeline';
+import { getQueryErrorInfo } from '~/api/utils/query';
 
 import { getTimelineQueryMeta } from '../../globals/shared';
-import { loadMoreBtn, loadNewBtn } from '../../primitives/interactive';
+import { loadMoreBtn } from '../../primitives/interactive';
 import CircularProgress from '../CircularProgress';
 import LimitedPageLoader from '../LimitedPageLoader';
 import GalleryItem from '../items/GalleryItem';
 import GenericErrorView from '../views/GenericErrorView';
+
+import { createTimelineAutoLoad } from './auto-load';
 
 export interface TimelineGalleryListProps {
 	uid: Did;
@@ -42,46 +37,14 @@ const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 		},
 	}));
 
-	const latest = createQuery(() => {
-		const $timeline = timeline.data;
+	let grid: HTMLDivElement | undefined;
 
-		return {
-			queryKey: getTimelineLatestKey(props.uid, props.params),
-			queryFn: getTimelineLatest,
-			staleTime: 30_000,
-			enabled: $timeline !== undefined,
-			refetchOnWindowFocus: (query) => {
-				return !isTimelineStale($timeline, query.state.data);
-			},
-			refetchInterval: (query) => {
-				if (!isTimelineStale($timeline, query.state.data)) {
-					// 1 minute, or 5 minutes
-					return !document.hidden ? 60_000 : 5 * 60_000;
-				}
-
-				return false;
-			},
-		};
+	createTimelineAutoLoad({
+		queryClient,
+		uid: () => props.uid,
+		params: () => props.params,
+		container: () => grid,
 	});
-
-	createRenderEffect((prev: typeof timeline.data | 0) => {
-		const next = timeline.data;
-
-		if (prev !== 0 && next) {
-			const pages = next.pages;
-			const length = pages.length;
-
-			if (length === 1) {
-				queryClient.setQueryData(
-					getTimelineLatestKey(props.uid, props.params),
-					{ topUri: pages[0].topUri },
-					{ updatedAt: untrack(() => timeline.dataUpdatedAt) },
-				);
-			}
-		}
-
-		return next;
-	}, 0 as const);
 
 	return (
 		<>
@@ -91,21 +54,9 @@ const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 						<CircularProgress />
 					</div>
 				</Match>
-
-				<Match when={isTimelineStale(timeline.data, latest.data)}>
-					<button
-						onClick={() => {
-							resetInfiniteData(queryClient, getTimelineKey(props.uid, props.params));
-							timeline.refetch();
-						}}
-						class={loadNewBtn}
-					>
-						{props.loadOnScroll ? 'Show new items' : 'Show new posts'}
-					</button>
-				</Match>
 			</Switch>
 
-			<div class="grid grid-cols-3 gap-0.5">
+			<div ref={grid} class="grid grid-cols-3 gap-0.5">
 				<For each={timeline.data?.pages.flatMap((page) => page.slices)}>
 					{(slice) => {
 						const items = slice.items;

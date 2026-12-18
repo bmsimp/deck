@@ -17,8 +17,8 @@ export const updateBookmarksTimeline = (
 	const first = pages[0];
 
 	if (bookmarked) {
+		// The top post stays the one Bluesky listed, which auto-loading looks for, as Bluesky takes a moment to list this one
 		first.slices.unshift({ items: [{ post, reason: undefined }] });
-		first.topUri = post.uri;
 	} else if (first.topUri === post.uri) {
 		first.topUri = pages.find((page) => page.slices.length > 0)?.slices[0].items[0].post.uri;
 	}

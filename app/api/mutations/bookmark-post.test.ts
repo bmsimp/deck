@@ -5,12 +5,11 @@ import type { Did } from '@atcute/lexicons';
 import { type InfiniteData, QueryClient } from '@mary/solid-query';
 
 import {
-	type TimelineLatestResult,
 	type TimelinePage,
 	type TimelineParams,
+	applyTimelineUpdate,
+	fetchTimelineUpdate,
 	getTimelineKey,
-	getTimelineLatestKey,
-	isTimelineStale,
 } from '../queries/get-timeline';
 import { mergePost } from '../stores/posts';
 
@@ -24,12 +23,20 @@ const CID = 'bafyreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const server = vi.hoisted(() => ({
 	calls: [] as [uid: string, name: string, input: object][],
 	failing: false,
+	/** What Bluesky lists as bookmarked */
+	bookmarks: [] as object[],
 }));
 
 vi.mock('../globals/agent', () => ({
 	multiagent: {
 		connect: async (uid: string) => ({
 			rpc: {
+				get: async () => ({
+					ok: true,
+					status: 200,
+					headers: new Headers(),
+					data: { bookmarks: server.bookmarks },
+				}),
 				post: async (name: string, { input }: { input: object }) => {
 					server.calls.push([uid, name, input]);
 
@@ -45,13 +52,16 @@ vi.mock('../globals/platform', () => ({ systemLanguages: ['en'] }));
 
 const bookmarks: TimelineParams = { type: 'bookmarks' };
 
+/** What Bluesky sends for each post */
+const views = new Map<string, AppBskyFeedDefs.PostView>();
+
 let count = 0;
 const createPost = (
 	uid: Did = UID,
 	viewer?: AppBskyFeedDefs.ViewerState,
 	embed?: AppBskyFeedDefs.PostView['embed'],
 ) => {
-	return mergePost(uid, {
+	const view: AppBskyFeedDefs.PostView = {
 		embed,
 		uri: `at://${DID}/app.bsky.feed.post/post${count++}`,
 		cid: CID,
@@ -59,7 +69,10 @@ const createPost = (
 		record: { $type: 'app.bsky.feed.post', text: 'hello', createdAt: '2026-12-16T10:00:00.000Z' },
 		indexedAt: '2026-12-16T10:00:00.000Z',
 		viewer,
-	});
+	};
+
+	views.set(view.uri, view);
+	return mergePost(uid, view);
 };
 
 type Post = ReturnType<typeof createPost>;
@@ -68,8 +81,6 @@ let client: QueryClient;
 
 /** Opens a column that has loaded these pages of posts */
 const openColumn = (uid: Did, params: TimelineParams, pages: Post[][]) => {
-	const topUri = pages[0][0]?.uri;
-
 	client.setQueryData<InfiniteData<TimelinePage>>(getTimelineKey(uid, params), {
 		pages: pages.map((posts, idx) => ({
 			cursor: idx < pages.length - 1 ? `${idx}` : undefined,
@@ -78,22 +89,43 @@ const openColumn = (uid: Did, params: TimelineParams, pages: Post[][]) => {
 		})),
 		pageParams: pages.map((_, idx) => (idx ? `${idx - 1}` : undefined)),
 	});
-	client.setQueryData<TimelineLatestResult>(getTimelineLatestKey(uid, params), { topUri });
 };
 
 const getColumn = (uid: Did, params: TimelineParams) => {
 	const data = client.getQueryData<InfiniteData<TimelinePage>>(getTimelineKey(uid, params));
-	const latest = client.getQueryData<TimelineLatestResult>(getTimelineLatestKey(uid, params));
 
 	return {
 		uris: data?.pages.flatMap((page) => page.slices.flatMap((slice) => slice.items.map((x) => x.post.uri))),
-		hasNewData: !!isTimelineStale(data, latest),
 	};
+};
+
+/** Auto-loads the column once, with Bluesky listing these posts as bookmarked */
+const autoLoad = async (uid: Did, params: TimelineParams, listed: Post[]) => {
+	server.bookmarks = listed.map((post) => ({
+		subject: { uri: post.uri, cid: CID },
+		createdAt: '2026-12-17T10:00:00.000Z',
+		item: { $type: 'app.bsky.feed.defs#postView', ...views.get(post.uri) },
+	}));
+
+	const key = getTimelineKey(uid, params);
+	const data = client.getQueryData<InfiniteData<TimelinePage>>(key)!;
+	const update = await fetchTimelineUpdate(key, data, {
+		signal: new AbortController().signal,
+		meta: undefined,
+	});
+	const change = applyTimelineUpdate(data, update);
+
+	if (change.type !== 'none') {
+		client.setQueryData(key, change.data);
+	}
+
+	return change.type;
 };
 
 beforeEach(() => {
 	server.calls = [];
 	server.failing = false;
+	server.bookmarks = [];
 	client = new QueryClient();
 });
 
@@ -143,7 +175,6 @@ describe('an open Bookmarks column', () => {
 
 		expect(getColumn(UID, bookmarks)).toEqual({
 			uris: [post.uri, first.uri, second.uri],
-			hasNewData: false,
 		});
 	});
 
@@ -153,7 +184,20 @@ describe('an open Bookmarks column', () => {
 
 		await updatePostBookmark(client, post, true);
 
-		expect(getColumn(UID, bookmarks)).toEqual({ uris: [post.uri], hasNewData: false });
+		expect(getColumn(UID, bookmarks)).toEqual({ uris: [post.uri] });
+	});
+
+	it.each([
+		['before Bluesky lists it', false],
+		['once Bluesky lists it', true],
+	])('still lists a new bookmark once after auto-loading %s', async (_, listed) => {
+		const [first, post] = [createPost(), createPost()];
+		openColumn(UID, bookmarks, [[first]]);
+
+		await updatePostBookmark(client, post, true);
+		expect(await autoLoad(UID, bookmarks, listed ? [post, first] : [first])).not.toBe('gap');
+
+		expect(getColumn(UID, bookmarks).uris).toEqual([post.uri, first.uri]);
 	});
 
 	it('never lists a post twice', async () => {
@@ -173,26 +217,20 @@ describe('an open Bookmarks column', () => {
 
 		expect(getColumn(UID, bookmarks)).toEqual({
 			uris: posts.filter((_, i) => i !== idx).map((post) => post.uri),
-			hasNewData: false,
 		});
 	});
 
 	// The server's answer to these was made before the bookmark changed
 	const startLoading = (posts: Post[]) => {
 		const page = Promise.withResolvers<TimelinePage>();
-		const latest = Promise.withResolvers<TimelineLatestResult>();
 
-		const loading = Promise.allSettled([
-			client.fetchInfiniteQuery({
+		const loading = client
+			.fetchInfiniteQuery({
 				queryKey: getTimelineKey(UID, bookmarks),
 				queryFn: () => page.promise,
 				initialPageParam: undefined,
-			}),
-			client.fetchQuery({
-				queryKey: getTimelineLatestKey(UID, bookmarks),
-				queryFn: () => latest.promise,
-			}),
-		]);
+			})
+			.catch(() => {});
 
 		return async () => {
 			page.resolve({
@@ -200,7 +238,6 @@ describe('an open Bookmarks column', () => {
 				topUri: posts[0]?.uri,
 				slices: posts.map((post) => ({ items: [{ post, reason: undefined }] })),
 			});
-			latest.resolve({ topUri: posts[0]?.uri });
 
 			await loading;
 		};
@@ -228,7 +265,6 @@ describe('an open Bookmarks column', () => {
 		await vi.waitFor(() => {
 			expect(getColumn(UID, bookmarks)).toEqual({
 				uris: [second.uri, first.uri, kept.uri],
-				hasNewData: false,
 			});
 		});
 	});
@@ -260,7 +296,7 @@ describe('an open Bookmarks column shown as a grid', () => {
 
 		await updatePostBookmark(client, post, true);
 
-		expect(getColumn(UID, grid)).toEqual({ uris: [post.uri, first.uri], hasNewData: false });
+		expect(getColumn(UID, grid)).toEqual({ uris: [post.uri, first.uri] });
 	});
 
 	it("doesn't get a bookmark that it wouldn't show", async () => {
@@ -269,7 +305,7 @@ describe('an open Bookmarks column shown as a grid', () => {
 
 		await updatePostBookmark(client, createPost(), true);
 
-		expect(getColumn(UID, grid)).toEqual({ uris: [first.uri], hasNewData: false });
+		expect(getColumn(UID, grid)).toEqual({ uris: [first.uri] });
 	});
 
 	it('loses a removed bookmark right away', async () => {
@@ -278,6 +314,6 @@ describe('an open Bookmarks column shown as a grid', () => {
 
 		await updatePostBookmark(client, removed, false);
 
-		expect(getColumn(UID, grid)).toEqual({ uris: [kept.uri], hasNewData: false });
+		expect(getColumn(UID, grid)).toEqual({ uris: [kept.uri] });
 	});
 });

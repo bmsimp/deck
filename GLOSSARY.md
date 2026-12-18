@@ -36,6 +36,10 @@ _Avoid_: Content filter, media filter
 A column shown as thumbnails of its photos and videos instead of full posts.
 _Avoid_: Gallery mode (a gallery is a post with many images)
 
+**Auto-load**:
+A column taking in posts newer than its top one by itself, every 30 seconds while the page is visible.
+_Avoid_: Auto-refresh, live mode
+
 **Modifier click**:
 Ctrl/Cmd+click, middle-click or Ctrl/Cmd+Enter on an internal link. It opens the target as a new column after the current one instead of in the overlay.
 
