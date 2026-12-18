@@ -29,12 +29,13 @@ type TimelineKey = ReturnType<typeof getTimelineKey>;
 /** Each open column's check, to run one right away */
 const checks = new Set<{ key: QueryKey; check: () => void }>();
 
-const isTimelineKey = (key: QueryKey): key is TimelineKey => key[0] === 'getTimeline';
+/** Whether a column's key is a post column's, to narrow `autoLoadNow`'s keys */
+export const isTimelineKey = (key: QueryKey): key is TimelineKey => key[0] === 'getTimeline';
 
-/** Has the open post columns that match check for new posts now, instead of at their next turn */
-export const autoLoadNow = (predicate: (key: TimelineKey) => boolean): void => {
+/** Has the open columns that match check for new items now, instead of at their next turn */
+export const autoLoadNow = (predicate: (key: QueryKey) => boolean): void => {
 	for (const entry of checks) {
-		if (isTimelineKey(entry.key) && predicate(entry.key)) {
+		if (predicate(entry.key)) {
 			entry.check();
 		}
 	}
