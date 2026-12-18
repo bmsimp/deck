@@ -17,6 +17,8 @@ const appview = vi.hoisted(() => ({
 	/** DIDs the AppView still has a profile for */
 	live: new Set<string>(),
 	failing: false,
+	/** Any `getProfiles` call that asks for one of these fails */
+	failingActors: new Set<string>(),
 }));
 
 vi.mock('./globals/agent', () => ({
@@ -31,7 +33,7 @@ vi.mock('./globals/agent', () => ({
 
 					appview.calls.push(params.actors);
 
-					if (appview.failing) {
+					if (appview.failing || params.actors.some((did) => appview.failingActors.has(did))) {
 						return { ok: false, status: 502, headers: new Headers(), data: { error: 'UpstreamFailure' } };
 					}
 
@@ -51,6 +53,7 @@ beforeEach(() => {
 	appview.calls = [];
 	appview.live = new Set();
 	appview.failing = false;
+	appview.failingActors = new Set();
 
 	vi.stubGlobal(
 		'fetch',
@@ -106,6 +109,18 @@ describe('resolveOrphanIdentity', () => {
 		expect(await resolveOrphanIdentity(PLC_DID)).toEqual({
 			handle: 'second.example.com',
 			status: 'deleted',
+		});
+	});
+
+	it('does not call an account deleted when its PLC history has no tombstone', async () => {
+		routes[`https://plc.directory/${PLC_DID}`] = () => new Response('busy', { status: 503 });
+		routes[`https://plc.directory/${PLC_DID}/log/audit`] = json([
+			{ createdAt: '2024-01-01T00:00:00Z', operation: { type: 'create', handle: 'first.bsky.social' } },
+		]);
+
+		expect(await resolveOrphanIdentity(PLC_DID)).toEqual({
+			handle: 'first.bsky.social',
+			status: 'unknown',
 		});
 	});
 
@@ -176,7 +191,7 @@ describe('checkOrphanProfiles', () => {
 		expect(result.active).toEqual([
 			{ membership: live, profile: expect.objectContaining({ did: live.actor, displayName: 'Still here' }) },
 		]);
-		expect(result.checked).toBe(true);
+		expect(result.profilesChecked).toBe(true);
 	});
 
 	it('asks for at most 25 profiles at a time', async () => {
@@ -195,11 +210,27 @@ describe('checkOrphanProfiles', () => {
 
 		const result = await checkOrphanProfiles(UID, orphans);
 
-		expect(result).toEqual({ prune: orphans, active: [], checked: false });
+		expect(result).toEqual({ prune: orphans, active: [], profilesChecked: false });
+	});
+
+	it('still leaves out accounts confirmed live when only some batches fail', async () => {
+		const orphans = Array.from({ length: 30 }, (_, n) => membership(n));
+		const live = orphans[0];
+		appview.live.add(live.actor);
+
+		// first batch (25) answers, second batch (5) fails
+		const fail = orphans.slice(25).map((x) => x.actor as string);
+		appview.failingActors = new Set(fail);
+
+		const result = await checkOrphanProfiles(UID, orphans);
+
+		expect(result.prune).toEqual(orphans.slice(1));
+		expect(result.active.map((x) => x.membership)).toEqual([live]);
+		expect(result.profilesChecked).toBe(false);
 	});
 
 	it('makes no request when there are no orphans', async () => {
-		expect(await checkOrphanProfiles(UID, [])).toEqual({ prune: [], active: [], checked: true });
+		expect(await checkOrphanProfiles(UID, [])).toEqual({ prune: [], active: [], profilesChecked: true });
 		expect(appview.calls).toEqual([]);
 	});
 });

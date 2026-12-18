@@ -79,7 +79,8 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 			queryKey: ['checkOrphanProfiles', uid, $candidates?.map((x) => x.itemUri) ?? []] as const,
 			queryFn: () => checkOrphanProfiles(uid, $candidates!),
 			enabled: $candidates !== undefined && !isListLoading() && !members.isError && !memberships.isError,
-			staleTime: 0,
+			// checked once per opening of the dialog
+			staleTime: Infinity,
 			gcTime: 0,
 		};
 	});
@@ -197,7 +198,7 @@ const PruneListOrphanDialog = (props: PruneListOrphanDialogProps) => {
 					<Show when={!isLoading() && profileCheck.data}>
 						{(check) => (
 							<>
-								<Show when={!check().checked}>
+								<Show when={!check().profilesChecked}>
 									<p class="text-sm text-muted-fg">
 										Couldn't check whether these accounts are still active on Bluesky.
 									</p>
