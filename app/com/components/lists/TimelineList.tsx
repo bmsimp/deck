@@ -12,7 +12,7 @@ import {
 	getTimelineKey,
 	isFilteredTimeline,
 } from '~/api/queries/get-timeline';
-import { resetInfiniteData } from '~/api/utils/query';
+import { keepItemsQueryOptions, resetInfiniteData } from '~/api/utils/query';
 
 import { getTimelineQueryMeta } from '../../globals/shared';
 import List from '../List';
@@ -76,6 +76,7 @@ const TimelineList = (props: TimelineListProps) => {
 	const timeline = createInfiniteQuery(() => ({
 		queryKey: getTimelineKey(props.uid, props.params),
 		queryFn: getTimeline,
+		...keepItemsQueryOptions,
 		staleTime: Infinity,
 		getNextPageParam: (last) => last.cursor,
 		initialPageParam: undefined,
