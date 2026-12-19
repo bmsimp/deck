@@ -4,7 +4,7 @@ import type { Did } from '@atcute/lexicons';
 import { createInfiniteQuery, useQueryClient } from '@mary/solid-query';
 
 import { type TimelineParams, getTimeline, getTimelineKey } from '~/api/queries/get-timeline';
-import { getQueryErrorInfo } from '~/api/utils/query';
+import { getQueryErrorInfo, keepItemsQueryOptions } from '~/api/utils/query';
 
 import { getTimelineQueryMeta } from '../../globals/shared';
 import { loadMoreBtn } from '../../primitives/interactive';
@@ -28,6 +28,7 @@ const TimelineGalleryList = (props: TimelineGalleryListProps) => {
 	const timeline = createInfiniteQuery(() => ({
 		queryKey: getTimelineKey(props.uid, props.params),
 		queryFn: getTimeline,
+		...keepItemsQueryOptions,
 		// Columns keep what they've loaded until they're refreshed, as they do as a list
 		staleTime: props.loadOnScroll ? Infinity : undefined,
 		getNextPageParam: (last) => last.cursor,

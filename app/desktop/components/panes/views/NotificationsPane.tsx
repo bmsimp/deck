@@ -10,7 +10,7 @@ import {
 	getNotifications,
 	getNotificationsKey,
 } from '~/api/queries/get-notifications';
-import { resetInfiniteData } from '~/api/utils/query';
+import { keepItemsQueryOptions, resetInfiniteData } from '~/api/utils/query';
 
 import { IconButton } from '~/com/primitives/icon-button';
 
@@ -39,6 +39,7 @@ const NotificationsPane = () => {
 		return {
 			queryKey: getNotificationsKey(pane.uid),
 			queryFn: getNotifications,
+			...keepItemsQueryOptions,
 			initialPageParam: undefined,
 			getNextPageParam: (last) => last.cursor,
 		};
