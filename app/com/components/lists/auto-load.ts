@@ -15,7 +15,7 @@ import {
 	getTimelineKey,
 } from '~/api/queries/get-timeline';
 
-import { findScrollParent, holdScrollPosition, isNearTop } from '~/utils/scroll';
+import { findScrollParent, holdScrollPosition, isAtTop, isNearTop } from '~/utils/scroll';
 
 import { getTimelineQueryMeta } from '../../globals/shared';
 
@@ -61,8 +61,8 @@ export interface AutoLoadOptions<K extends QueryKey, P, U> {
 
 /**
  * Auto-load: the column takes in items newer than its top one by itself. New
- * items show up in view at the top of the column; further down, they go above
- * the item being read without moving it.
+ * items show up in view when the column is all the way at the top; anywhere
+ * else, they go above the item being read without moving it.
  */
 export const createAutoLoad = <K extends QueryKey, P, U>(opts: AutoLoadOptions<K, P, U>): void => {
 	const { queryClient } = opts;
@@ -129,9 +129,11 @@ export const createAutoLoad = <K extends QueryKey, P, U>(opts: AutoLoadOptions<K
 			const container = opts.container();
 			scroller = container && findScrollParent(container);
 
-			const atTop = !scroller || isNearTop(scroller);
+			const atTop = !scroller || isAtTop(scroller);
 
-			if (change.type === 'gap' && !atTop) {
+			// A gap replaces the whole column, so it's taken in only near the top,
+			// where the column still looks like it's at the top
+			if (change.type === 'gap' && scroller && !isNearTop(scroller)) {
 				pendingGap = true;
 				return;
 			}
