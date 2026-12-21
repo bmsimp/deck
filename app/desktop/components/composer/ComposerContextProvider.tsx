@@ -66,7 +66,8 @@ export const ComposerContextProvider = (props: ComposerContextProviderProps) => 
 			_deferred.resolve(state);
 			return state;
 		},
-		_reset() {
+		_reset(next) {
+			_override = next;
 			_deferred = Promise.withResolvers();
 			_uid = untrack(state)?.author;
 			setKey(key() + 1);

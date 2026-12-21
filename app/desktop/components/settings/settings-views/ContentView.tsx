@@ -3,7 +3,7 @@ import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
 import { systemLanguages } from '~/api/globals/platform';
 import { DEFAULT_GIF_RATING, type GifRating, isGifSearchAvailable } from '~/api/queries/get-gifs';
 
-import { preferences } from '~/desktop/globals/settings';
+import { type AfterPosting, preferences } from '~/desktop/globals/settings';
 
 import { getNativeLanguageName, languageNames, languageNamesStrict } from '~/utils/intl/display-names';
 import { CODE2S } from '~/utils/intl/languages';
@@ -67,6 +67,13 @@ const LanguageView = () => {
 								onChange={(next) => (ui.gifRating = next)}
 							/>
 						)}
+
+						<SelectionItem
+							title="After posting"
+							value={preferences.composer.afterPosting ?? 'close'}
+							options={AFTER_POSTING_OPTIONS}
+							onChange={(next) => (preferences.composer.afterPosting = next)}
+						/>
 
 						<button onClick={() => router.to({ type: VIEW_TAG_GROUPS })} class={ListBoxItemInteractive}>
 							<span class="grow font-medium">Hashtag groups</span>
@@ -207,6 +214,11 @@ const getLanguageOptions = (isTranslate: boolean) => {
 
 	return options;
 };
+
+const AFTER_POSTING_OPTIONS: SelectOption<AfterPosting>[] = [
+	{ value: 'close', label: `Close the composer` },
+	{ value: 'keep-open', label: `Keep it open` },
+];
 
 const GIF_RATING_OPTIONS: SelectOption<GifRating>[] = [
 	{ value: 'g', label: `G` },

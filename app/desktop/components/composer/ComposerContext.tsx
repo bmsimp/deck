@@ -16,8 +16,10 @@ export interface ComposerContextState {
 
 	// Methods for the composer itself
 	_mount(state: ComposerState, isAddingMedia: () => boolean): ComposerState;
+	/** Closes the composer, and nothing else that's shown in its place */
 	_hide(): void;
-	_reset(): void;
+	/** Starts over with an empty composer, or with `next` */
+	_reset(next?: ComposerState): void;
 }
 
 export const ComposerContext = createContext<ComposerContextState>();
