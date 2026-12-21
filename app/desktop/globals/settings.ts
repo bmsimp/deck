@@ -35,6 +35,9 @@ export interface TagGroup {
 	tags: string[];
 }
 
+/** What the composer does once a post is sent */
+export type AfterPosting = 'close' | 'keep-open';
+
 export interface PreferencesSchema {
 	$version: 15;
 	/** Onboarding mode */
@@ -75,6 +78,8 @@ export interface PreferencesSchema {
 	composer: {
 		/** Sets of hidden tags that can be added to a post at once */
 		tagGroups: TagGroup[];
+		/** What to do once a post is sent, closes if unset; optional so existing preferences need no migration */
+		afterPosting?: AfterPosting;
 	};
 	/** Content moderation */
 	moderation: ModerationPreferences;

@@ -91,7 +91,13 @@ const DashboardLayout = (props: RouteComponentProps) => {
 	);
 	createEffect(() => refreshAccountProfiles(multiagent.accounts));
 
-	composer._onDisplay((next) => setShow(next ? ShowState.COMPOSER : undefined));
+	composer._onDisplay((next) => {
+		if (next) {
+			setShow(ShowState.COMPOSER);
+		} else if (show() === ShowState.COMPOSER) {
+			setShow(undefined);
+		}
+	});
 	messages.onShow(() => setShow(ShowState.CHAT));
 
 	return (
