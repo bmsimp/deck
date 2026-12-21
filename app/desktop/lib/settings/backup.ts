@@ -398,6 +398,7 @@ export const backupSchema = v.object({
 
 				return v.ok(arr);
 			}),
+			afterPosting: v.union(v.literal('close'), v.literal('keep-open')).optional(),
 		})
 		.optional(),
 	moderation: v.object({
@@ -1103,6 +1104,7 @@ export const fromBackup = (
 		},
 		composer: {
 			tagGroups: data.composer?.tagGroups ?? [],
+			afterPosting: data.composer?.afterPosting,
 		},
 		moderation: {
 			// Not used anymore, but an older version of the app still needs them
@@ -1149,6 +1151,7 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 		},
 		composer: {
 			tagGroups: data.composer.tagGroups,
+			afterPosting: data.composer.afterPosting,
 		},
 		moderation: {
 			hideReposts: data.moderation.hideReposts.map((did) => ({ did })),

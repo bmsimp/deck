@@ -110,6 +110,7 @@ import ImageAltDialog from './dialogs/ImageAltDialog';
 import ImageAltReminderDialog from './dialogs/ImageAltReminderDialog';
 import VideoDetailsDialog from './dialogs/VideoDetailsDialog';
 import VideoReauthDialog from './dialogs/VideoReauthDialog';
+import { getAfterSend } from './utils/after-send';
 import { fetchEmbedRecord, getInteractionSettings, needsInteractionDefaults } from './utils/draft-context';
 import { type MediaEmbed, createVideoEmbed, withRecordEmbed } from './utils/embed';
 import { buildGateWrites } from './utils/interaction';
@@ -661,7 +662,17 @@ const ComposerPane = () => {
 
 		// We're done here, let's reset this entire state.
 		{
-			composer._reset();
+			const after = getAfterSend({ reply: choices.reply, posts }, state, composer.state(), preferences);
+
+			if (after) {
+				batch(() => {
+					composer._reset(after.state);
+
+					if (after.close) {
+						composer._hide();
+					}
+				});
+			}
 		}
 
 		if (openDraft) {
