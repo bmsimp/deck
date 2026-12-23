@@ -14,8 +14,12 @@ export interface OAuthClient {
 	confidential: boolean;
 }
 
+/**
+ * The live site's client. Its sessions belong to this origin: changing it makes a
+ * new client, and every account has to sign in again. See ADR 0003.
+ */
 export const PRODUCTION_CLIENT: OAuthClient = {
-	origin: 'https://deck.rhinoautomator.com',
+	origin: 'https://atmosdeck.app',
 	name: 'Atmosdeck',
 	confidential: true,
 };
