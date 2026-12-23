@@ -17,19 +17,15 @@ import {
 	CLIENT_ASSERTION_TYPE,
 	OAUTH_CLIENT_ASSERTION_PATH,
 	OAUTH_JWKS_PATH,
-	OAUTH_METADATA_PATH,
 	OAUTH_SIGNING_ALG,
-	PRODUCTION_CLIENT,
+	findLiveClient,
+	getClientUrls,
 } from './oauth-client';
 
 export interface Env {
 	/** The ES256 private key, as a JWK. A Worker secret, see docs/handoff/cloudflare-worker.md. */
 	OAUTH_PRIVATE_KEY?: string;
 }
-
-const APP_ORIGIN = PRODUCTION_CLIENT.origin;
-const CLIENT_ID = APP_ORIGIN + OAUTH_METADATA_PATH;
-const CLIENT_ASSERTION_URL = APP_ORIGIN + OAUTH_CLIENT_ASSERTION_PATH;
 
 /** How long an assertion is valid for. */
 const ASSERTION_LIFETIME = 60;
@@ -74,10 +70,10 @@ const handleKeySet = async (request: Request, env: Env): Promise<Response> => {
 };
 
 /**
- * Checks the DPoP proof that comes with a request for an assertion, and
- * returns the thumbprint of its key, or `undefined` if it isn't valid.
+ * Checks the DPoP proof that comes with a request for an assertion at `url`,
+ * and returns the thumbprint of its key, or `undefined` if it isn't valid.
  */
-const checkProof = async (proof: string | null): Promise<string | undefined> => {
+const checkProof = async (proof: string | null, url: string): Promise<string | undefined> => {
 	if (proof === null) {
 		return;
 	}
@@ -106,7 +102,7 @@ const checkProof = async (proof: string | null): Promise<string | undefined> => 
 
 	if (
 		htm !== 'POST' ||
-		htu !== CLIENT_ASSERTION_URL ||
+		htu !== url ||
 		typeof jti !== 'string' ||
 		jti === '' ||
 		typeof iat !== 'number' ||
@@ -146,11 +142,14 @@ const handleClientAssertion = async (request: Request, env: Env): Promise<Respon
 
 	// Stops other web pages from using the endpoint. It isn't access control:
 	// any program can send this header. See ADR 0003.
-	if (request.headers.get('origin') !== APP_ORIGIN) {
+	const client = findLiveClient(request.headers.get('origin'));
+	if (client === undefined) {
 		return json({ error: 'forbidden' }, 403, headers);
 	}
 
-	const jkt = await checkProof(request.headers.get('dpop'));
+	const { clientId, clientAssertionUrl } = getClientUrls(client);
+
+	const jkt = await checkProof(request.headers.get('dpop'), clientAssertionUrl);
 	if (jkt === undefined) {
 		return json({ error: 'invalid_dpop_proof' }, 400, headers);
 	}
@@ -175,8 +174,8 @@ const handleClientAssertion = async (request: Request, env: Env): Promise<Respon
 	const assertion = await signJwt(
 		{ alg: OAUTH_SIGNING_ALG, kid: key.kid },
 		{
-			iss: CLIENT_ID,
-			sub: CLIENT_ID,
+			iss: clientId,
+			sub: clientId,
 			aud: aud,
 			iat: iat,
 			exp: iat + ASSERTION_LIFETIME,

@@ -144,6 +144,22 @@ pnpm install --frozen-lockfile
 cd app && ./scripts/publish-prod.sh
 ```
 
+## The second domain, atmosdeck.app (#180)
+
+The app is moving to `atmosdeck.app`. One deployment serves both domains, with an OAuth client for each: `docs/adr/0004-one-deployment-two-domains.md`. The first release with it creates the DNS record and certificate, as it did for the first domain.
+
+Brian, **before** that release merges into `trunk`:
+
+1. **Build token.** The token Workers Builds deploys with must reach the `atmosdeck.app` zone. Under **My Profile** > **API Tokens**, open the `deck` build token and check that its Workers Routes permission covers that zone or all zones. If it doesn't, the deploy fails and the old version stays live.
+2. **Rate limit.** Copy the rule for `/oauth/client-assertion` from the `rhinoautomator.com` zone to `atmosdeck.app` (**Security** > **Security rules**). Rules are per zone.
+3. **KLIPY.** Check whether the key is limited to a domain, and add `atmosdeck.app` if so.
+
+Afterwards:
+
+1. `curl -i https://atmosdeck.app/oauth/client-metadata.json` returns 200 `application/json`, with a `client_id` equal to that address.
+2. `https://atmosdeck.app/oauth/jwks.json` has the same `kid` as `https://deck.rhinoautomator.com/oauth/jwks.json`.
+3. By hand: sign in, wait out a refresh (an hour) and sign out on `atmosdeck.app`, and check that accounts on the old domain are still signed in.
+
 ## Notes for #8 (OAuth)
 
 - The production OAuth client lives at `https://deck.rhinoautomator.com/oauth-client-metadata.json`, so its `client_id` and redirect URI are on the production domain.
@@ -165,7 +181,7 @@ Since #43 the live site is a confidential OAuth client, so accounts stay signed 
 **How it works.** `app/worker/index.ts` is the Worker's script. `assets.run_worker_first` in `app/wrangler.jsonc` sends it only two paths; every other request is served from the static files as before, including the single-page fallback.
 
 - `GET /oauth/jwks.json`: the public half of the key, which the client metadata names as its `jwks_uri`.
-- `POST /oauth/client-assertion`: signs a client assertion for a request with a valid DPoP proof and `deck.rhinoautomator.com` as its `Origin`. The origin check stops other web pages, not other programs (see the ADR). It stores and logs nothing.
+- `POST /oauth/client-assertion`: signs a client assertion for a request with a valid DPoP proof and one of the live domains as its `Origin`, for that domain's client. The origin check stops other web pages, not other programs (see the ADR). It stores and logs nothing.
 
 The key is one Worker secret, **`OAUTH_PRIVATE_KEY`**: an ES256 (P-256) private key as a JWK. `secrets.required` in `app/wrangler.jsonc` makes a deploy without it fail, which leaves the old version live. Previews don't need it: `secrets` isn't inherited by the `previews` block, and previews aren't confidential clients.
 

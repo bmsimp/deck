@@ -53,7 +53,14 @@ const buildOnBranch = async (branch: string | undefined) => {
 
 	const app = await import(`data:text/javascript,${encodeURIComponent(chunk.code)}`);
 
-	return { file: String(asset.source), app };
+	const moved = output.find((file) => file.fileName === 'oauth/client-metadata.json');
+
+	return {
+		file: String(asset.source),
+		/** The file of the client at atmosdeck.app, if there's one */
+		movedFile: moved?.type === 'asset' ? String(moved.source) : undefined,
+		app,
+	};
 };
 
 /** What `deck.rhinoautomator.com` served on 2026-12-17, plus the video upload and feed feedback scopes and the signing key. */
@@ -86,7 +93,7 @@ afterEach(() => {
 
 describe('OAuth client of a build', () => {
 	it('is the dev client on the dev branch', async () => {
-		const { file, app } = await buildOnBranch('dev');
+		const { file, movedFile, app } = await buildOnBranch('dev');
 		const { token_endpoint_auth_signing_alg, jwks_uri, ...production } = JSON.parse(PRODUCTION_FILE);
 
 		expect(JSON.parse(file)).toEqual({
@@ -98,6 +105,7 @@ describe('OAuth client of a build', () => {
 			token_endpoint_auth_method: 'none',
 		});
 		expect(file).not.toContain('jwks_uri');
+		expect(movedFile).toBeUndefined();
 		expect(app.clientAssertionUrl).toBe('');
 		expect(app.clientId).toBe('https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json');
 		expect(app.redirectUri).toBe('https://dev-deck.simpson-brian-m.workers.dev/oauth/callback');
@@ -114,6 +122,18 @@ describe('OAuth client of a build', () => {
 		expect(app.clientId).toBe('https://deck.rhinoautomator.com/oauth-client-metadata.json');
 		expect(app.redirectUri).toBe('https://deck.rhinoautomator.com/oauth/callback');
 		expect(app.clientAssertionUrl).toBe('https://deck.rhinoautomator.com/oauth/client-assertion');
+	});
+
+	it('comes with one for atmosdeck.app on trunk, the same apart from its addresses', async () => {
+		const { movedFile } = await buildOnBranch('trunk');
+
+		expect(JSON.parse(movedFile!)).toEqual({
+			...JSON.parse(PRODUCTION_FILE),
+			client_id: 'https://atmosdeck.app/oauth/client-metadata.json',
+			client_uri: 'https://atmosdeck.app',
+			redirect_uris: ['https://atmosdeck.app/oauth/callback'],
+			jwks_uri: 'https://atmosdeck.app/oauth/jwks.json',
+		});
 	});
 
 	it('is public on the dev server', async () => {

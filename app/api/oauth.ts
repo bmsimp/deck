@@ -15,7 +15,7 @@ import {
 	createAuthorizationUrl,
 } from '@atcute/oauth-browser-client';
 
-import { CLIENT_ASSERTION_TYPE } from '../worker/oauth-client';
+import { CLIENT_ASSERTION_TYPE, findLiveClient, getClientUrls } from '../worker/oauth-client';
 
 // These come from `lib/oauth-client-metadata.ts`, the same source as the
 // generated `oauth-client-metadata.json`.
@@ -55,10 +55,22 @@ export const resolveActor = (actor: ActorIdentifier): Promise<ResolvedActor> => 
 };
 
 /**
- * Where the Worker signs client assertions, if this build is a confidential
- * client (the live site). Empty for public clients.
+ * The client this page signs in as. The live site is on two domains, each with
+ * a client of its own; everything else uses the one it was built with.
  */
-const CLIENT_ASSERTION_URL = import.meta.env.VITE_OAUTH_CLIENT_ASSERTION_URL;
+const liveClient = findLiveClient(globalThis.location?.origin);
+const {
+	clientId: CLIENT_ID,
+	redirectUri: REDIRECT_URI,
+	/** Where the Worker signs client assertions. Empty for public clients. */
+	clientAssertionUrl: CLIENT_ASSERTION_URL,
+} = liveClient
+	? getClientUrls(liveClient)
+	: {
+			clientId: import.meta.env.VITE_OAUTH_CLIENT_ID,
+			redirectUri: import.meta.env.VITE_OAUTH_REDIRECT_URI,
+			clientAssertionUrl: import.meta.env.VITE_OAUTH_CLIENT_ASSERTION_URL,
+		};
 
 /**
  * Asks the Worker to sign a client assertion for the authorization server
@@ -108,8 +120,8 @@ export const setupOAuth = (): void => {
 
 	configureOAuth({
 		metadata: {
-			client_id: import.meta.env.VITE_OAUTH_CLIENT_ID,
-			redirect_uri: import.meta.env.VITE_OAUTH_REDIRECT_URI,
+			client_id: CLIENT_ID,
+			redirect_uri: REDIRECT_URI,
 		},
 		identityResolver: identityResolver,
 		fetchClientAssertion: CLIENT_ASSERTION_URL ? fetchClientAssertion : undefined,

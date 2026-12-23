@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Did } from '@atcute/lexicons';
 
@@ -11,6 +11,8 @@ import worker from '../worker/index';
 const APP = 'https://deck.rhinoautomator.com';
 const CLIENT_ID = `${APP}/oauth-client-metadata.json`;
 const ASSERTION_URL = `${APP}/oauth/client-assertion`;
+/** The same build, on the domain the app is moving to */
+const NEW_APP = 'https://atmosdeck.app';
 const PDS = 'https://pds.test';
 const ISSUER = 'https://auth.test';
 const CAROL: Did = 'did:plc:carolcarolcarolcarolcaro';
@@ -73,12 +75,12 @@ const serverMetadata = {
 const handle = async (request: Request): Promise<Response> => {
 	const url = new URL(request.url);
 
-	if (url.href === ASSERTION_URL) {
+	if (url.href === ASSERTION_URL || url.href === `${NEW_APP}/oauth/client-assertion`) {
 		assertionRequests++;
 
 		// The browser adds the page's origin to a POST.
 		const headers = new Headers(request.headers);
-		headers.set('origin', APP);
+		headers.set('origin', url.origin);
 		return worker.fetch(new Request(request, { headers }), workerEnv);
 	}
 
@@ -246,6 +248,22 @@ describe('signing in', () => {
 		expect(valid).toBe(true);
 		expect(claims).toMatchObject({ iss: CLIENT_ID, sub: CLIENT_ID, aud: ISSUER });
 		expect(claims.cnf).toEqual({ jkt: await thumbprint(dpopKey) });
+	});
+
+	it('uses the client of the domain the app is open on, from the same build', async () => {
+		vi.stubGlobal('location', { origin: NEW_APP });
+		const { startOAuthLogin } = await loadApp(true);
+
+		void startOAuthLogin({ target: { type: 'pds', serviceUrl: PDS } });
+		await waitForRedirect();
+
+		const [par] = sentTo('par');
+		expect(par.body.get('client_id')).toBe(`${NEW_APP}/oauth/client-metadata.json`);
+		expect(par.body.get('redirect_uri')).toBe(`${NEW_APP}/oauth/callback`);
+
+		const { valid, claims } = await verifyAssertion(par.body.get('client_assertion')!);
+		expect(valid).toBe(true);
+		expect(claims.iss).toBe(`${NEW_APP}/oauth/client-metadata.json`);
 	});
 
 	it('sends no assertion from a public client', async () => {

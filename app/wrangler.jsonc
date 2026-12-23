@@ -21,7 +21,13 @@
 	// the old version stays live. See docs/handoff/cloudflare-worker.md.
 	"secrets": { "required": ["OAUTH_PRIVATE_KEY"] },
 	// Created (with DNS record and certificate) by `wrangler deploy`.
-	"routes": [{ "pattern": "deck.rhinoautomator.com", "custom_domain": true }],
+	// The app is moving from the first to the second (bmsimp/deck#180), and both
+	// have an OAuth client in `worker/oauth-client.ts`. Removing the first signs
+	// out everyone who still uses it.
+	"routes": [
+		{ "pattern": "deck.rhinoautomator.com", "custom_domain": true },
+		{ "pattern": "atmosdeck.app", "custom_domain": true },
+	],
 	// Production traffic only on the custom domain. Previews (non-production
 	// branch builds, `wrangler preview`) are served on workers.dev:
 	// <branch>-deck.<subdomain>.workers.dev. The custom domain route above has no
