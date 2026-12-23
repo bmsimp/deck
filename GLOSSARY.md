@@ -16,14 +16,18 @@ _Avoid_: Local preferences, global settings
 
 **Color mode**:
 Whether Deck is light or dark: System (follows the operating system), Light or Dark. It is a device setting.
-_Avoid_: Theme (that's the palette), appearance
+_Avoid_: Theme (that's the family of colours), appearance
+
+**Theme**:
+Which family of colours Deck uses: Golden hour (Atmosdeck's own, the default) or Bluesky. Both come in light and dark, following the color mode. It is a device setting.
+_Avoid_: Look (only its name in the code), skin, color mode
 
 **Dark theme**:
-Which dark palette Deck uses whenever the color mode resolves to dark: Dim (dark blue-grey, the default) or Dark (black). It is a device setting.
+Which dark palette the Bluesky theme uses whenever the color mode resolves to dark: Dim (dark blue-grey, the default) or Dark (black). It is a device setting.
 _Avoid_: Dark mode (that's the color mode)
 
 **Accent**:
-The colour of buttons, links, focus rings and indicators: Bluesky blue (the default), classic blue, violet, green, orange or pink. It is a device setting.
+The colour of links, focus rings and indicators in the Bluesky theme (Golden hour is always amber): Bluesky blue (the default), classic blue, violet, green, orange or pink. It is a device setting.
 _Avoid_: Theme colour, brand colour
 
 **Font size**:

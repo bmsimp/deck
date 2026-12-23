@@ -1,6 +1,10 @@
+import { Show } from 'solid-js';
+
 import { PaneSize } from '~/desktop/globals/panes';
 import { preferences } from '~/desktop/globals/settings';
+
 import { type Density, type FontSize, resolveDensity, resolveFontSize } from '~/desktop/lib/column-overrides';
+import { DEFAULT_LOOK, type Look } from '~/desktop/lib/theme';
 
 import { ListBox, ListGroup, ListGroupHeader } from '~/com/primitives/list-box';
 
@@ -9,6 +13,8 @@ import { CheckItem, SelectionItem } from './_components';
 const AppearanceView = () => {
 	const ui = preferences.ui;
 	const a11y = preferences.a11y;
+
+	const look = () => ui.look ?? DEFAULT_LOOK;
 
 	return (
 		<div class="contents">
@@ -40,53 +46,71 @@ const AppearanceView = () => {
 							]}
 						/>
 
-						<SelectionItem<typeof ui.darkTheme>
-							title="Dark theme"
-							value={ui.darkTheme}
-							onChange={(next) => (ui.darkTheme = next)}
+						<SelectionItem<Look>
+							title="Theme"
+							value={look()}
+							onChange={(next) => (ui.look = next)}
 							options={[
 								{
-									value: 'dim',
-									label: `Dim`,
+									value: 'golden-hour',
+									label: `Golden hour`,
 								},
 								{
-									value: 'dark',
-									label: `Dark`,
+									value: 'bluesky',
+									label: `Bluesky`,
 								},
 							]}
 						/>
 
-						<SelectionItem<typeof ui.accent>
-							title="Accent"
-							value={ui.accent}
-							onChange={(next) => (ui.accent = next)}
-							options={[
-								{
-									value: 'bluesky',
-									label: `Bluesky blue`,
-								},
-								{
-									value: 'classic',
-									label: `Classic blue`,
-								},
-								{
-									value: 'violet',
-									label: `Violet`,
-								},
-								{
-									value: 'green',
-									label: `Green`,
-								},
-								{
-									value: 'orange',
-									label: `Orange`,
-								},
-								{
-									value: 'pink',
-									label: `Pink`,
-								},
-							]}
-						/>
+						<Show when={look() === 'bluesky'}>
+							<SelectionItem<typeof ui.darkTheme>
+								title="Dark theme"
+								value={ui.darkTheme}
+								onChange={(next) => (ui.darkTheme = next)}
+								options={[
+									{
+										value: 'dim',
+										label: `Dim`,
+									},
+									{
+										value: 'dark',
+										label: `Dark`,
+									},
+								]}
+							/>
+
+							<SelectionItem<typeof ui.accent>
+								title="Accent"
+								value={ui.accent}
+								onChange={(next) => (ui.accent = next)}
+								options={[
+									{
+										value: 'bluesky',
+										label: `Bluesky blue`,
+									},
+									{
+										value: 'classic',
+										label: `Classic blue`,
+									},
+									{
+										value: 'violet',
+										label: `Violet`,
+									},
+									{
+										value: 'green',
+										label: `Green`,
+									},
+									{
+										value: 'orange',
+										label: `Orange`,
+									},
+									{
+										value: 'pink',
+										label: `Pink`,
+									},
+								]}
+							/>
+						</Show>
 
 						<SelectionItem<FontSize>
 							title="Font size"

@@ -64,7 +64,12 @@ const PostActions = (props: PostActionsProps) => {
 	};
 
 	return (
-		<div class={clsx([`ml-[calc(-1*(var(--action-pad)+1px))] mt-[--actions-mt] flex items-center justify-between gap-3 text-action`, big && `py-1.5`])}>
+		<div
+			class={clsx([
+				`ml-[calc(-1*(var(--action-pad)+1px))] mt-[--actions-mt] flex items-center justify-between gap-3 text-action`,
+				big && `py-1.5`,
+			])}
+		>
 			<div class="flex min-w-0 max-w-[320px] grow">
 				<div class="min-w-0 flex-1">
 					<ReplyAction post={post}>
@@ -114,7 +119,7 @@ const PostActions = (props: PostActionsProps) => {
 				<button
 					title={viewer.bookmarked.value ? `Remove bookmark` : `Bookmark`}
 					onClick={() => updatePostBookmark(queryClient, post, !viewer.bookmarked.value)}
-					class={clsx([button, viewer.bookmarked.value && `text-accent`])}
+					class={clsx([button, viewer.bookmarked.value && `text-link`])}
 				>
 					<BookmarkIcon class={clsx([icon, viewer.bookmarked.value && `fill-current`])} />
 				</button>
@@ -160,7 +165,9 @@ const RollingCount = (props: { value: number }) => {
 	);
 
 	return (
-		<span class={clsx([`inline-grid overflow-hidden`, props.value === 0 && previous() === undefined && `hidden`])}>
+		<span
+			class={clsx([`inline-grid overflow-hidden`, props.value === 0 && previous() === undefined && `hidden`])}
+		>
 			{previous() !== undefined && (
 				<span
 					aria-hidden="true"

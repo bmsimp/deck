@@ -89,7 +89,7 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 				<div
 					class={
 						`min-w-0 rounded-lg px-3 py-2 text-sm` +
-						(isSender ? ` bg-accent text-white` : ` bg-secondary/30`) +
+						(isSender ? ` bg-accent text-accent-fg` : ` bg-secondary/30`) +
 						(!tail ? (isSender ? ` rounded-br-none` : ` rounded-bl-none`) : ``) +
 						(isDraft ? ` opacity-60` : ``)
 					}
@@ -97,13 +97,18 @@ const MessageItem = ({ convo, item, head, tail }: MessageItemProps) => {
 					{item.replyTo && (
 						<ReplyPreview
 							replyTo={item.replyTo}
-							class={`mb-1.5` + (isSender ? ` border-white/60` : ` border-muted-fg`)}
+							class={`mb-1.5` + (isSender ? ` border-accent-fg/60` : ` border-muted-fg`)}
 						/>
 					)}
 
 					<div class="whitespace-pre-wrap break-words text-sm empty:hidden">
 						{(item.text || !joinLink) && (
-							<RichTextRenderer text={/* @once */ item.text} facets={/* @once */ item.facets} />
+							<RichTextRenderer
+								text={/* @once */ item.text}
+								facets={/* @once */ item.facets}
+								// The link colour can be the same as the bubble's
+								linkClass={isSender ? `underline` : undefined}
+							/>
 						)}
 					</div>
 

@@ -56,7 +56,7 @@ const EmbedLink = (props: EmbedLinkProps) => {
 								{thumb && <BlobImage src={thumb} class="h-full w-full object-cover" />}
 
 								<div class="absolute inset-0 grid place-items-center">
-									<div class="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-accent">
+									<div class="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-accent text-accent-fg">
 										<PlayIcon class="text-2xl" />
 									</div>
 								</div>
@@ -192,7 +192,7 @@ const EmbedLink = (props: EmbedLinkProps) => {
 						class="absolute inset-0 grid place-items-center rounded-md outline-2 -outline-offset-2 outline-white focus-visible:outline"
 					>
 						{!playing() ? (
-							<div class="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-accent">
+							<div class="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-accent text-accent-fg">
 								<PlayIcon class="text-2xl" />
 							</div>
 						) : stalling() ? (

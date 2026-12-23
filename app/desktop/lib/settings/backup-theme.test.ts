@@ -43,7 +43,8 @@ const preferencesWith = (ui: Partial<PreferencesSchema['ui']>) => {
 	} as PreferencesSchema;
 };
 
-const exportFile = (preferences: PreferencesSchema) => JSON.parse(JSON.stringify(backup.toBackup(preferences)));
+const exportFile = (preferences: PreferencesSchema) =>
+	JSON.parse(JSON.stringify(backup.toBackup(preferences)));
 
 const importFile = (file: unknown, current: PreferencesSchema) => {
 	return backup.fromBackup(backup.backupSchema.parse(file, { mode: 'strict' }), false, current);
@@ -78,11 +79,33 @@ describe('theme settings in a settings backup', () => {
 	it('reject an unknown dark theme or accent', () => {
 		const file = exportFile(preferencesWith({}));
 
-		expect(() => importFile({ ...file, ui: { ...file.ui, darkTheme: 'sepia' } }, preferencesWith({}))).toThrow(
-			'darkTheme',
-		);
+		expect(() =>
+			importFile({ ...file, ui: { ...file.ui, darkTheme: 'sepia' } }, preferencesWith({})),
+		).toThrow('darkTheme');
 		expect(() => importFile({ ...file, ui: { ...file.ui, accent: 'teal' } }, preferencesWith({}))).toThrow(
 			'accent',
+		);
+	});
+
+	it('include the theme, along with the Bluesky dark theme and accent it may not use', () => {
+		for (const look of ['bluesky', 'golden-hour'] as const) {
+			const file = exportFile(preferencesWith({ look, darkTheme: 'dark', accent: 'pink' }));
+
+			expect(importFile(file, preferencesWith({})).ui).toMatchObject({
+				look,
+				darkTheme: 'dark',
+				accent: 'pink',
+			});
+		}
+	});
+
+	it('use Golden hour for a backup made before it existed, and reject an unknown theme', () => {
+		const file = exportFile(preferencesWith({}));
+
+		expect(file.ui).not.toHaveProperty('look');
+		expect(importFile(file, preferencesWith({ look: 'bluesky' })).ui.look).toBe('golden-hour');
+		expect(() => importFile({ ...file, ui: { ...file.ui, look: 'sepia' } }, preferencesWith({}))).toThrow(
+			'look',
 		);
 	});
 });
