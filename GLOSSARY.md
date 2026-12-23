@@ -1,4 +1,4 @@
-# Skeetdeck
+# Atmosdeck
 
 A multi-account, column-based Bluesky client. One person signs in to several accounts and views them side by side.
 

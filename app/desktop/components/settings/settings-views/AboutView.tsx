@@ -1,6 +1,6 @@
 import { registration } from '~/utils/service-worker';
 
-import Banner from '~/com/assets/banner.jpg?url';
+import BrandLogo from '~/com/components/BrandLogo';
 
 const BRAND_NAME = import.meta.env.VITE_BRAND_NAME;
 
@@ -12,7 +12,9 @@ const GIT_BRANCH = window.ENV.GIT_BRANCH;
 const AboutView = () => {
 	return (
 		<div class="flex flex-col">
-			<img src={Banner} width={1080} height={360} class="w-full" />
+			<div class="grid place-items-center border-b border-divider px-4 py-12">
+				<BrandLogo class="w-64" />
+			</div>
 
 			<div class="p-4">
 				<h1 class="text-xl font-bold">{BRAND_NAME}</h1>
@@ -21,31 +23,12 @@ const AboutView = () => {
 				</p>
 
 				<p class="mt-2 text-sm">
-					An advanced web client for Bluesky with a deck interface, written in Solid.js.
+					A multi-column client for Bluesky and the AT Protocol, written in Solid.js.
 				</p>
 
 				<a target="_blank" href={GIT_SOURCE} class="mt-2 inline-block text-sm text-link hover:underline">
 					Source code
 				</a>
-
-				<p class="mt-2 text-de text-muted-fg">
-					Photo by{' '}
-					<a
-						target="_blank"
-						href="https://unsplash.com/@mr_williams_photography"
-						class="text-link hover:underline"
-					>
-						Micah Williams
-					</a>{' '}
-					on{' '}
-					<a
-						target="_blank"
-						href="https://unsplash.com/photos/silhouette-of-birds-flying-under-cloudy-sky-qnesjQlrXU8"
-						class="text-link hover:underline"
-					>
-						Unsplash
-					</a>
-				</p>
 
 				<p class="mt-2 text-de text-muted-fg">
 					This web application comes with absolutely no warranty

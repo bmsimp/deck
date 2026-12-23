@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import solid from 'vite-plugin-solid';
 
 import { oauthClientMetadata } from './lib/oauth-client-metadata';
+import { webManifest } from './lib/web-manifest';
 
 export default defineConfig({
 	root: 'desktop',
@@ -22,23 +23,7 @@ export default defineConfig({
 				globPatterns: ['**/*.{js,css,html,svg,jpg,png,woff2}'],
 				cleanupOutdatedCaches: true,
 			},
-			manifest: {
-				name: 'Skeetdeck',
-				short_name: 'Skeetdeck',
-				description: 'A deck-based client for Bluesky social media',
-				display: 'standalone',
-				id: '/?source=pwa',
-				start_url: '/?source=pwa',
-				background_color: '#000000',
-				scope: '/',
-				icons: [
-					{
-						src: 'favicon.png',
-						type: 'image/png',
-						sizes: '150x150',
-					},
-				],
-			},
+			manifest: webManifest,
 		}),
 	],
 	server: {

@@ -4,7 +4,7 @@ Tracking issue: bmsimp/deck#44.
 
 ## Goal
 
-Host this fork of Skeetdeck (`bmsimp/deck`) as a **Cloudflare Worker with static assets**, not a Cloudflare Pages project, at **`https://deck.rhinoautomator.com`**. Free plan only. Cloudflare's GitHub integration (**Workers Builds**) builds and deploys on push. GitHub holds no Cloudflare secrets.
+Host Atmosdeck, a fork of Skeetdeck (`bmsimp/deck`), as a **Cloudflare Worker with static assets**, not a Cloudflare Pages project, at **`https://deck.rhinoautomator.com`**. Free plan only. Cloudflare's GitHub integration (**Workers Builds**) builds and deploys on push. GitHub holds no Cloudflare secrets.
 
 Done means: the Worker serves the built app, reloading a deep link like `/some/path` returns the app instead of a 404, and Brian can sign in and use a deck.
 
@@ -17,7 +17,7 @@ Landed in the PR for #44 (branch `chore/cloudflare-worker`):
 - `app/scripts/build-prod.sh`: the production build. It fills `VITE_GIT_COMMIT` and `VITE_GIT_BRANCH` from `WORKERS_CI_COMMIT_SHA` and `WORKERS_CI_BRANCH` (injected by Workers Builds), falling back to git locally.
 - `app/scripts/publish-prod.sh`: manual deploy (`build-prod.sh`, then `wrangler deploy`). Workers Builds is the normal path; this is a fallback.
 - Deleted `app/desktop/public/_routes.json` (Pages-only) and `.forgejo/workflows/publish.yml` (Pages deploy for the dead Codeberg repo). GitHub Actions `ci` stays as the typecheck and build check.
-- `VITE_GIT_SOURCE` in `app/desktop/.env` now points at `https://github.com/bmsimp/deck`. Branding stays "Skeetdeck" 26.4.
+- `VITE_GIT_SOURCE` in `app/desktop/.env` now points at `https://github.com/bmsimp/deck`. The app is called "Atmosdeck"; the Worker, repository and domain keep "deck".
 - No `_headers` file. The defaults are correct (see below).
 
 Verified locally in `node:22-bookworm` with pnpm 9.2.0 (corepack) and wrangler 4.46.0:
@@ -147,7 +147,7 @@ cd app && ./scripts/publish-prod.sh
 ## Notes for #8 (OAuth)
 
 - The production OAuth client lives at `https://deck.rhinoautomator.com/oauth-client-metadata.json`, so its `client_id` and redirect URI are on the production domain.
-- The `dev` branch's preview has its own client, "Skeetdeck (dev)", at `https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json`. `app/lib/oauth-client-metadata.ts` picks it when `WORKERS_CI_BRANCH` is exactly `dev`. Renaming the branch, the Worker or the `workers.dev` subdomain changes that address, so update it there too.
+- The `dev` branch's preview has its own client, "Atmosdeck (dev)", at `https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json`. `app/lib/oauth-client-metadata.ts` picks it when `WORKERS_CI_BRANCH` is exactly `dev`. Renaming the branch, the Worker or the `workers.dev` subdomain changes that address, so update it there too.
 - Every other branch's preview is built with the production client, which doesn't list its address, so OAuth sign-in won't work there. Test sign-in on the `dev` preview, on production or locally.
 - Whatever #8 adds to the build output must land in `app/desktop/dist` for Workers Builds to serve it.
 
