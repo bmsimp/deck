@@ -146,7 +146,7 @@ const OAuthCallbackView = () => {
 							onClick={() => navigate('/', { replace: true })}
 							class={/* @once */ Button({ variant: 'primary' })}
 						>
-							Back to Skeetdeck
+							Back to Atmosdeck
 						</button>
 					</>
 				)}

@@ -21,6 +21,7 @@ import { BoxedIconButton } from '~/com/primitives/boxed-icon-button';
 import { Button } from '~/com/primitives/button';
 import { Interactive } from '~/com/primitives/interactive';
 
+import BrandLogo from '~/com/components/BrandLogo';
 import Checkbox from '~/com/components/inputs/Checkbox';
 import FileInput from '~/com/components/inputs/FileInput';
 import Radio from '~/com/components/inputs/Radio';
@@ -102,6 +103,7 @@ const Onboarding = () => {
 					if ($step === Steps.WELCOME) {
 						return (
 							<div>
+								<BrandLogo class="mx-auto mb-6 w-56" />
 								<h1 class="text-xl font-semibold">Welcome to {brandName}!</h1>
 								<p class="mt-1 text-sm text-muted-fg">To begin, let's add your Bluesky account.</p>
 
@@ -188,11 +190,7 @@ const Onboarding = () => {
 										</Show>
 
 										<Show when={backup.error}>
-											{(err) => (
-												<p class="mt-3 text-de text-negative whitespace-pre-wrap">
-													{'' + err()}
-												</p>
-											)}
+											{(err) => <p class="mt-3 text-de text-negative whitespace-pre-wrap">{'' + err()}</p>}
 										</Show>
 									</div>
 								</div>

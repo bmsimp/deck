@@ -102,7 +102,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 
 	return (
 		<div class="flex h-screen w-screen overflow-hidden">
-			<Title render="Skeetdeck" />
+			<Title render="Atmosdeck" />
 
 			<div hidden={preferences.onboarding} class="flex w-13 shrink-0 flex-col border-r border-divider">
 				<Show when={multiagent.active}>

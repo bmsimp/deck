@@ -59,7 +59,7 @@ const buildOnBranch = async (branch: string | undefined) => {
 /** What `deck.rhinoautomator.com` served on 2026-12-17, plus the video upload and feed feedback scopes and the signing key. */
 const PRODUCTION_FILE = `{
 	"client_id": "https://deck.rhinoautomator.com/oauth-client-metadata.json",
-	"client_name": "Skeetdeck",
+	"client_name": "Atmosdeck",
 	"client_uri": "https://deck.rhinoautomator.com",
 	"redirect_uris": [
 		"https://deck.rhinoautomator.com/oauth/callback"
@@ -92,7 +92,7 @@ describe('OAuth client of a build', () => {
 		expect(JSON.parse(file)).toEqual({
 			...production,
 			client_id: 'https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json',
-			client_name: 'Skeetdeck (dev)',
+			client_name: 'Atmosdeck (dev)',
 			client_uri: 'https://dev-deck.simpson-brian-m.workers.dev',
 			redirect_uris: ['https://dev-deck.simpson-brian-m.workers.dev/oauth/callback'],
 			token_endpoint_auth_method: 'none',
