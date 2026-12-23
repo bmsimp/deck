@@ -186,7 +186,9 @@ const JoinLinkSection = ({ convo }: JoinLinkSectionProps) => {
 					Join requests
 					<Show when={formatJoinRequestCount(convo)}>
 						{(count) => (
-							<span class="ml-2 rounded-full bg-accent px-1.5 text-de font-bold text-white">{count()}</span>
+							<span class="ml-2 rounded-full bg-accent px-1.5 text-de font-bold text-accent-fg">
+								{count()}
+							</span>
 						)}
 					</Show>
 				</button>

@@ -136,7 +136,7 @@ const DashboardLayout = (props: RouteComponentProps) => {
 										<MailIcon />
 
 										{show() !== ShowState.CHAT && messages.unreadCount() > 0 && (
-											<div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-negative"></div>
+											<div class="absolute right-3.5 top-3 h-2 w-2 rounded-full bg-badge"></div>
 										)}
 									</button>
 								);

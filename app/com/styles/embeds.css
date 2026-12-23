@@ -494,7 +494,7 @@
 	height: 36px;
 	border-radius: 6px;
 	background: rgb(var(--accent));
-	color: #fff;
+	color: rgb(var(--accent-fg));
 }
 .record-sp-mark svg {
 	width: 20px;

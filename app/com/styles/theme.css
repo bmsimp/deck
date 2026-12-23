@@ -20,6 +20,21 @@
 
 @layer base {
 	/*
+	 * What the Bluesky palettes share. Golden hour sets its own below.
+	 *
+	 * `--accent-fg` is for text and icons on an `--accent` fill, `--button` the
+	 * main button, `--unread` the dot on an unread chat, and `--badge` the dot on
+	 * the sidebar's chat button.
+	 */
+	:root {
+		--accent-fg: 255 255 255; /* #FFFFFF */
+		--button: var(--primary);
+		--button-fg: var(--primary-fg);
+		--unread: var(--link);
+		--badge: var(--negative);
+	}
+
+	/*
 	 * Colours follow Bluesky's palettes, decided in bmsimp/deck#129 and amended
 	 * for contrast in bmsimp/deck#136. `data-theme` and `data-accent` are set on
 	 * <html> from the device settings, see `applyTheme`.
@@ -125,7 +140,74 @@
 	}
 
 	/*
-	 * Other accents. A button keeps the same fill in every theme; only the link
+	 * Golden hour, Atmosdeck's own colours and the default theme. Columns sit on
+	 * the brand's surface colour, with its background colour around them. It has
+	 * one accent, amber, which is too light for white text, or for text on a light
+	 * background: use `--accent-fg` on it, and `--link` for coloured text. The
+	 * contrast of both palettes is checked in lib/theme-css.test.ts.
+	 */
+	:root[data-theme='golden-dark'] {
+		color-scheme: dark;
+
+		--background: 39 44 78; /* #272C4E */
+		--background-dark: 27 31 59; /* #1B1F3B */
+		--hinted: 88 95 138; /* #585F8A */
+		--primary: 245 239 230; /* #F5EFE6 */
+		--primary-fg: 27 31 59; /* #1B1F3B */
+		--secondary: 112 120 168; /* #7078A8 */
+		--secondary-fg: 245 239 230; /* #F5EFE6 */
+		--muted: 50 56 96; /* #323860 */
+		--muted-fg: 169 180 214; /* #A9B4D6 */
+		--input: 112 120 168; /* #7078A8 */
+		--divider: 58 64 104; /* #3A4068 */
+		--accent: 244 162 89; /* #F4A259 */
+		--accent-dark: 224 142 66; /* #E08E42 */
+		--accent-fg: 27 31 59; /* #1B1F3B */
+		--link: 244 162 89; /* #F4A259 */
+		--button: 244 162 89; /* #F4A259 */
+		--button-fg: 27 31 59; /* #1B1F3B */
+		--unread: 127 167 217; /* #7FA7D9 */
+		--badge: 127 167 217; /* #7FA7D9 */
+		--positive: 10 194 102; /* #0AC266 */
+		--negative: 249 139 163; /* #F98BA3 */
+		--danger: 216 19 65; /* #D81341 */
+		--like: 244 114 182; /* #F472B6 */
+		--action: 150 159 200; /* #969FC8 */
+		--thread-line: 74 81 128; /* #4A5180 */
+		--post-hover: 0.6;
+	}
+
+	:root[data-theme='golden-light'] {
+		--background: 255 255 255; /* #FFFFFF */
+		--background-dark: 248 243 234; /* #F8F3EA */
+		--hinted: 234 225 210; /* #EAE1D2 */
+		--primary: 27 31 59; /* #1B1F3B */
+		--primary-fg: 248 243 234; /* #F8F3EA */
+		--secondary: 133 127 115; /* #857F73 */
+		--secondary-fg: 27 31 59; /* #1B1F3B */
+		--muted: 248 243 234; /* #F8F3EA */
+		--muted-fg: 87 90 114; /* #575A72 */
+		--input: 133 127 115; /* #857F73 */
+		--divider: 234 225 210; /* #EAE1D2 */
+		--accent: 244 162 89; /* #F4A259 */
+		--accent-dark: 224 142 66; /* #E08E42 */
+		--accent-fg: 27 31 59; /* #1B1F3B */
+		--link: 154 63 18; /* #9A3F12 */
+		--button: 244 162 89; /* #F4A259 */
+		--button-fg: 27 31 59; /* #1B1F3B */
+		--unread: 154 63 18; /* #9A3F12 */
+		--badge: 154 63 18; /* #9A3F12 */
+		--positive: 3 109 56; /* #036D38 */
+		--negative: 202 18 61; /* #CA123D */
+		--danger: 202 18 61; /* #CA123D */
+		--like: 219 39 119; /* #DB2777 */
+		--action: 108 111 135; /* #6C6F87 */
+		--thread-line: 221 210 191; /* #DDD2BF */
+		--post-hover: 0.6;
+	}
+
+	/*
+	 * Other accents, for the Bluesky palettes. A button keeps the same fill in every theme; only the link
 	 * colour, used for accent-coloured text, icons and focus rings, changes.
 	 * Bluesky blue is the default above.
 	 */
@@ -261,7 +343,7 @@
 	}
 
 	::selection {
-		@apply bg-accent-dark text-white;
+		@apply bg-accent-dark text-accent-fg;
 	}
 
 	/*

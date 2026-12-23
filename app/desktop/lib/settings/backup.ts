@@ -56,7 +56,7 @@ import { mapDefined } from '~/utils/misc';
 import { createRegexMatcher } from '~/desktop/components/settings/settings-views/keyword-filters/KeywordFilterFormView';
 
 import { type ColumnOverrides, DENSITIES, FONT_SIZES } from '../column-overrides';
-import { ACCENTS, DARK_THEMES } from '../theme';
+import { ACCENTS, DARK_THEMES, DEFAULT_LOOK, LOOKS } from '../theme';
 
 import { MAX_POST_TAGS, isValidTag } from './tag-groups';
 
@@ -363,6 +363,8 @@ export const backupSchema = v.object({
 	}),
 	ui: v.object({
 		theme: v.union(v.literal('auto'), v.literal('dark'), v.literal('light')),
+		/** Missing from backups made before Golden hour, and if it was never chosen */
+		look: v.union(...LOOKS.map((look) => v.literal(look))).optional(),
 		/** Missing from backups made before the dark theme and accent settings existed */
 		darkTheme: v.union(...DARK_THEMES.map((theme) => v.literal(theme))).optional(),
 		accent: v.union(...ACCENTS.map((accent) => v.literal(accent))).optional(),
@@ -1091,6 +1093,7 @@ export const fromBackup = (
 			defaultReplyGate: fromBackupReplyGate(data.ui.defaultReplyGate),
 			profileMediaGrid: data.ui.profileMediaGrid,
 			theme: data.ui.theme,
+			look: data.ui.look ?? DEFAULT_LOOK,
 			darkTheme: data.ui.darkTheme ?? 'dim',
 			accent: data.ui.accent ?? 'bluesky',
 			fontSize: data.ui.fontSize ?? 'default',
@@ -1139,6 +1142,7 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 			defaultReplyGate: toBackupReplyGate(data.ui.defaultReplyGate),
 			profileMediaGrid: data.ui.profileMediaGrid,
 			theme: data.ui.theme,
+			look: data.ui.look,
 			darkTheme: data.ui.darkTheme,
 			accent: data.ui.accent,
 			fontSize: data.ui.fontSize,

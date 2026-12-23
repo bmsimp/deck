@@ -8,6 +8,8 @@ import { LINK_EXTERNAL, LINK_PROFILE, LINK_TAG, type Linking, useLinking } from 
 export interface RichTextRendererProps {
 	text: string;
 	facets: Facet[] | undefined;
+	/** Replaces the look of links, for text on a coloured background */
+	linkClass?: string;
 }
 
 const RichTextRenderer = (props: RichTextRendererProps) => {
@@ -33,7 +35,7 @@ const RichTextRenderer = (props: RichTextRendererProps) => {
 				const link: JSX.Element = linking.render({
 					to: to,
 					children: text,
-					class: 'text-link hover:underline',
+					class: props.linkClass ?? 'text-link hover:underline',
 				});
 
 				nodes.push(link);
