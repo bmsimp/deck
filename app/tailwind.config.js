@@ -121,7 +121,14 @@ export default {
 			accent: {
 				DEFAULT: 'rgb(var(--accent))',
 				dark: 'rgb(var(--accent-dark))',
+				fg: 'rgb(var(--accent-fg) / <alpha-value>)',
 			},
+			button: {
+				DEFAULT: 'rgb(var(--button) / <alpha-value>)',
+				fg: 'rgb(var(--button-fg) / <alpha-value>)',
+			},
+			unread: 'rgb(var(--unread) / <alpha-value>)',
+			badge: 'rgb(var(--badge) / <alpha-value>)',
 			hinted: {
 				DEFAULT: 'rgb(var(--hinted))',
 			},

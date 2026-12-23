@@ -16,14 +16,14 @@ export interface OAuthClient {
 
 export const PRODUCTION_CLIENT: OAuthClient = {
 	origin: 'https://deck.rhinoautomator.com',
-	name: 'Skeetdeck',
+	name: 'Atmosdeck',
 	confidential: true,
 };
 
 /** The preview of the `dev` branch, whose address is the same for every build. */
 export const DEV_PREVIEW_CLIENT: OAuthClient = {
 	origin: 'https://dev-deck.simpson-brian-m.workers.dev',
-	name: 'Skeetdeck (dev)',
+	name: 'Atmosdeck (dev)',
 	confidential: false,
 };
 

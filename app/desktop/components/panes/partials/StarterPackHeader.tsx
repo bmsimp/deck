@@ -37,7 +37,7 @@ const StarterPackHeader = (props: StarterPackHeaderProps) => {
 		return (
 			<div class="flex shrink-0 flex-col gap-4 p-4">
 				<div class="flex gap-4">
-					<div class="grid h-13 w-13 shrink-0 place-items-center rounded-md bg-accent text-white">
+					<div class="grid h-13 w-13 shrink-0 place-items-center rounded-md bg-accent text-accent-fg">
 						<UsersIcon class="text-3xl" />
 					</div>
 

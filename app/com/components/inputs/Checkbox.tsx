@@ -10,7 +10,7 @@ const Checkbox = (props: ComponentProps<'input'>) => {
 
 			<div class="z-10 h-5 w-5 rounded border-2 border-secondary bg-background peer-checked:hidden peer-disabled:opacity-50"></div>
 			<div class="z-10 hidden h-5 w-5 place-items-center rounded bg-accent peer-checked:grid peer-disabled:opacity-50">
-				<CheckIcon class="stroke-white stroke-1 text-sm text-white" />
+				<CheckIcon class="stroke-1 text-sm text-accent-fg" />
 			</div>
 		</label>
 	);

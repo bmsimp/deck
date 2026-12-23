@@ -46,7 +46,7 @@ export interface DraftDetails {
 	posts: DraftPostDetails[];
 }
 
-const DEVICE_NAME = 'Skeetdeck';
+const DEVICE_NAME = 'Atmosdeck';
 
 // Limits of `app.bsky.draft.defs`
 const MAX_LANGUAGES = 3;

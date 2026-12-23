@@ -25,7 +25,7 @@ const StarterPackItem = (props: StarterPackItemProps) => {
 				class={starterPackItemInteractive}
 			>
 				<div class="flex gap-3 px-[--row-x] py-[--row-y]">
-					<div class="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-accent text-white">
+					<div class="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-accent text-accent-fg">
 						<UsersIcon class="text-2xl" />
 					</div>
 

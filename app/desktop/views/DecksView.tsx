@@ -38,7 +38,7 @@ const DecksView = (props: RouteComponentProps) => {
 		<Show when={deck()} keyed fallback={<Navigate to="/" />}>
 			{(deck) => (
 				<div class="relative flex grow gap-1 overflow-x-auto bg-background-dark px-1">
-					<Title render={() => `Skeetdeck - ${deck.name}`} />
+					<Title render={() => `Atmosdeck - ${deck.name}`} />
 					<DragDropProvider
 						onDragEnd={({ draggable, droppable }) => {
 							if (draggable && droppable) {

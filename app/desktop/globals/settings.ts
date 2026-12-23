@@ -9,7 +9,7 @@ import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
 import { createReactiveLocalStorage } from '~/utils/storage';
 
 import type { Density, FontSize } from '../lib/column-overrides';
-import type { Accent, ColorMode, DarkTheme } from '../lib/theme';
+import type { Accent, ColorMode, DarkTheme, Look } from '../lib/theme';
 
 import { desktopEvents } from './events';
 import { type DeckConfig, type NewPane, type PaneConfig, PaneSize, SpecificPaneSize } from './panes';
@@ -48,9 +48,11 @@ export interface PreferencesSchema {
 	ui: {
 		/** Color mode. Keeps the name `theme` so that an older version of the app still reads it. */
 		theme: ColorMode;
-		/** Dark theme, used whenever the colour mode resolves to dark */
+		/** Theme, Golden hour if unset; optional so existing preferences need no migration */
+		look?: Look;
+		/** Dark theme of the Bluesky theme, used whenever the colour mode resolves to dark */
 		darkTheme: DarkTheme;
-		/** Accent colour */
+		/** Accent colour of the Bluesky theme */
 		accent: Accent;
 		/** Font size, Default if unset; optional so existing preferences need no migration */
 		fontSize?: FontSize;

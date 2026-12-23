@@ -1,8 +1,7 @@
-# Langit
+# Atmosdeck
 
-This monorepository contains the following projects:
+One deck for the whole Atmosphere.
 
-- [Skeetdeck](https://skeetdeck.pages.dev): Alternative web client for Bluesky with a deck interface
-  ![](https://github.com/mary-ext/langit/assets/148872143/9eb9b568-397c-4c60-835c-c5101c192a47)
+Atmosdeck is a multi-column web client for Bluesky and the AT Protocol, at <https://deck.rhinoautomator.com>.
 
-A mobile-oriented web client may come later.
+It is a fork of [Skeetdeck](https://codeberg.org/mary-ext/skeetdeck) by Mary, and keeps its MIT license.

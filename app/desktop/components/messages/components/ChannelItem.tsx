@@ -69,7 +69,7 @@ const ChannelItem = (props: ChannelItemProps) => {
 												count && (
 													<span
 														title="People waiting to join"
-														class="ml-1.5 shrink-0 rounded-full bg-accent px-1.5 text-de font-bold text-white"
+														class="ml-1.5 shrink-0 rounded-full bg-accent px-1.5 text-de font-bold text-accent-fg"
 													>
 														{count}
 													</span>
@@ -122,7 +122,7 @@ const ChannelItem = (props: ChannelItemProps) => {
 					{item.unread.value && (
 						<div
 							class={
-								`h-1.5 w-1.5 shrink-0 rounded-full` + (!item.muted.value ? ` bg-link` : ` bg-secondary`)
+								`h-1.5 w-1.5 shrink-0 rounded-full` + (!item.muted.value ? ` bg-unread` : ` bg-secondary`)
 							}
 						></div>
 					)}

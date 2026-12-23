@@ -27,7 +27,7 @@ const ImportExportSettingsView = () => {
 
 		try {
 			const anchor = document.createElement('a');
-			anchor.download = `skeetdeck-settings-${new Date().toISOString()}.json`;
+			anchor.download = `atmosdeck-settings-${new Date().toISOString()}.json`;
 			anchor.href = blobUrl;
 
 			anchor.click();

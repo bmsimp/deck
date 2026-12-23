@@ -83,7 +83,7 @@ describe('saving a draft and opening it again', () => {
 		const { draft, posts } = await roundTrip([createPost({ text: 'one' }), createPost({ text: '' })]);
 
 		expect(posts.map((post) => post.text)).toEqual(['one', '']);
-		expect(draft).toMatchObject({ deviceId: DEVICE, deviceName: 'Skeetdeck', langs: ['en'] });
+		expect(draft).toMatchObject({ deviceId: DEVICE, deviceName: 'Atmosdeck', langs: ['en'] });
 	});
 
 	it('keeps images, their order and their descriptions', async () => {
@@ -310,7 +310,7 @@ describe('drafts from elsewhere', () => {
 	it("doesn't name another device for media that was on this one", () => {
 		const { posts } = read({
 			deviceId: DEVICE,
-			deviceName: 'Skeetdeck',
+			deviceName: 'Atmosdeck',
 			posts: [{ text: 'a', embedGallery: { items: [image('image:1')] } }],
 		});
 

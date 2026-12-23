@@ -112,7 +112,12 @@ describe('preferences', () => {
 	it.each(['auto', 'light', 'dark'])(
 		'keeps the %s colour mode of version 14 settings and gives them Dim and Bluesky blue',
 		async (theme) => {
-			const saved = { ...version13, $version: 14, ui: { ...version13.ui, theme }, composer: { tagGroups: [] } };
+			const saved = {
+				...version13,
+				$version: 14,
+				ui: { ...version13.ui, theme },
+				composer: { tagGroups: [] },
+			};
 
 			expect(await loadPreferences(saved)).toEqual({
 				...saved,
@@ -127,6 +132,17 @@ describe('preferences', () => {
 			...version13,
 			$version: 15,
 			ui: { ...version13.ui, darkTheme: 'dark', accent: 'violet' },
+			composer: { tagGroups: [] },
+		};
+
+		expect(await loadPreferences(saved)).toEqual(saved);
+	});
+
+	it('keeps a chosen theme, without a new version that the previous app would start over from', async () => {
+		const saved = {
+			...version13,
+			$version: 15,
+			ui: { ...version13.ui, look: 'bluesky', darkTheme: 'dark', accent: 'violet' },
 			composer: { tagGroups: [] },
 		};
 
