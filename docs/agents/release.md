@@ -1,6 +1,6 @@
 # Releasing `dev` to `trunk`
 
-Merging a release into `trunk` deploys it to `deck.rhinoautomator.com`. An agent can prepare a release; Brian decides when it merges (`docs/agents/merge-policy.md`).
+Merging a release into `trunk` deploys it to `atmosdeck.app`. An agent can prepare a release; Brian decides when it merges (`docs/agents/merge-policy.md`).
 
 ## 1. Open the release PR
 
@@ -35,7 +35,9 @@ Check that CI on `trunk` and the Cloudflare production build succeeded, then loa
 
 Roll back to the previous version in the Cloudflare dashboard (Workers > `deck` > Deployments). That is quickest, but the next push to `trunk` deploys over it. Then fix `dev` and release again, or revert the release on `trunk` with a PR. After reverting on `trunk`, revert that revert on `dev` before the next release, or the reverted changes won't ship again.
 
-**Never roll back past the first release that made the live site a confidential OAuth client** (the release that includes bmsimp/deck#43). Older builds are public clients, and every account that has refreshed its session since would be signed out on its next refresh. Rolling back to a later release is fine. See `docs/adr/0003-confidential-oauth-client.md`.
+**Never roll back past the first release that made the live site a confidential OAuth client** (the release that includes bmsimp/deck#43). Older builds are public clients, and every account that has refreshed its session since would be signed out on its next refresh. Rolling back to a later release is fine, except past the move to `atmosdeck.app`: see below. See `docs/adr/0003-confidential-oauth-client.md`.
+
+**Rolling back past the release that moved the live site to `atmosdeck.app`** (bmsimp/deck#180) makes `deck.rhinoautomator.com` the OAuth client again. Nobody can sign in or refresh on `atmosdeck.app` until it's released again, and accounts signed in there may have to sign in again.
 
 ## Hotfixes
 

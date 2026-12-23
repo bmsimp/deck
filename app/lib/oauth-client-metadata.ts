@@ -2,24 +2,21 @@ import type { Plugin } from 'vite';
 
 import {
 	DEV_PREVIEW_CLIENT,
-	LIVE_CLIENTS,
 	OAUTH_CALLBACK_PATH,
+	OAUTH_CLIENT_ASSERTION_PATH,
 	OAUTH_JWKS_PATH,
+	OAUTH_METADATA_PATH,
 	OAUTH_SIGNING_ALG,
-	type OAuthClient,
 	PRODUCTION_CLIENT,
-	getClientUrls,
 } from '../worker/oauth-client';
 
 /**
  * Single source of truth for the atproto OAuth client's metadata. The clients
  * themselves are defined in `worker/oauth-client.ts`, which the Worker shares.
  *
- * The plugin below emits a metadata file for each client into the build output,
- * and exposes the same values to the app as `import.meta.env.VITE_OAUTH_*`, so
- * the scope string the app requests can't drift from the one the metadata
- * declares. The live site has a client per domain, and `api/oauth.ts` picks the
- * one for the domain the app is open on.
+ * The plugin below emits `oauth-client-metadata.json` into the build output and
+ * exposes the same values to the app as `import.meta.env.VITE_OAUTH_*`, so the
+ * scope string the app requests can't drift from the one the metadata declares.
  */
 
 export { OAUTH_CALLBACK_PATH };
@@ -67,9 +64,9 @@ const getClient = (branch: string | undefined) => {
 	return branch === 'dev' ? DEV_PREVIEW_CLIENT : PRODUCTION_CLIENT;
 };
 
-const createClientMetadata = (client: OAuthClient) => {
-	const { origin, name, confidential } = client;
-	const { clientId, redirectUri } = getClientUrls(client);
+/** @param branch the branch Cloudflare is building, if any */
+const createClientMetadata = (branch: string | undefined) => {
+	const { origin, name, confidential } = getClient(branch);
 
 	const auth = confidential
 		? {
@@ -80,10 +77,10 @@ const createClientMetadata = (client: OAuthClient) => {
 		: { token_endpoint_auth_method: 'none' };
 
 	return {
-		client_id: clientId,
+		client_id: origin + OAUTH_METADATA_PATH,
 		client_name: name,
 		client_uri: origin,
-		redirect_uris: [redirectUri],
+		redirect_uris: [origin + OAUTH_CALLBACK_PATH],
 		scope: OAUTH_DECLARED_SCOPE,
 		grant_types: ['authorization_code', 'refresh_token'],
 		response_types: ['code'],
@@ -104,25 +101,34 @@ export const createLoopbackClientId = (redirectUri: string) => {
 
 /**
  * Builds use the hosted client metadata: the `dev` branch's preview has its own
- * public client, and every other build uses the live site's confidential ones. The dev server uses the
+ * public client, and every other build uses production's confidential one. The dev server uses the
  * loopback client on `http://127.0.0.1:<port>`, so its port is pinned.
  */
 export const oauthClientMetadata = (): Plugin => {
 	const branch = process.env.WORKERS_CI_BRANCH;
+	const metadata = createClientMetadata(branch);
 	const client = getClient(branch);
-	const clients = client === PRODUCTION_CLIENT ? LIVE_CLIENTS : [client];
 
 	return {
 		name: 'oauth-client-metadata',
 		config(config, { command }) {
-			let { clientId, redirectUri, clientAssertionUrl } = getClientUrls(client);
+			let clientId: string;
+			let redirectUri: string;
+			// Empty for a public client, which never asks the Worker for assertions.
+			let clientAssertionUrl = '';
 
-			if (command !== 'build') {
+			if (command === 'build') {
+				clientId = metadata.client_id;
+				redirectUri = metadata.redirect_uris[0];
+
+				if (client.confidential) {
+					clientAssertionUrl = client.origin + OAUTH_CLIENT_ASSERTION_PATH;
+				}
+			} else {
 				const port = config.server?.port ?? 5173;
 
 				redirectUri = `http://${OAUTH_DEV_HOST}:${port}${OAUTH_CALLBACK_PATH}`;
 				clientId = createLoopbackClientId(redirectUri);
-				clientAssertionUrl = '';
 			}
 
 			process.env.VITE_OAUTH_CLIENT_ID = clientId;
@@ -138,13 +144,11 @@ export const oauthClientMetadata = (): Plugin => {
 			}
 		},
 		generateBundle() {
-			for (const client of clients) {
-				this.emitFile({
-					type: 'asset',
-					fileName: client.metadataPath.slice(1),
-					source: JSON.stringify(createClientMetadata(client), null, '\t') + '\n',
-				});
-			}
+			this.emitFile({
+				type: 'asset',
+				fileName: OAUTH_METADATA_PATH.slice(1),
+				source: JSON.stringify(metadata, null, '\t') + '\n',
+			});
 		},
 	};
 };

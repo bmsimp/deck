@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import worker from './index';
 
-const ORIGIN = 'https://deck.rhinoautomator.com';
+const ORIGIN = 'https://atmosdeck.app';
 const CLIENT_ID = `${ORIGIN}/oauth-client-metadata.json`;
 const JWKS_URL = `${ORIGIN}/oauth/jwks.json`;
 const ASSERTION_URL = `${ORIGIN}/oauth/client-assertion`;
@@ -78,7 +78,6 @@ const requestAssertion = async (options: {
 	body?: string;
 	method?: string;
 	env?: object;
-	url?: string;
 }) => {
 	const headers = new Headers({ 'content-type': 'application/json' });
 	if (options.origin !== null) {
@@ -89,7 +88,7 @@ const requestAssertion = async (options: {
 	}
 
 	const method = options.method ?? 'POST';
-	const request = new Request(options.url ?? ASSERTION_URL, {
+	const request = new Request(ASSERTION_URL, {
 		method,
 		headers,
 		body: method === 'POST' ? (options.body ?? JSON.stringify({ aud: AUD })) : undefined,
@@ -185,6 +184,7 @@ describe('a client assertion', () => {
 	it.each([
 		['a missing origin', null],
 		['another origin', 'https://evil.test'],
+		['the old domain', 'https://deck.rhinoautomator.com'],
 		['the dev preview', 'https://dev-deck.simpson-brian-m.workers.dev'],
 	])('is refused for %s', async (_name, origin) => {
 		const response = await requestAssertion({ proof: (await createProof()).proof, origin });
@@ -305,30 +305,6 @@ describe('a client assertion', () => {
 		const response = await requestAssertion({ proof: (await createProof()).proof, method });
 
 		expect(response.status).toBe(405);
-	});
-});
-
-describe('the new domain, atmosdeck.app', () => {
-	const NEW_ORIGIN = 'https://atmosdeck.app';
-	const NEW_URL = `${NEW_ORIGIN}/oauth/client-assertion`;
-
-	it('gets assertions for its own client, signed with the same key', async () => {
-		const { proof } = await createProof({ payload: { htu: NEW_URL } });
-		const response = await requestAssertion({ proof, origin: NEW_ORIGIN, url: NEW_URL });
-
-		expect(response.status).toBe(200);
-		const { valid, claims } = await verifyAssertion((await response.json()).client_assertion);
-		expect(valid).toBe(true);
-		expect(claims.iss).toBe(`${NEW_ORIGIN}/oauth/client-metadata.json`);
-		expect(claims.sub).toBe(claims.iss);
-	});
-
-	it('can’t use a proof made for the old domain, or the other way round', async () => {
-		const old = await createProof();
-		const next = await createProof({ payload: { htu: NEW_URL } });
-
-		expect((await requestAssertion({ proof: old.proof, origin: NEW_ORIGIN, url: NEW_URL })).status).toBe(400);
-		expect((await requestAssertion({ proof: next.proof })).status).toBe(400);
 	});
 });
 

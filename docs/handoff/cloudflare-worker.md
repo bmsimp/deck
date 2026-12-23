@@ -2,9 +2,11 @@
 
 Tracking issue: bmsimp/deck#44.
 
+**The live site moved to `https://atmosdeck.app`** (bmsimp/deck#180), and the addresses below are updated for it. The old domain, `deck.rhinoautomator.com`, stays attached for now: the app loads there so that settings can be exported, but signing in and refreshing fail. bmsimp/deck#183 removes it.
+
 ## Goal
 
-Host Atmosdeck, a fork of Skeetdeck (`bmsimp/deck`), as a **Cloudflare Worker with static assets**, not a Cloudflare Pages project, at **`https://deck.rhinoautomator.com`**. Free plan only. Cloudflare's GitHub integration (**Workers Builds**) builds and deploys on push. GitHub holds no Cloudflare secrets.
+Host Atmosdeck, a fork of Skeetdeck (`bmsimp/deck`), as a **Cloudflare Worker with static assets**, not a Cloudflare Pages project, at **`https://atmosdeck.app`**. Free plan only. Cloudflare's GitHub integration (**Workers Builds**) builds and deploys on push. GitHub holds no Cloudflare secrets.
 
 Done means: the Worker serves the built app, reloading a deep link like `/some/path` returns the app instead of a 404, and Brian can sign in and use a deck.
 
@@ -12,7 +14,7 @@ Done means: the Worker serves the built app, reloading a deep link like `/some/p
 
 Landed in the PR for #44 (branch `chore/cloudflare-worker`):
 
-- `app/wrangler.jsonc`: Worker named **`deck`**, assets only at first (no `main`; since #43 it has a small script, see [OAuth signing key](#oauth-signing-key)), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain route `deck.rhinoautomator.com`, `workers_dev: false`, `preview_urls: true`, and an empty `previews` block (added in #47 for `wrangler preview`; see step 3).
+- `app/wrangler.jsonc`: Worker named **`deck`**, assets only at first (no `main`; since #43 it has a small script, see [OAuth signing key](#oauth-signing-key)), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain routes `atmosdeck.app` and `deck.rhinoautomator.com` (only the second until bmsimp/deck#180), `workers_dev: false`, `preview_urls: true`, and an empty `previews` block (added in #47 for `wrangler preview`; see step 3).
 - `app/scripts/workers-build.sh`: the Workers Builds build command. It enables Corepack, runs `pnpm install --frozen-lockfile` at the repo root (the workspace root, where `pnpm-lock.yaml` and `packageManager` live), then runs `build-prod.sh`. It doesn't rely on Cloudflare's automatic install (see step 2).
 - `app/scripts/build-prod.sh`: the production build. It fills `VITE_GIT_COMMIT` and `VITE_GIT_BRANCH` from `WORKERS_CI_COMMIT_SHA` and `WORKERS_CI_BRANCH` (injected by Workers Builds), falling back to git locally.
 - `app/scripts/publish-prod.sh`: manual deploy (`build-prod.sh`, then `wrangler deploy`). Workers Builds is the normal path; this is a fallback.
@@ -42,7 +44,7 @@ Do this after the PR merges into `trunk`. Never paste a Cloudflare token anywher
 
 ### 1. Check the hostname is free
 
-Cloudflare dashboard, zone **rhinoautomator.com**, **DNS** > **Records**. If a record named `deck` exists (CNAME, A or AAAA), delete it. Cloudflare can't create a Custom Domain on a hostname that already has a CNAME. The first deploy creates the DNS record and certificate itself.
+Cloudflare dashboard, zone **atmosdeck.app**, **DNS** > **Records**. If an A, AAAA or CNAME record exists for the bare domain (`@`), delete it. Cloudflare can't create a Custom Domain on a hostname that already has a CNAME. The first deploy creates the DNS record and certificate itself.
 
 ### 2. Create the Worker from the repo
 
@@ -88,7 +90,7 @@ Don't use `npx wrangler versions upload` as the preview command. Each preview br
 
 **Each preview branch saves its own copy of the build settings the first time it builds.** Changing the base preview settings later doesn't change branches that already exist. If a branch keeps failing with an old command or token after you've fixed the base settings, open that branch's own **Settings** > **Builds** and fix it there.
 
-Each preview build creates or updates a Preview named after the branch. Its Preview URL is `<branch>-deck.<subdomain>.workers.dev` (for example `feat-oauth-login-deck.simpson-brian-m.workers.dev`), and the PR gets a comment with it when the GitHub integration can comment. Previews use `workers.dev` because `preview_urls` is `true`. The `deck.rhinoautomator.com` route has no `previews_enabled`, so it serves production only. Preview URLs are public, and `workers.dev` adds `X-Robots-Tag: noindex`. Previews need the account's `workers.dev` subdomain to exist (**Workers & Pages** > **Account details** / **Subdomain**). Free plan: 100 Previews per Worker and 100 deployments per Preview. Cloudflare deletes the oldest when you hit a limit.
+Each preview build creates or updates a Preview named after the branch. Its Preview URL is `<branch>-deck.<subdomain>.workers.dev` (for example `feat-oauth-login-deck.simpson-brian-m.workers.dev`), and the PR gets a comment with it when the GitHub integration can comment. Previews use `workers.dev` because `preview_urls` is `true`. The custom domain routes have no `previews_enabled`, so they serve production only. Preview URLs are public, and `workers.dev` adds `X-Robots-Tag: noindex`. Previews need the account's `workers.dev` subdomain to exist (**Workers & Pages** > **Account details** / **Subdomain**). Free plan: 100 Previews per Worker and 100 deployments per Preview. Cloudflare deletes the oldest when you hit a limit.
 
 Docs: [Build branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/), [Preview command](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#preview-command), [Previews](https://developers.cloudflare.com/workers/previews/), [Previews configuration](https://developers.cloudflare.com/workers/previews/configuration/#wrangler-configuration-file), [Preview custom domains and workers.dev](https://developers.cloudflare.com/workers/previews/custom-domains/).
 
@@ -96,35 +98,39 @@ Free plan build limits: 3,000 build minutes a month, 1 concurrent build, 20-minu
 
 ### 4. Custom domain
 
-Nothing to click if step 1 was done: `routes` in `app/wrangler.jsonc` has `custom_domain: true`, so the first `wrangler deploy` attaches `deck.rhinoautomator.com` and creates its DNS record and certificate. Confirm it under Worker **deck** > **Settings** > **Domains & Routes**. If it's missing (for example, the build log shows a custom-domain error because a DNS record was still there), fix DNS and **Retry build**, or add it there with **+ Add** > **Custom domain** > `deck.rhinoautomator.com`.
+Nothing to click if step 1 was done: `routes` in `app/wrangler.jsonc` has `custom_domain: true`, so the first `wrangler deploy` attaches `atmosdeck.app` and creates its DNS record and certificate. Confirm it under Worker **deck** > **Settings** > **Domains & Routes**. If it's missing (for example, the build log shows a custom-domain error because a DNS record was still there), fix DNS and **Retry build**, or add it there with **+ Add** > **Custom domain** > `atmosdeck.app`.
 
-`workers_dev` is `false`, so the production Worker isn't reachable on `deck.<subdomain>.workers.dev`; only the custom domain and version preview URLs serve it.
+`workers_dev` is `false`, so the production Worker isn't reachable on `deck.<subdomain>.workers.dev`; only the custom domains and version preview URLs serve it.
+
+### Rate limit rule
+
+Rate limit rules belong to a zone, so the `atmosdeck.app` zone needs its own. In the zone, **Security** > **Security rules** > **Create rule** > **Rate limiting rules**: URI Path equals `/oauth/client-assertion`, counted per IP, 5 requests per 10 seconds, then block for 10 seconds.
 
 ### 5. Check the first build log
 
 - No automatic install step runs before the build command (`SKIP_DEPENDENCY_INSTALL` took effect).
 - `workers-build.sh` prints `node v22.x; pnpm 9.2.0`, and `pnpm install` reports `Done`.
 - `branch: trunk; commit: <7 chars>` is printed by `build-prod.sh`.
-- The deploy step lists `deck.rhinoautomator.com (custom domain)` as a trigger.
+- The deploy step lists `atmosdeck.app (custom domain)` and `deck.rhinoautomator.com (custom domain)` as triggers.
 
 ## Post-deploy verification
 
 ```sh
 # 200, text/html
-curl -I https://deck.rhinoautomator.com/
+curl -I https://atmosdeck.app/
 
 # 200, text/html, same ETag as / (SPA fallback, not 404)
-curl -I https://deck.rhinoautomator.com/some/deep/path
+curl -I https://atmosdeck.app/some/deep/path
 
 # 200, text/javascript, Cache-Control: public, max-age=0, must-revalidate
-curl -I https://deck.rhinoautomator.com/sw.js
+curl -I https://atmosdeck.app/sw.js
 
 # 200, application/manifest+json, same Cache-Control
-curl -I https://deck.rhinoautomator.com/manifest.webmanifest
+curl -I https://atmosdeck.app/manifest.webmanifest
 
 # After #8 lands: 200, Content-Type: application/json (NOT text/html), and the
-# body's client_id is https://deck.rhinoautomator.com/oauth-client-metadata.json
-curl -i https://deck.rhinoautomator.com/oauth-client-metadata.json
+# body's client_id is https://atmosdeck.app/oauth-client-metadata.json
+curl -i https://atmosdeck.app/oauth-client-metadata.json
 ```
 
 A `text/html` response for `oauth-client-metadata.json` means the file isn't in `desktop/dist` and the SPA fallback answered instead.
@@ -144,25 +150,9 @@ pnpm install --frozen-lockfile
 cd app && ./scripts/publish-prod.sh
 ```
 
-## The second domain, atmosdeck.app (#180)
-
-The app is moving to `atmosdeck.app`. One deployment serves both domains, with an OAuth client for each: `docs/adr/0004-one-deployment-two-domains.md`. The first release with it creates the DNS record and certificate, as it did for the first domain.
-
-Brian, **before** that release merges into `trunk`:
-
-1. **Build token.** The token Workers Builds deploys with must reach the `atmosdeck.app` zone. Under **My Profile** > **API Tokens**, open the `deck` build token and check that its Workers Routes permission covers that zone or all zones. If it doesn't, the deploy fails and the old version stays live.
-2. **Rate limit.** Copy the rule for `/oauth/client-assertion` from the `rhinoautomator.com` zone to `atmosdeck.app` (**Security** > **Security rules**). Rules are per zone.
-3. **KLIPY.** Check whether the key is limited to a domain, and add `atmosdeck.app` if so.
-
-Afterwards:
-
-1. `curl -i https://atmosdeck.app/oauth/client-metadata.json` returns 200 `application/json`, with a `client_id` equal to that address.
-2. `https://atmosdeck.app/oauth/jwks.json` has the same `kid` as `https://deck.rhinoautomator.com/oauth/jwks.json`.
-3. By hand: sign in, wait out a refresh (an hour) and sign out on `atmosdeck.app`, and check that accounts on the old domain are still signed in.
-
 ## Notes for #8 (OAuth)
 
-- The production OAuth client lives at `https://deck.rhinoautomator.com/oauth-client-metadata.json`, so its `client_id` and redirect URI are on the production domain.
+- The production OAuth client lives at `https://atmosdeck.app/oauth-client-metadata.json`, so its `client_id` and redirect URI are on the production domain.
 - The `dev` branch's preview has its own client, "Atmosdeck (dev)", at `https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json`. `app/lib/oauth-client-metadata.ts` picks it when `WORKERS_CI_BRANCH` is exactly `dev`. Renaming the branch, the Worker or the `workers.dev` subdomain changes that address, so update it there too.
 - Every other branch's preview is built with the production client, which doesn't list its address, so OAuth sign-in won't work there. Test sign-in on the `dev` preview, on production or locally.
 - Whatever #8 adds to the build output must land in `app/desktop/dist` for Workers Builds to serve it.
@@ -181,7 +171,7 @@ Since #43 the live site is a confidential OAuth client, so accounts stay signed 
 **How it works.** `app/worker/index.ts` is the Worker's script. `assets.run_worker_first` in `app/wrangler.jsonc` sends it only two paths; every other request is served from the static files as before, including the single-page fallback.
 
 - `GET /oauth/jwks.json`: the public half of the key, which the client metadata names as its `jwks_uri`.
-- `POST /oauth/client-assertion`: signs a client assertion for a request with a valid DPoP proof and one of the live domains as its `Origin`, for that domain's client. The origin check stops other web pages, not other programs (see the ADR). It stores and logs nothing.
+- `POST /oauth/client-assertion`: signs a client assertion for a request with a valid DPoP proof and `atmosdeck.app` as its `Origin`. The origin check stops other web pages, not other programs (see the ADR). It stores and logs nothing.
 
 The key is one Worker secret, **`OAUTH_PRIVATE_KEY`**: an ES256 (P-256) private key as a JWK. `secrets.required` in `app/wrangler.jsonc` makes a deploy without it fail, which leaves the old version live. Previews don't need it: `secrets` isn't inherited by the `previews` block, and previews aren't confidential clients.
 
@@ -204,7 +194,7 @@ The script writes the key straight into Wrangler. It never touches the disk, and
 ### After the release
 
 1. Wait 10 minutes. Authorization servers cache client metadata and the key set for that long.
-2. Without signing in, check that the key set is served: `curl -i https://deck.rhinoautomator.com/oauth/jwks.json` returns 200 `application/json` with one key that has `kid`, `alg` `ES256` and `use` `sig`, and no `d`.
+2. Without signing in, check that the key set is served: `curl -i https://atmosdeck.app/oauth/jwks.json` returns 200 `application/json` with one key that has `kid`, `alg` `ES256` and `use` `sig`, and no `d`.
 3. Check that `bsky.social` accepts the live client: in the app, start adding an account and stop at Bluesky's sign-in page. Reaching it means the pushed authorization request, which carries an assertion, was accepted. Don't sign in for this check.
 4. By hand: an account that was already signed in still works after **Update**, and still works an hour later (after its first refresh). A new sign-in works. Signing an account out works.
 

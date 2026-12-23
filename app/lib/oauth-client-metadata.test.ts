@@ -53,23 +53,16 @@ const buildOnBranch = async (branch: string | undefined) => {
 
 	const app = await import(`data:text/javascript,${encodeURIComponent(chunk.code)}`);
 
-	const moved = output.find((file) => file.fileName === 'oauth/client-metadata.json');
-
-	return {
-		file: String(asset.source),
-		/** The file of the client at atmosdeck.app, if there's one */
-		movedFile: moved?.type === 'asset' ? String(moved.source) : undefined,
-		app,
-	};
+	return { file: String(asset.source), app };
 };
 
-/** What `deck.rhinoautomator.com` served on 2026-12-17, plus the video upload and feed feedback scopes and the signing key. */
+/** The client metadata of the live site, `atmosdeck.app`. */
 const PRODUCTION_FILE = `{
-	"client_id": "https://deck.rhinoautomator.com/oauth-client-metadata.json",
+	"client_id": "https://atmosdeck.app/oauth-client-metadata.json",
 	"client_name": "Atmosdeck",
-	"client_uri": "https://deck.rhinoautomator.com",
+	"client_uri": "https://atmosdeck.app",
 	"redirect_uris": [
-		"https://deck.rhinoautomator.com/oauth/callback"
+		"https://atmosdeck.app/oauth/callback"
 	],
 	"scope": "atproto include:app.bsky.authFullApp?aud=did:web:api.bsky.app%23bsky_appview include:chat.bsky.authFullChatClient?aud=did:web:api.bsky.chat%23bsky_chat blob:image/* rpc:app.bsky.actor.getPreferences?aud=* rpc:app.bsky.actor.putPreferences?aud=* rpc:com.atproto.moderation.createReport?aud=* rpc:app.bsky.video.getUploadLimits?aud=* rpc:com.atproto.repo.uploadBlob?aud=* blob:text/vtt rpc:app.bsky.feed.sendInteractions?aud=* transition:generic transition:chat.bsky",
 	"grant_types": [
@@ -81,7 +74,7 @@ const PRODUCTION_FILE = `{
 	],
 	"token_endpoint_auth_method": "private_key_jwt",
 	"token_endpoint_auth_signing_alg": "ES256",
-	"jwks_uri": "https://deck.rhinoautomator.com/oauth/jwks.json",
+	"jwks_uri": "https://atmosdeck.app/oauth/jwks.json",
 	"application_type": "web",
 	"dpop_bound_access_tokens": true
 }
@@ -93,7 +86,7 @@ afterEach(() => {
 
 describe('OAuth client of a build', () => {
 	it('is the dev client on the dev branch', async () => {
-		const { file, movedFile, app } = await buildOnBranch('dev');
+		const { file, app } = await buildOnBranch('dev');
 		const { token_endpoint_auth_signing_alg, jwks_uri, ...production } = JSON.parse(PRODUCTION_FILE);
 
 		expect(JSON.parse(file)).toEqual({
@@ -105,7 +98,6 @@ describe('OAuth client of a build', () => {
 			token_endpoint_auth_method: 'none',
 		});
 		expect(file).not.toContain('jwks_uri');
-		expect(movedFile).toBeUndefined();
 		expect(app.clientAssertionUrl).toBe('');
 		expect(app.clientId).toBe('https://dev-deck.simpson-brian-m.workers.dev/oauth-client-metadata.json');
 		expect(app.redirectUri).toBe('https://dev-deck.simpson-brian-m.workers.dev/oauth/callback');
@@ -119,21 +111,9 @@ describe('OAuth client of a build', () => {
 		const { file, app } = await buildOnBranch(branch);
 
 		expect(file).toBe(PRODUCTION_FILE);
-		expect(app.clientId).toBe('https://deck.rhinoautomator.com/oauth-client-metadata.json');
-		expect(app.redirectUri).toBe('https://deck.rhinoautomator.com/oauth/callback');
-		expect(app.clientAssertionUrl).toBe('https://deck.rhinoautomator.com/oauth/client-assertion');
-	});
-
-	it('comes with one for atmosdeck.app on trunk, the same apart from its addresses', async () => {
-		const { movedFile } = await buildOnBranch('trunk');
-
-		expect(JSON.parse(movedFile!)).toEqual({
-			...JSON.parse(PRODUCTION_FILE),
-			client_id: 'https://atmosdeck.app/oauth/client-metadata.json',
-			client_uri: 'https://atmosdeck.app',
-			redirect_uris: ['https://atmosdeck.app/oauth/callback'],
-			jwks_uri: 'https://atmosdeck.app/oauth/jwks.json',
-		});
+		expect(app.clientId).toBe('https://atmosdeck.app/oauth-client-metadata.json');
+		expect(app.redirectUri).toBe('https://atmosdeck.app/oauth/callback');
+		expect(app.clientAssertionUrl).toBe('https://atmosdeck.app/oauth/client-assertion');
 	});
 
 	it('is public on the dev server', async () => {
