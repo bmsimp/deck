@@ -205,14 +205,6 @@ const Onboarding = () => {
 								<p class="mt-1 text-sm text-muted-fg">
 									Thanks for trying out {brandName}, we hope you'll like it.
 								</p>
-
-								<p class="mt-2 text-sm text-muted-fg">
-									If you enjoyed it, try{' '}
-									<a href="https://mary.my.id/donate" target="_bank" class="text-link hover:underline">
-										donating
-									</a>
-									!
-								</p>
 							</div>
 						);
 					}
@@ -221,7 +213,7 @@ const Onboarding = () => {
 			<div class="flex shrink-0 items-center gap-2 p-4">
 				<a
 					target="_blank"
-					href="https://mary.my.id/langit/privacy"
+					href="https://atmosdeck.com/privacy"
 					class="ml-2 text-de text-muted-fg hover:underline"
 				>
 					Privacy

@@ -102,15 +102,6 @@ const SettingsDialog = ({ initialViews }: SettingsDialogProps) => {
 									About
 								</SideItem>
 							</div>
-							<div class="flex min-w-0 items-center gap-4 p-4">
-								<a
-									target="_blank"
-									href="https://mary.my.id/donate"
-									class="text-sm text-link hover:underline"
-								>
-									Donate
-								</a>
-							</div>
 						</div>
 						<div class="flex grow flex-col overflow-hidden overflow-y-auto border-l border-divider">
 							<For each={views()}>
