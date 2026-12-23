@@ -42,6 +42,19 @@ describe('app name', () => {
 	});
 });
 
+describe('links', () => {
+	it('never go to the original author’s pages, and the privacy policy is Atmosdeck’s own', () => {
+		const old = textFiles(APP)
+			.map((file) => path.relative(APP, file).replaceAll(path.sep, '/'))
+			.filter((file) => file !== SELF && readFileSync(path.join(APP, file), 'utf8').includes('mary.my.id'));
+
+		expect(old).toEqual([]);
+		expect(readFileSync(path.join(APP, 'desktop/components/views/Onboarding.tsx'), 'utf8')).toContain(
+			'href="https://atmosdeck.com/privacy"',
+		);
+	});
+});
+
 describe('web app manifest', () => {
 	it('keeps its id, so that installed copies update', () => {
 		expect(webManifest).toMatchObject({ id: '/?source=pwa', start_url: '/?source=pwa', scope: '/' });
