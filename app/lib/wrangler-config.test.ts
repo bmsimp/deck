@@ -18,16 +18,12 @@ describe('the Worker config', () => {
 		expect(config.previews?.secrets?.required ?? []).toEqual([]);
 	});
 
-	// A deploy detaches a custom domain that isn't listed, and the old one still
-	// has to load, so that settings can be exported from it.
-	it('serves exactly the live domain and the old one', () => {
+	// A deploy detaches a custom domain that isn't listed.
+	it('serves the live domain and no other', () => {
 		const config = unstable_readConfig({
 			config: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)),
 		});
 
-		expect(config.routes).toEqual([
-			{ pattern: 'atmosdeck.app', custom_domain: true },
-			{ pattern: 'deck.rhinoautomator.com', custom_domain: true },
-		]);
+		expect(config.routes).toEqual([{ pattern: 'atmosdeck.app', custom_domain: true }]);
 	});
 });

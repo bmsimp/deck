@@ -37,7 +37,7 @@ Roll back to the previous version in the Cloudflare dashboard (Workers > `deck` 
 
 **Never roll back past the first release that made the live site a confidential OAuth client** (the release that includes bmsimp/deck#43). Older builds are public clients, and every account that has refreshed its session since would be signed out on its next refresh. Rolling back to a later release is fine, except past the move to `atmosdeck.app`: see below. See `docs/adr/0003-confidential-oauth-client.md`.
 
-**Rolling back past the release that moved the live site to `atmosdeck.app`** (bmsimp/deck#180) makes `deck.rhinoautomator.com` the OAuth client again. Nobody can sign in or refresh on `atmosdeck.app` until it's released again, and accounts signed in there may have to sign in again.
+**Rolling back past the release that moved the live site to `atmosdeck.app`** (bmsimp/deck#180) makes `deck.rhinoautomator.com` the OAuth client again, and that domain is no longer attached (bmsimp/deck#183). Nobody can sign in or refresh anywhere until the move is released again, and accounts signed in on `atmosdeck.app` may have to sign in again.
 
 ## Hotfixes
 
