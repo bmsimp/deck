@@ -3,7 +3,7 @@
 Two long-lived branches:
 
 - **`dev`**: where work lands. Branch from it and target it with PRs. It is the repo's default branch.
-- **`trunk`**: what is live. Every push to it deploys to `deck.rhinoautomator.com`. It only takes releases and hotfixes. See `docs/agents/release.md`.
+- **`trunk`**: what is live. Every push to it deploys to `atmosdeck.app`. It only takes releases and hotfixes. See `docs/agents/release.md`.
 
 ## A worker may merge its own PR into `dev`
 

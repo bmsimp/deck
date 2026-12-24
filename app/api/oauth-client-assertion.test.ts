@@ -8,7 +8,7 @@ import worker from '../worker/index';
 // every request to the authorization server. The Worker here is the real one,
 // with a key made for the tests; the servers are fakes.
 
-const APP = 'https://deck.rhinoautomator.com';
+const APP = 'https://atmosdeck.app';
 const CLIENT_ID = `${APP}/oauth-client-metadata.json`;
 const ASSERTION_URL = `${APP}/oauth/client-assertion`;
 const PDS = 'https://pds.test';

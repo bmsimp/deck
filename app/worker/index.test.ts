@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import worker from './index';
 
-const ORIGIN = 'https://deck.rhinoautomator.com';
+const ORIGIN = 'https://atmosdeck.app';
 const CLIENT_ID = `${ORIGIN}/oauth-client-metadata.json`;
 const JWKS_URL = `${ORIGIN}/oauth/jwks.json`;
 const ASSERTION_URL = `${ORIGIN}/oauth/client-assertion`;
@@ -184,6 +184,7 @@ describe('a client assertion', () => {
 	it.each([
 		['a missing origin', null],
 		['another origin', 'https://evil.test'],
+		['the old domain', 'https://deck.rhinoautomator.com'],
 		['the dev preview', 'https://dev-deck.simpson-brian-m.workers.dev'],
 	])('is refused for %s', async (_name, origin) => {
 		const response = await requestAssertion({ proof: (await createProof()).proof, origin });

@@ -21,11 +21,17 @@
 	// the old version stays live. See docs/handoff/cloudflare-worker.md.
 	"secrets": { "required": ["OAUTH_PRIVATE_KEY"] },
 	// Created (with DNS record and certificate) by `wrangler deploy`.
-	"routes": [{ "pattern": "deck.rhinoautomator.com", "custom_domain": true }],
-	// Production traffic only on the custom domain. Previews (non-production
+	// The app lives at atmosdeck.app. The old domain still loads, so that settings
+	// can be exported from it, but nobody can sign in there. A deploy detaches a
+	// domain that isn't listed here.
+	"routes": [
+		{ "pattern": "atmosdeck.app", "custom_domain": true },
+		{ "pattern": "deck.rhinoautomator.com", "custom_domain": true },
+	],
+	// Production traffic only on the custom domains. Previews (non-production
 	// branch builds, `wrangler preview`) are served on workers.dev:
-	// <branch>-deck.<subdomain>.workers.dev. The custom domain route above has no
-	// `previews_enabled`, so it serves production only.
+	// <branch>-deck.<subdomain>.workers.dev. The custom domain routes above have no
+	// `previews_enabled`, so they serve production only.
 	"workers_dev": false,
 	"preview_urls": true,
 	// Settings for `wrangler preview`. Required by Worker Previews, and empty
