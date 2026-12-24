@@ -2,7 +2,7 @@
 
 Tracking issue: bmsimp/deck#44.
 
-**The live site moved to `https://atmosdeck.app`** (bmsimp/deck#180), and the addresses below are updated for it. The old domain, `deck.rhinoautomator.com`, stays attached for now: the app loads there so that settings can be exported, but signing in and refreshing fail. bmsimp/deck#183 removes it.
+**The live site moved to `https://atmosdeck.app`** (bmsimp/deck#180), and the addresses below are updated for it. The old domain, `deck.rhinoautomator.com`, was removed in bmsimp/deck#183, with no redirect.
 
 ## Goal
 
@@ -14,7 +14,7 @@ Done means: the Worker serves the built app, reloading a deep link like `/some/p
 
 Landed in the PR for #44 (branch `chore/cloudflare-worker`):
 
-- `app/wrangler.jsonc`: Worker named **`deck`**, assets only at first (no `main`; since #43 it has a small script, see [OAuth signing key](#oauth-signing-key)), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain routes `atmosdeck.app` and `deck.rhinoautomator.com` (only the second until bmsimp/deck#180), `workers_dev: false`, `preview_urls: true`, and an empty `previews` block (added in #47 for `wrangler preview`; see step 3).
+- `app/wrangler.jsonc`: Worker named **`deck`**, assets only at first (no `main`; since #43 it has a small script, see [OAuth signing key](#oauth-signing-key)), `assets.directory` `./desktop/dist`, `not_found_handling` `single-page-application`, `compatibility_date` `2026-12-15`, custom domain route `atmosdeck.app` (`deck.rhinoautomator.com` before bmsimp/deck#180), `workers_dev: false`, `preview_urls: true`, and an empty `previews` block (added in #47 for `wrangler preview`; see step 3).
 - `app/scripts/workers-build.sh`: the Workers Builds build command. It enables Corepack, runs `pnpm install --frozen-lockfile` at the repo root (the workspace root, where `pnpm-lock.yaml` and `packageManager` live), then runs `build-prod.sh`. It doesn't rely on Cloudflare's automatic install (see step 2).
 - `app/scripts/build-prod.sh`: the production build. It fills `VITE_GIT_COMMIT` and `VITE_GIT_BRANCH` from `WORKERS_CI_COMMIT_SHA` and `WORKERS_CI_BRANCH` (injected by Workers Builds), falling back to git locally.
 - `app/scripts/publish-prod.sh`: manual deploy (`build-prod.sh`, then `wrangler deploy`). Workers Builds is the normal path; this is a fallback.
@@ -90,7 +90,7 @@ Don't use `npx wrangler versions upload` as the preview command. Each preview br
 
 **Each preview branch saves its own copy of the build settings the first time it builds.** Changing the base preview settings later doesn't change branches that already exist. If a branch keeps failing with an old command or token after you've fixed the base settings, open that branch's own **Settings** > **Builds** and fix it there.
 
-Each preview build creates or updates a Preview named after the branch. Its Preview URL is `<branch>-deck.<subdomain>.workers.dev` (for example `feat-oauth-login-deck.simpson-brian-m.workers.dev`), and the PR gets a comment with it when the GitHub integration can comment. Previews use `workers.dev` because `preview_urls` is `true`. The custom domain routes have no `previews_enabled`, so they serve production only. Preview URLs are public, and `workers.dev` adds `X-Robots-Tag: noindex`. Previews need the account's `workers.dev` subdomain to exist (**Workers & Pages** > **Account details** / **Subdomain**). Free plan: 100 Previews per Worker and 100 deployments per Preview. Cloudflare deletes the oldest when you hit a limit.
+Each preview build creates or updates a Preview named after the branch. Its Preview URL is `<branch>-deck.<subdomain>.workers.dev` (for example `feat-oauth-login-deck.simpson-brian-m.workers.dev`), and the PR gets a comment with it when the GitHub integration can comment. Previews use `workers.dev` because `preview_urls` is `true`. The `atmosdeck.app` route has no `previews_enabled`, so it serves production only. Preview URLs are public, and `workers.dev` adds `X-Robots-Tag: noindex`. Previews need the account's `workers.dev` subdomain to exist (**Workers & Pages** > **Account details** / **Subdomain**). Free plan: 100 Previews per Worker and 100 deployments per Preview. Cloudflare deletes the oldest when you hit a limit.
 
 Docs: [Build branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/), [Preview command](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#preview-command), [Previews](https://developers.cloudflare.com/workers/previews/), [Previews configuration](https://developers.cloudflare.com/workers/previews/configuration/#wrangler-configuration-file), [Preview custom domains and workers.dev](https://developers.cloudflare.com/workers/previews/custom-domains/).
 
@@ -100,7 +100,7 @@ Free plan build limits: 3,000 build minutes a month, 1 concurrent build, 20-minu
 
 Nothing to click if step 1 was done: `routes` in `app/wrangler.jsonc` has `custom_domain: true`, so the first `wrangler deploy` attaches `atmosdeck.app` and creates its DNS record and certificate. Confirm it under Worker **deck** > **Settings** > **Domains & Routes**. If it's missing (for example, the build log shows a custom-domain error because a DNS record was still there), fix DNS and **Retry build**, or add it there with **+ Add** > **Custom domain** > `atmosdeck.app`.
 
-`workers_dev` is `false`, so the production Worker isn't reachable on `deck.<subdomain>.workers.dev`; only the custom domains and version preview URLs serve it.
+`workers_dev` is `false`, so the production Worker isn't reachable on `deck.<subdomain>.workers.dev`; only the custom domain and version preview URLs serve it.
 
 ### Rate limit rule
 
@@ -111,7 +111,7 @@ Rate limit rules belong to a zone, so the `atmosdeck.app` zone needs its own. In
 - No automatic install step runs before the build command (`SKIP_DEPENDENCY_INSTALL` took effect).
 - `workers-build.sh` prints `node v22.x; pnpm 9.2.0`, and `pnpm install` reports `Done`.
 - `branch: trunk; commit: <7 chars>` is printed by `build-prod.sh`.
-- The deploy step lists `atmosdeck.app (custom domain)` and `deck.rhinoautomator.com (custom domain)` as triggers.
+- The deploy step lists `atmosdeck.app (custom domain)` as a trigger.
 
 ## Post-deploy verification
 
