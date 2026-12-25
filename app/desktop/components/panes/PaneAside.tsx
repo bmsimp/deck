@@ -4,6 +4,10 @@ import { Button } from '~/com/primitives/button';
 
 import CircularProgress from '~/com/components/CircularProgress';
 
+import { ContainFailure } from '../../lib/column-failure';
+
+import FailureMessage from './FailureMessage';
+
 export interface PaneAsideProps {
 	children?: JSX.Element;
 	onClose?: () => void;
@@ -20,15 +24,17 @@ const PaneAside = (props: PaneAsideProps) => {
 				</button>
 			</div>
 
-			<Suspense
-				fallback={
-					<div class="grid grow place-items-center">
-						<CircularProgress />
-					</div>
-				}
-			>
-				<div class="flex min-h-0 grow flex-col overflow-y-auto">{props.children}</div>
-			</Suspense>
+			<ContainFailure fallback={(failure, retry) => <FailureMessage failure={failure} onRetry={retry} />}>
+				<Suspense
+					fallback={
+						<div class="grid grow place-items-center">
+							<CircularProgress />
+						</div>
+					}
+				>
+					<div class="flex min-h-0 grow flex-col overflow-y-auto">{props.children}</div>
+				</Suspense>
+			</ContainFailure>
 		</div>
 	);
 };

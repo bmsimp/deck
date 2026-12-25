@@ -8,8 +8,10 @@ import CircularProgress from '~/com/components/CircularProgress';
 
 import type { BasePaneConfig, DeckConfig } from '../../globals/panes';
 import { preferences } from '../../globals/settings';
+import { ContainFailure } from '../../lib/column-failure';
 import { resolveDensity, resolveFontSize } from '../../lib/column-overrides';
 
+import FailureMessage from './FailureMessage';
 import {
 	PaneContext,
 	type PaneContextObject,
@@ -17,6 +19,8 @@ import {
 	type PaneModalContextObject,
 	type PaneModalState,
 } from './PaneContext';
+import PaneDialog from './PaneDialog';
+import PaneDialogHeader from './PaneDialogHeader';
 import { PaneLinkingProvider } from './PaneLinkingProvider';
 
 export type Sortable = ReturnType<typeof createSortable>;
@@ -108,15 +112,24 @@ export const PaneContextProvider = (props: PaneContextProviderProps) => {
 									prop:inert={sortable.isActiveDraggable || modals().length - 1 !== index()}
 								>
 									<PaneModalContext.Provider value={context}>
-										<Suspense
-											fallback={
-												<div class="pointer-events-none grid grow place-items-center">
-													<CircularProgress />
-												</div>
-											}
+										<ContainFailure
+											fallback={(failure, retry) => (
+												<PaneDialog>
+													<PaneDialogHeader title="Error" />
+													<FailureMessage failure={failure} onRetry={retry} />
+												</PaneDialog>
+											)}
 										>
-											{modal.render()}
-										</Suspense>
+											<Suspense
+												fallback={
+													<div class="pointer-events-none grid grow place-items-center">
+														<CircularProgress />
+													</div>
+												}
+											>
+												{modal.render()}
+											</Suspense>
+										</ContainFailure>
 									</PaneModalContext.Provider>
 								</div>
 							);

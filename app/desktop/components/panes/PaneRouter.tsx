@@ -15,6 +15,9 @@ import {
 	type PaneConfig,
 	type PaneType,
 } from '../../globals/panes';
+import { UNKNOWN_COLUMN_FAILURE } from '../../lib/column-failure';
+
+import PaneFailure from './PaneFailure';
 
 export interface PaneRouterProps {
 	pane: PaneConfig;
@@ -43,7 +46,7 @@ const PaneRouter = (props: PaneRouterProps) => {
 		return <Component />;
 	}
 
-	return null;
+	return <PaneFailure failure={UNKNOWN_COLUMN_FAILURE} />;
 };
 
 export default PaneRouter;
