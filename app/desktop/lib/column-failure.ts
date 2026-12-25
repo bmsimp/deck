@@ -8,8 +8,8 @@ export interface Failure {
 	title: string;
 	message: string;
 	/**
-	 * `lazy()` remembers a failed load, so rendering again can't bring that code
-	 * back. Only loading the page again can.
+	 * Reload is for what rendering again can't fix: `lazy()` remembers a failed
+	 * load, and a newer version only comes with loading the page again.
 	 */
 	recovery: 'reload' | 'retry';
 }

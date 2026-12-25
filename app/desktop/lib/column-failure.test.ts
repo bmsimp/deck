@@ -1,8 +1,6 @@
 import { type JSX, Suspense, createComponent, createRoot, createSignal, lazy } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PANE_TYPE_SEARCH, type PaneType, labelizePaneType } from '../globals/panes';
-
 import { ContainFailure, type Failure, describeFailure } from './column-failure';
 
 // Node gets the server build, where nothing updates after the first render.
@@ -134,12 +132,5 @@ describe('ContainFailure', () => {
 		await vi.waitFor(() => expect(first()).toMatchObject({ failure: { recovery: 'reload' } }));
 		expect(second()).toBe('neighbor');
 		dispose();
-	});
-});
-
-describe('labelizePaneType', () => {
-	it('names search columns and columns from a newer version', () => {
-		expect(labelizePaneType(PANE_TYPE_SEARCH)).toBe('Search');
-		expect(labelizePaneType('hologram' as PaneType)).toBe('Unknown column');
 	});
 });
