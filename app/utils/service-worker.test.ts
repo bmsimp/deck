@@ -106,6 +106,40 @@ describe('updateSW', () => {
 	});
 });
 
+describe('reloadApp', () => {
+	it('applies an update that is ready', async () => {
+		const { reloadApp } = await loadWithUpdateReady({ waiting: true });
+
+		reloadApp();
+		expect(plugin.activate).toHaveBeenCalledTimes(1);
+		expect(reload).not.toHaveBeenCalled();
+
+		serviceWorker.dispatchEvent(new Event('controllerchange'));
+		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
+	it('reloads the page when there is no update', async () => {
+		vi.resetModules();
+		plugin.activate = vi.fn();
+		const { reloadApp } = await import('./service-worker');
+
+		reloadApp();
+		expect(reload).toHaveBeenCalledTimes(1);
+		expect(plugin.activate).not.toHaveBeenCalled();
+	});
+
+	it('still works after someone stopped the first reload to keep an unsent post', async () => {
+		const { reloadApp } = await loadWithUpdateReady({ waiting: true });
+
+		reloadApp();
+		serviceWorker.dispatchEvent(new Event('controllerchange'));
+		expect(reload).toHaveBeenCalledTimes(1);
+
+		reloadApp();
+		expect(reload).toHaveBeenCalledTimes(2);
+	});
+});
+
 describe('updateButton', () => {
 	it('stays hidden while the new version downloads', async () => {
 		vi.resetModules();

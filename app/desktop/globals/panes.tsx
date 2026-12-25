@@ -43,6 +43,8 @@ export const labelizePaneType = (type: PaneType) => {
 			return 'Feed';
 		case PANE_TYPE_LIST:
 			return 'User List';
+		case PANE_TYPE_SEARCH:
+			return 'Search';
 		case PANE_TYPE_THREAD:
 			return 'Thread';
 		case PANE_TYPE_BOOKMARKS:
@@ -54,7 +56,8 @@ export const labelizePaneType = (type: PaneType) => {
 		case PANE_TYPE_STARTER_PACK_SEARCH:
 			return 'Starter pack search';
 		default:
-			return 'N/A';
+			// Saved by a newer version than this one
+			return 'Unknown column';
 	}
 };
 

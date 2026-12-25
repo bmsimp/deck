@@ -5,14 +5,11 @@ import { batch } from 'solid-js';
 
 import { multiagent } from '~/api/globals/agent';
 
-import { openModal } from '~/com/globals/modals';
-
 import { getUniqueId } from '~/utils/misc';
 
 import { Input } from '~/com/primitives/input';
 import { Interactive } from '~/com/primitives/interactive';
 
-import ConfirmDialog from '~/com/components/dialogs/ConfirmDialog';
 import Checkbox from '~/com/components/inputs/Checkbox';
 import Radio from '~/com/components/inputs/Radio';
 
@@ -22,6 +19,7 @@ import type { Density, FontSize } from '../../../lib/column-overrides';
 import SwitchAccountAction from '../../flyouts/SwitchAccountAction';
 import SwitchDeckAction from '../../flyouts/SwitchDeckAction';
 import { usePaneContext } from '../PaneContext';
+import { confirmDeletePane } from '../confirm-delete-pane';
 
 const GenericPaneSettings = () => {
 	const { deck, pane, deletePane } = usePaneContext();
@@ -176,16 +174,7 @@ const GenericPaneSettings = () => {
 			)}
 
 			<button
-				onClick={() => {
-					openModal(() => (
-						<ConfirmDialog
-							title="Delete column?"
-							body="This can't be undone, the column will be deleted from this deck."
-							confirmation="Delete"
-							onConfirm={deletePane}
-						/>
-					));
-				}}
+				onClick={() => confirmDeletePane(deletePane)}
 				class={
 					/* @once */ Interactive({
 						variant: 'muted',

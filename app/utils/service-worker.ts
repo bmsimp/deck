@@ -113,4 +113,16 @@ const updateSW = () => {
 	activateWaitingWorker();
 };
 
+/**
+ * Loads the page again, on the new version if one is ready. Leaving the page can
+ * be refused to keep an unsent post, so this has to work more than once.
+ */
+export const reloadApp = () => {
+	if (updateStatus() === 2) {
+		updateSW();
+	} else {
+		location.reload();
+	}
+};
+
 export { updateStatus, updateSW, registration };
