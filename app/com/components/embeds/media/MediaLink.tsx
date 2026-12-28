@@ -1,7 +1,12 @@
-import { type JSX, createEffect, createSignal } from 'solid-js';
+import { type JSX, createEffect, createSignal, lazy } from 'solid-js';
 
 import { safeUrlParse } from '~/api/richtext/renderer';
-import { SnippetType, detectSnippet, orderGifSources } from '~/com/lib/snippet';
+
+import { openModal } from '~/com/globals/modals';
+import { getVideoPlayback } from '~/com/globals/shared';
+
+import { type SnippetSource, SnippetType, detectSnippet, orderGifSources } from '~/com/lib/snippet';
+import { linkOpensInViewer } from '~/com/lib/video-playback';
 
 import BlobImage, { getBlobSrc } from '../../BlobImage';
 import CircularProgress from '../../CircularProgress';
@@ -9,6 +14,8 @@ import type { EmbedLinkData } from '../EmbedLink';
 
 import { gifRatio } from './layout';
 import { Badge, Globe, PlayButton } from './parts';
+
+const VideoViewerDialog = lazy(() => import('~/com/components/dialogs/VideoViewerDialog'));
 
 export interface MediaLinkProps {
 	/** Expected to be static */
@@ -21,7 +28,8 @@ const hostOf = (uri: string) => {
 
 /**
  * An external link in a post: a link card, a player (YouTube and others) that
- * swaps its image for the player on click, or a GIF (Tenor, KLIPY).
+ * opens the viewer or swaps its image for the player on click, or a GIF (Tenor,
+ * KLIPY).
  */
 const MediaLink = (props: MediaLinkProps) => {
 	return (() => {
@@ -46,7 +54,7 @@ const MediaLink = (props: MediaLinkProps) => {
 		}
 
 		if (snippet.t === SnippetType.IFRAME) {
-			return <LinkCard link={link} player={{ url: snippet.u, ratio: snippet.r }} />;
+			return <LinkCard link={link} player={{ source: snippet.s, url: snippet.u, ratio: snippet.r }} />;
 		}
 
 		return <LinkCard link={link} />;
@@ -57,7 +65,7 @@ export default MediaLink;
 
 interface LinkCardProps {
 	link: EmbedLinkData;
-	player?: { url: string; ratio: string };
+	player?: { source: SnippetSource; url: string; ratio: string };
 }
 
 /**
@@ -106,6 +114,14 @@ const LinkCard = (props: LinkCardProps) => {
 		);
 	}
 
+	const play = () => {
+		if (linkOpensInViewer(player.source, getVideoPlayback())) {
+			openModal(() => <VideoViewerDialog video={/* @once */ { url: player.url, ratio: player.ratio }} />);
+		} else {
+			setPlaying(true);
+		}
+	};
+
 	return (
 		<div class="embed-card media-link has-thumb" classList={{ 'is-playing': playing() }}>
 			{playing() ? (
@@ -113,7 +129,7 @@ const LinkCard = (props: LinkCardProps) => {
 					<iframe src={/* @once */ player.url} allow="autoplay; fullscreen" class="h-full w-full" />
 				</div>
 			) : (
-				<button title="Play" onClick={() => setPlaying(true)} class="media-link-thumb">
+				<button title="Play" onClick={play} class="media-link-thumb">
 					{thumb && <BlobImage src={thumb} alt="" />}
 					<div class="absolute inset-0 grid place-items-center">
 						<PlayButton />

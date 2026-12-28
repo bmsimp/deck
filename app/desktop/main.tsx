@@ -112,6 +112,7 @@ configureRouter([
 {
 	shared.setLanguagePreferences(preferences.language);
 	shared.setTranslationPreferences(preferences.translation);
+	shared.setVideoPlaybackGetter(() => preferences.ui.videoPlayback);
 
 	shared.setModerationOptionsFactory((uid) => {
 		return createModerationOptions(uid, accountPreferences.get(uid), preferences.moderation, (did) =>

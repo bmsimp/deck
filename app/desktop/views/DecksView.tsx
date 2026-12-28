@@ -16,9 +16,11 @@ import { Button } from '~/com/primitives/button';
 import { IconButton } from '~/com/primitives/icon-button';
 
 import { PaneContextProvider } from '../components/panes/PaneContextProvider';
+import PaneFailure from '../components/panes/PaneFailure';
 import PaneFallback from '../components/panes/PaneFallback';
 import PaneRouter from '../components/panes/PaneRouter';
 import { preferences } from '../globals/settings';
+import { ContainFailure } from '../lib/column-failure';
 import { ConstrainYDragAxis } from '../utils/dnd';
 
 const EditDeckDialog = lazy(() => import('../components/settings/EditDeckDialog'));
@@ -69,11 +71,15 @@ const DecksView = (props: RouteComponentProps) => {
 											deck.panes.splice(idx(), 1);
 										}}
 									>
-										<AccountGate did={pane.uid}>
-											<Suspense fallback={<PaneFallback />}>
-												<PaneRouter pane={pane} />
-											</Suspense>
-										</AccountGate>
+										<ContainFailure
+											fallback={(failure, retry) => <PaneFailure failure={failure} onRetry={retry} />}
+										>
+											<AccountGate did={pane.uid}>
+												<Suspense fallback={<PaneFallback />}>
+													<PaneRouter pane={pane} />
+												</Suspense>
+											</AccountGate>
+										</ContainFailure>
 									</PaneContextProvider>
 								)}
 							</For>

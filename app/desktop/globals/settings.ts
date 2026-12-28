@@ -8,6 +8,8 @@ import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
 
 import { createReactiveLocalStorage } from '~/utils/storage';
 
+import type { VideoPlayback } from '~/com/lib/video-playback';
+
 import type { Density, FontSize } from '../lib/column-overrides';
 import type { Accent, ColorMode, DarkTheme, Look } from '../lib/theme';
 
@@ -70,6 +72,8 @@ export interface PreferencesSchema {
 		hideVerificationBadges?: boolean;
 		/** Highest rating in GIF search results, PG-13 if unset; optional for the same reason */
 		gifRating?: GifRating;
+		/** Where a clicked video plays, in the viewer if unset; optional for the same reason */
+		videoPlayback?: VideoPlayback;
 	};
 	/** Accessibility configuration */
 	a11y: {

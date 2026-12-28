@@ -9,6 +9,8 @@ import { getNativeLanguageName, languageNames, languageNamesStrict } from '~/uti
 import { CODE2S } from '~/utils/intl/languages';
 import { mapDefined } from '~/utils/misc';
 
+import { DEFAULT_VIDEO_PLAYBACK, type VideoPlayback } from '~/com/lib/video-playback';
+
 import {
 	ListBox,
 	ListBoxItemChevron,
@@ -123,6 +125,14 @@ const LanguageView = () => {
 							value={!langs.allowUnspecified}
 							onChange={(next) => (langs.allowUnspecified = !next)}
 						/>
+
+						<SelectionItem
+							title="Play videos"
+							description="For videos posted to Bluesky and YouTube links"
+							value={ui.videoPlayback ?? DEFAULT_VIDEO_PLAYBACK}
+							options={VIDEO_PLAYBACK_OPTIONS}
+							onChange={(next) => (ui.videoPlayback = next)}
+						/>
 					</div>
 
 					<p class={ListGroupBlurb}>Removing all languages will result in all posts being shown.</p>
@@ -218,6 +228,11 @@ const getLanguageOptions = (isTranslate: boolean) => {
 const AFTER_POSTING_OPTIONS: SelectOption<AfterPosting>[] = [
 	{ value: 'close', label: `Close the composer` },
 	{ value: 'keep-open', label: `Keep it open` },
+];
+
+const VIDEO_PLAYBACK_OPTIONS: SelectOption<VideoPlayback>[] = [
+	{ value: 'viewer', label: `In the viewer` },
+	{ value: 'post', label: `In the post` },
 ];
 
 const GIF_RATING_OPTIONS: SelectOption<GifRating>[] = [
