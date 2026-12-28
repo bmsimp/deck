@@ -91,6 +91,10 @@ _Avoid_: Version history, revisions
 The five minutes after a post is published during which Bluesky accepts one edit to it.
 _Avoid_: Grace period
 
+**Viewer**:
+The full-window layer that shows a post's images or plays its video over the deck.
+_Avoid_: Lightbox, theater mode
+
 ### Composing
 
 **Hidden tag**:

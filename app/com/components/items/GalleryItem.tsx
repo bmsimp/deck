@@ -30,6 +30,7 @@ import { LINK_POST, useLinking } from '~/com/components/Link';
 import { asGalleryView, galleryToImages } from '~/com/components/embeds/gallery';
 
 const ImageViewerDialog = /*#__PURE__*/ lazy(() => import('~/com/components/dialogs/ImageViewerDialog'));
+const VideoViewerDialog = /*#__PURE__*/ lazy(() => import('~/com/components/dialogs/VideoViewerDialog'));
 
 const isDesktop = import.meta.env.VITE_MODE === 'desktop';
 
@@ -71,10 +72,14 @@ const GalleryItem = (props: GalleryItemProps) => {
 				return;
 			}
 
-			if (isDesktop && image && ev.shiftKey && blurs().every((ui) => ui.o)) {
+			if (isDesktop && (image || video) && ev.shiftKey && blurs().every((ui) => ui.o)) {
 				ev.preventDefault();
 
-				openModal(() => <ImageViewerDialog images={/* @once */ image.images} active={0} />);
+				if (image) {
+					openModal(() => <ImageViewerDialog images={/* @once */ image.images} active={0} />);
+				} else if (video) {
+					openModal(() => <VideoViewerDialog video={/* @once */ { embed: video }} />);
+				}
 				return;
 			}
 

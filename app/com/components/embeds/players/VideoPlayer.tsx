@@ -3,13 +3,9 @@ import { nanoid } from 'nanoid/non-secure';
 import { onCleanup } from 'solid-js';
 
 import type { AppBskyEmbedVideo } from '@atcute/bluesky';
-import { EventEmitter } from '@mary/events';
 
 import * as BandwidthEstimate from './bandwidth-estimate';
-
-const playerEvents = new EventEmitter<{
-	playing(id: string): void;
-}>();
+import { playerEvents } from './player-events';
 
 export interface VideoPlayerProps {
 	/** Expected to be static */

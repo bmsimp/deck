@@ -377,6 +377,7 @@ export const backupSchema = v.object({
 		/** Same as `moderation.global` */
 		hideVerificationBadges: v.unknown().optional(),
 		gifRating: v.union(v.literal('g'), v.literal('pg'), v.literal('pg-13'), v.literal('r')).optional(),
+		videoPlayback: v.union(v.literal('viewer'), v.literal('post')).optional(),
 	}),
 	a11y: v.object({
 		warnNoMediaAlt: v.boolean(),
@@ -1101,6 +1102,7 @@ export const fromBackup = (
 			threadedReplies: data.ui.threadedReplies,
 			hideVerificationBadges: current.ui.hideVerificationBadges,
 			gifRating: data.ui.gifRating,
+			videoPlayback: data.ui.videoPlayback,
 		},
 		a11y: {
 			warnNoMediaAlt: data.a11y.warnNoMediaAlt,
@@ -1149,6 +1151,7 @@ export const toBackup = (data: PreferencesSchema): Backup => {
 			density: data.ui.density,
 			threadedReplies: data.ui.threadedReplies,
 			gifRating: data.ui.gifRating,
+			videoPlayback: data.ui.videoPlayback,
 		},
 		a11y: {
 			warnNoMediaAlt: data.a11y.warnNoMediaAlt,
