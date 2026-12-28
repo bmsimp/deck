@@ -47,9 +47,12 @@ export const singleImageRatios = (aspectRatio: AspectRatio): LayoutRatios => {
 	return { wide: Math.max(raw, TALLEST), compact: clamp(raw, 4 / 5, 16 / 9) };
 };
 
+/** A video's own shape, however tall, for the viewer */
+export const videoRatio = (aspectRatio: AspectRatio): number => toRatio(aspectRatio, 16 / 9);
+
 /** Wide: the video keeps its shape, cut at 1:2. Compact: always a 16:9 box. */
 export const videoRatios = (aspectRatio: AspectRatio): LayoutRatios => {
-	const raw = toRatio(aspectRatio, 16 / 9);
+	const raw = videoRatio(aspectRatio);
 
 	return { wide: Math.max(raw, TALLEST), compact: 16 / 9 };
 };

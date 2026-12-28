@@ -12,6 +12,8 @@ import type { LanguagePreferences, TranslationPreferences } from '~/api/types';
 
 import { assert } from '~/utils/misc';
 
+import type { VideoPlayback } from '../lib/video-playback';
+
 // Moderation results are cached for performance reasons, and at the moment it's
 // done by having an array of cache key that it would dirty-check.
 
@@ -66,6 +68,16 @@ export const getTranslationPreferences = (): TranslationPreferences => {
 	assert($translationPreferences != null);
 
 	return $translationPreferences;
+};
+
+let _getVideoPlayback: (() => VideoPlayback | undefined) | undefined;
+
+/** Where the user wants clicked videos to play, `undefined` if they haven't chosen. */
+export const getVideoPlayback = (): VideoPlayback | undefined => _getVideoPlayback?.();
+
+/** `fn` is called on every click on a video. */
+export const setVideoPlaybackGetter = (fn: () => VideoPlayback | undefined): void => {
+	_getVideoPlayback = fn;
 };
 
 export const getTimelineQueryMeta = (uid: Did) => {

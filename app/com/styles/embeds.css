@@ -215,6 +215,15 @@
 	height: 100%;
 	object-fit: contain;
 }
+/* The video viewer: the largest box of the video's shape that fits the stage */
+.video-viewer-stage {
+	container-type: size;
+}
+.video-viewer-box {
+	width: min(100cqw, 100cqh * (var(--r)));
+	aspect-ratio: var(--r);
+	background: #000;
+}
 /* A GIF is a bare media box at its own ratio, capped at 240px tall */
 .media-gif .media-box {
 	width: min(100%, 240px * var(--r));

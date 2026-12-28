@@ -1,24 +1,12 @@
 import { makeEventListener } from '@solid-primitives/event-listener';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
-import EyeIcon from 'lucide-solid/icons/eye';
-import EyeOffIcon from 'lucide-solid/icons/eye-off';
-import XIcon from 'lucide-solid/icons/x';
 import { type JSX, createMemo, createSignal, onMount } from 'solid-js';
 
-import { clsx } from '~/utils/misc';
-
 import { closeModal } from '../../globals/modals';
-import { Interactive } from '../../primitives/interactive';
+
+import { ViewerAltButton, ViewerCloseButton, viewerIconButton } from './viewer-parts';
 
 const isMobile = import.meta.env.VITE_MODE === 'mobile';
-
-const iconButton = Interactive({
-	class: `pointer-events-auto grid h-8 w-8 place-items-center rounded-full bg-black/70 text-base text-white`,
-});
-
-const altButton = Interactive({
-	class: `group pointer-events-auto flex h-8 place-items-center rounded-full bg-black/70 px-2 text-base text-white`,
-});
 
 export interface EmbeddedImage {
 	fullsize: string;
@@ -198,27 +186,11 @@ const ImageViewerDialog = (props: ImageViewerDialogProps) => {
 				class="pointer-events-none fixed inset-x-0 top-0 z-20 flex h-13 items-center gap-2 px-2 transition-opacity"
 				classList={{ [`opacity-0`]: isMobile && hidden() }}
 			>
-				<button
-					title="Close viewer"
-					onClick={() => {
-						closeModal();
-					}}
-					class={iconButton}
-				>
-					<XIcon class="drop-shadow" />
-				</button>
+				<ViewerCloseButton />
 
 				{
 					/* @once */ images.some((image) => !!image.alt) && (
-						<button
-							title="Toggle alternative text display"
-							onClick={() => setDisplayAlt(!displayAlt())}
-							class={clsx([altButton, displayAlt() && `is-active`])}
-						>
-							<span class="pl-0.5 pr-2 text-xs font-bold drop-shadow">ALT</span>
-							<EyeOffIcon class="drop-shadow group-[.is-active]:hidden" />
-							<EyeIcon class="hidden drop-shadow group-[.is-active]:block" />
-						</button>
+						<ViewerAltButton shown={displayAlt()} onToggle={() => setDisplayAlt(!displayAlt())} />
 					)
 				}
 
@@ -238,7 +210,11 @@ const ImageViewerDialog = (props: ImageViewerDialogProps) => {
 					if (hasPrev()) {
 						return (
 							<div class="fixed left-2.5 top-1/2 z-20 -translate-y-1/2">
-								<button title="Previous image" onClick={bindNavClick(GalleryNav.PREV)} class={iconButton}>
+								<button
+									title="Previous image"
+									onClick={bindNavClick(GalleryNav.PREV)}
+									class={viewerIconButton}
+								>
 									<ArrowLeftIcon />
 								</button>
 							</div>
@@ -249,7 +225,7 @@ const ImageViewerDialog = (props: ImageViewerDialogProps) => {
 					if (hasNext()) {
 						return (
 							<div class="fixed right-2.5 top-1/2 z-20 -translate-y-1/2">
-								<button title="Next image" onClick={bindNavClick(GalleryNav.NEXT)} class={iconButton}>
+								<button title="Next image" onClick={bindNavClick(GalleryNav.NEXT)} class={viewerIconButton}>
 									<ArrowLeftIcon class="rotate-180" />
 								</button>
 							</div>
